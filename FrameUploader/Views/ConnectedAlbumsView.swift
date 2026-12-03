@@ -236,6 +236,7 @@ private struct ScheduleSettings: View {
     @AppStorage(SettingsKey.refreshFrequency) private var frequency = AppSettings.defaultRefreshFrequency
     @AppStorage(SettingsKey.refreshMinuteOfDay) private var minuteOfDay = AppSettings.defaultRefreshMinuteOfDay
     @AppStorage(SettingsKey.refreshWeekday) private var weekday = AppSettings.defaultRefreshWeekday
+    @AppStorage(SettingsKey.refreshIntervalMinutes) private var intervalMinutes = AppSettings.defaultRefreshIntervalMinutes
     @State private var openAtLogin = LoginItem.isEnabled
     @State private var loginError: String?
 
@@ -253,6 +254,10 @@ private struct ScheduleSettings: View {
                     }
                 }
                 .fixedSize()
+
+                if selectedFrequency == .minutes {
+                    IntervalField(minutes: $intervalMinutes)
+                }
 
                 if selectedFrequency == .weekly {
                     Picker("on", selection: $weekday) {
@@ -308,6 +313,7 @@ private struct ScheduleSettings: View {
         .onChange(of: frequency) { _, _ in scheduler.scheduleChanged() }
         .onChange(of: minuteOfDay) { _, _ in scheduler.scheduleChanged() }
         .onChange(of: weekday) { _, _ in scheduler.scheduleChanged() }
+        .onChange(of: intervalMinutes) { _, _ in scheduler.scheduleChanged() }
         .onChange(of: store.autoRefreshSources.map(\.id)) { _, _ in scheduler.scheduleChanged() }
         .onAppear { openAtLogin = LoginItem.isEnabled }
     }
@@ -322,6 +328,63 @@ private struct ScheduleSettings: View {
                 minuteOfDay = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
             }
         )
+    }
+}
+
+/// Minutes between refreshes: pick a common value from the menu, or type any whole number from 1 to 120.
+private struct IntervalField: View {
+    @Binding var minutes: Int
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            TextField("Minutes", text: $text)
+                .frame(width: 44)
+                .multilineTextAlignment(.trailing)
+                .focused($focused)
+                .onSubmit(commit)
+                .onChange(of: focused) { _, isFocused in
+                    if !isFocused { commit() }
+                }
+            Stepper("", value: clampedBinding, in: RefreshSchedule.intervalRange)
+                .labelsHidden()
+            Menu {
+                ForEach(RefreshSchedule.intervalPresets, id: \.self) { preset in
+                    Button(Self.label(preset)) { minutes = preset }
+                }
+            } label: {
+                Text(minutes == 1 ? "minute" : "minutes")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("Choose a common interval, or type any number of minutes from 1 to 120")
+        }
+        .onAppear { text = "\(RefreshSchedule.clampedInterval(minutes))" }
+        .onChange(of: minutes) { _, newValue in text = "\(newValue)" }
+    }
+
+    private var clampedBinding: Binding<Int> {
+        Binding(get: { RefreshSchedule.clampedInterval(minutes) }, set: { minutes = $0 })
+    }
+
+    /// Accepts what was typed if it's a whole number, kept within 1–120; otherwise puts back the old value.
+    private func commit() {
+        let digits = text.trimmingCharacters(in: .whitespaces)
+        if let value = Int(digits) {
+            minutes = RefreshSchedule.clampedInterval(value)
+        }
+        text = "\(minutes)"
+    }
+
+    private static func label(_ minutes: Int) -> String {
+        switch minutes {
+        case 1: return "1 minute"
+        case 60: return "60 minutes (1 hour)"
+        case 90: return "90 minutes (1½ hours)"
+        case 120: return "120 minutes (2 hours)"
+        default: return "\(minutes) minutes"
+        }
     }
 }
 

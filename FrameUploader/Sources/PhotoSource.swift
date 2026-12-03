@@ -160,12 +160,13 @@ final class SourceStore: ObservableObject {
 
 /// How often connected albums are refreshed, as chosen in the Connected Albums window.
 enum RefreshFrequency: String, CaseIterable, Identifiable {
-    case hourly, every6Hours, daily, weekly
+    case minutes, hourly, every6Hours, daily, weekly
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
+        case .minutes: return "Every … minutes"
         case .hourly: return "Every hour"
         case .every6Hours: return "Every 6 hours"
         case .daily: return "Every day"
@@ -182,18 +183,31 @@ struct RefreshSchedule: Equatable {
     var minuteOfDay: Int
     /// 1 = Sunday … 7 = Saturday, as Calendar counts them, for weekly refreshes.
     var weekday: Int
+    /// For the "every few minutes" schedule.
+    var intervalMinutes: Int = AppSettings.defaultRefreshIntervalMinutes
+
+    static let intervalRange = 1...120
+    /// Offered in the menu; any other whole number in `intervalRange` can be typed in.
+    static let intervalPresets = [1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120]
+
+    static func clampedInterval(_ minutes: Int) -> Int {
+        min(max(minutes, intervalRange.lowerBound), intervalRange.upperBound)
+    }
 
     static func current(_ defaults: UserDefaults = .standard) -> RefreshSchedule {
         RefreshSchedule(
             frequency: RefreshFrequency(rawValue: defaults.string(forKey: SettingsKey.refreshFrequency) ?? "") ?? .daily,
             minuteOfDay: defaults.integer(forKey: SettingsKey.refreshMinuteOfDay),
-            weekday: min(max(defaults.integer(forKey: SettingsKey.refreshWeekday), 1), 7)
+            weekday: min(max(defaults.integer(forKey: SettingsKey.refreshWeekday), 1), 7),
+            intervalMinutes: clampedInterval(defaults.integer(forKey: SettingsKey.refreshIntervalMinutes))
         )
     }
 
     /// The first scheduled time after `date`.
     func nextRun(after date: Date, calendar: Calendar = .current) -> Date {
         switch frequency {
+        case .minutes:
+            return date.addingTimeInterval(TimeInterval(intervalMinutes * 60))
         case .hourly:
             return date.addingTimeInterval(3600)
         case .every6Hours:
@@ -209,6 +223,8 @@ struct RefreshSchedule: Equatable {
 
     var description: String {
         switch frequency {
+        case .minutes:
+            return intervalMinutes == 1 ? "every minute" : "every \(intervalMinutes) minutes"
         case .hourly, .every6Hours:
             return frequency.label.lowercased()
         case .daily:

@@ -125,7 +125,12 @@ final class RefreshScheduler: ObservableObject {
         } else if retriesLeft > 0 {
             retriesLeft -= 1
             retryAt = Date().addingTimeInterval(Self.retryDelay)
-            lastRunSummary = "The last refresh had problems; trying again in 30 minutes."
+            let schedule = RefreshSchedule.current(defaults)
+            if schedule.nextRun(after: Date()) < retryAt! {
+                lastRunSummary = "The last refresh had problems; trying again at the next refresh."
+            } else {
+                lastRunSummary = "The last refresh had problems; trying again in 30 minutes."
+            }
         } else {
             retryAt = nil
             retriesLeft = Self.maxRetries

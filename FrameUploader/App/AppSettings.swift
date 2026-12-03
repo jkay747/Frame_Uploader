@@ -16,6 +16,8 @@ enum SettingsKey {
     static let refreshFrequency = "refreshFrequency"
     static let refreshMinuteOfDay = "refreshMinuteOfDay"
     static let refreshWeekday = "refreshWeekday"
+    /// For the "Every … minutes" schedule, 1–120.
+    static let refreshIntervalMinutes = "refreshIntervalMinutes"
     /// When the schedule last ran (seconds since 1970). Scheduled times are counted from here.
     static let lastScheduledRefresh = "lastScheduledRefresh"
 }
@@ -33,6 +35,7 @@ enum AppSettings {
     static let defaultRefreshFrequency = RefreshFrequency.daily.rawValue
     static let defaultRefreshMinuteOfDay = 6 * 60
     static let defaultRefreshWeekday = 2
+    static let defaultRefreshIntervalMinutes = 15
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -48,6 +51,7 @@ enum AppSettings {
             SettingsKey.refreshFrequency: defaultRefreshFrequency,
             SettingsKey.refreshMinuteOfDay: defaultRefreshMinuteOfDay,
             SettingsKey.refreshWeekday: defaultRefreshWeekday,
+            SettingsKey.refreshIntervalMinutes: defaultRefreshIntervalMinutes,
         ])
     }
 

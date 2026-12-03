@@ -76,7 +76,7 @@ Each album keeps its own set of photos on the TV. A refresh only removes photos 
 ### Refreshing on a schedule
 
 1. Turn on **Refresh connected albums automatically** at the bottom of the Connected Albums window.
-2. Choose how often: every hour, every 6 hours, every day at a time, or every week on a day and time.
+2. Choose how often: every few minutes (1 to 120; pick a common interval from the **minutes** menu or type your own), every hour, every 6 hours, every day at a time, or every week on a day and time.
 3. Tick **Auto refresh** next to each album that should follow the schedule. Albums without it only refresh when you click ↻.
 4. Optionally turn on **Open Frame Uploader at login**.
 
