@@ -4,12 +4,14 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
+    @EnvironmentObject private var scheduler: RefreshScheduler
     @AppStorage(SettingsKey.tvHost) private var tvHost = ""
     @AppStorage(SettingsKey.skipDuplicates) private var skipDuplicates = AppSettings.defaultSkipDuplicates
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
     @State private var showingAlbumPicker = false
     @State private var isDropTargeted = false
     @State private var showingTVSetup = false
+    @State private var showingConnectedAlbums = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,6 +51,12 @@ struct ContentView: View {
                     Label("Add Photos Album", systemImage: "photo.on.rectangle.angled")
                 }
                 .help("Add albums from Apple Photos")
+                Button {
+                    showingConnectedAlbums = true
+                } label: {
+                    Label("Connected Albums", systemImage: "arrow.triangle.2.circlepath")
+                }
+                .help("Connect shared albums from Apple Photos or Google Photos and refresh them on a schedule")
                 Button(role: .destructive) {
                     coordinator.clear()
                 } label: {
@@ -66,13 +74,19 @@ struct ContentView: View {
             TVSetupSheet()
         }
         .task {
+            scheduler.start(with: coordinator)
             // First launch: look for the TV before asking the user for anything.
             if tvHost.isEmpty { showingTVSetup = true }
         }
         .sheet(isPresented: $showingAlbumPicker) {
-            AlbumPickerView { albumIDs in
-                coordinator.addAlbums(albumIDs)
+            AlbumPickerView { albums in
+                coordinator.addAlbums(albums.map(\.id))
             }
+        }
+        .sheet(isPresented: $showingConnectedAlbums) {
+            ConnectedAlbumsView()
+                .environmentObject(coordinator)
+                .environmentObject(scheduler)
         }
         .alert(
             coordinator.summary?.title ?? "",
@@ -103,6 +117,7 @@ struct ContentView: View {
             HStack {
                 Button("Choose Folders…", action: chooseFolders)
                 Button("Choose Photos Albums…") { showingAlbumPicker = true }
+                Button("Connect Shared Albums…") { showingConnectedAlbums = true }
             }
             .controlSize(.large)
             if coordinator.isScanning {
@@ -141,7 +156,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Toggle("Skip photos already on the TV", isOn: $skipDuplicates)
                 Toggle("Replace my previous upload", isOn: $replacePrevious)
-                    .help("Removes photos this app uploaded earlier that aren't in this batch. Other photos on the TV are never touched.")
+                    .help("Removes photos you uploaded earlier with this app that aren't in this batch. Photos from connected albums, and photos added to the TV any other way, are never touched.")
             }
             .toggleStyle(.checkbox)
             .disabled(coordinator.isWorking)

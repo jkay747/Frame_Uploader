@@ -1,0 +1,393 @@
+import SwiftUI
+
+/// Albums the app stays connected to, and the schedule that keeps the TV in step with them.
+struct ConnectedAlbumsView: View {
+    @EnvironmentObject private var coordinator: UploadCoordinator
+    @EnvironmentObject private var scheduler: RefreshScheduler
+    @ObservedObject private var store = SourceStore.shared
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var showingApplePicker = false
+    @State private var showingGoogleLink = false
+    @State private var disconnecting: PhotoSource?
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Connected Albums")
+                    .font(.headline)
+                Text("Connect shared albums from Apple Photos or Google Photos. A refresh sends photos that were added to an album and removes ones that were taken out. Other photos on the TV are left alone.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            albumList
+
+            HStack {
+                Button {
+                    showingApplePicker = true
+                } label: {
+                    Label("Connect Apple Photos Album…", systemImage: "photo.on.rectangle.angled")
+                }
+                Button {
+                    showingGoogleLink = true
+                } label: {
+                    Label("Connect Google Photos Link…", systemImage: "link")
+                }
+                Spacer()
+                Button {
+                    Task { await scheduler.refreshNow(showSummary: false) }
+                } label: {
+                    Label("Refresh All Now", systemImage: "arrow.clockwise")
+                }
+                .disabled(store.autoRefreshSources.isEmpty || coordinator.isWorking)
+                .help("Refresh every album that has Auto refresh turned on")
+            }
+
+            Divider()
+            ScheduleSettings()
+
+            Divider()
+            HStack(spacing: 10) {
+                if coordinator.isWorking {
+                    ProgressView(value: coordinator.progress)
+                        .frame(width: 120)
+                    Text(coordinator.statusText)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Button("Stop") { coordinator.cancelUpload() }
+                        .controlSize(.small)
+                } else if let errorMessage {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Button("Done") { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 640, height: 640)
+        .sheet(isPresented: $showingApplePicker) {
+            AlbumPickerView(title: "Connect Apple Photos Albums", actionTitle: "Connect", sharedFirst: true) { albums in
+                let connected = albums.map { store.connect(.appleAlbum(id: $0.id), title: $0.title) }
+                albumsConnected(connected)
+            }
+        }
+        .sheet(isPresented: $showingGoogleLink) {
+            GoogleLinkSheet { source in
+                albumsConnected([source])
+            }
+        }
+        .confirmationDialog(
+            "Disconnect “\(disconnecting?.title ?? "")”?",
+            isPresented: Binding(get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } }),
+            presenting: disconnecting
+        ) { source in
+            Button("Remove Its Photos from the TV", role: .destructive) {
+                Task {
+                    errorMessage = await coordinator.disconnect(source, removePhotos: true)
+                    scheduler.scheduleChanged()
+                }
+            }
+            Button("Keep Its Photos on the TV") {
+                Task {
+                    _ = await coordinator.disconnect(source, removePhotos: false)
+                    scheduler.scheduleChanged()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Photos that are also in another connected album, or that you uploaded yourself, stay on the TV either way. Kept photos are treated like your own uploads from then on.")
+        }
+    }
+
+    @ViewBuilder
+    private var albumList: some View {
+        if store.sources.isEmpty {
+            VStack(spacing: 8) {
+                Image(systemName: "rectangle.stack.badge.person.crop")
+                    .font(.system(size: 34, weight: .light))
+                    .foregroundStyle(.secondary)
+                Text("No albums connected yet.")
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        } else {
+            List {
+                ForEach(store.sources) { source in
+                    SourceRow(
+                        source: source,
+                        isBusy: coordinator.isWorking,
+                        onRefresh: { refresh([source.id]) },
+                        onShow: {
+                            coordinator.addSource(source)
+                            dismiss()
+                        },
+                        onDisconnect: { disconnecting = source }
+                    )
+                }
+            }
+            .listStyle(.bordered)
+        }
+    }
+
+    private func albumsConnected(_ sources: [PhotoSource]) {
+        guard !sources.isEmpty else { return }
+        scheduler.scheduleChanged()
+        // Put the new albums on the TV right away rather than waiting for the schedule.
+        refresh(sources.map(\.id))
+    }
+
+    private func refresh(_ ids: [UUID]) {
+        errorMessage = nil
+        Task {
+            if !(await coordinator.refresh(ids, showSummary: false)), coordinator.isBusy {
+                errorMessage = "Another upload is running. Try again when it finishes."
+            }
+        }
+    }
+}
+
+private struct SourceRow: View {
+    let source: PhotoSource
+    let isBusy: Bool
+    let onRefresh: () -> Void
+    let onShow: () -> Void
+    let onDisconnect: () -> Void
+
+    @ObservedObject private var store = SourceStore.shared
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: source.systemImage)
+                .foregroundStyle(.secondary)
+                .frame(width: 18)
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(source.title)
+                    .lineLimit(1)
+                Text(detailLine)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let result = source.lastResult {
+                    Text(result)
+                        .font(.caption)
+                        .foregroundStyle(source.lastRefreshFailed ? .orange : .secondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+            }
+            Spacer(minLength: 8)
+            Toggle("Auto refresh", isOn: Binding(
+                get: { source.autoRefresh },
+                set: { store.setAutoRefresh($0, for: source.id) }
+            ))
+            .toggleStyle(.checkbox)
+            .help("Include this album in scheduled refreshes")
+            Button(action: onRefresh) {
+                Image(systemName: "arrow.clockwise")
+            }
+            .buttonStyle(.borderless)
+            .disabled(isBusy)
+            .help("Refresh this album on the TV now")
+            Menu {
+                Button("Show Photos in Window", action: onShow)
+                if case .googleAlbum(let link) = source.kind, let url = URL(string: link) {
+                    Link("Open in Browser", destination: url)
+                }
+                Divider()
+                Button("Disconnect…", role: .destructive, action: onDisconnect)
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .disabled(isBusy)
+        }
+        .padding(.vertical, 3)
+    }
+
+    private var detailLine: String {
+        var parts = [source.serviceName]
+        if let count = source.photoCount { parts.append("\(count) photo\(count == 1 ? "" : "s")") }
+        if let date = source.lastRefreshed {
+            parts.append("refreshed \(date.formatted(.relative(presentation: .named)))")
+        } else {
+            parts.append("not refreshed yet")
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// The on/off switch and schedule for automatic refreshes.
+private struct ScheduleSettings: View {
+    @EnvironmentObject private var scheduler: RefreshScheduler
+    @ObservedObject private var store = SourceStore.shared
+    @AppStorage(SettingsKey.autoRefreshEnabled) private var enabled = AppSettings.defaultAutoRefreshEnabled
+    @AppStorage(SettingsKey.refreshFrequency) private var frequency = AppSettings.defaultRefreshFrequency
+    @AppStorage(SettingsKey.refreshMinuteOfDay) private var minuteOfDay = AppSettings.defaultRefreshMinuteOfDay
+    @AppStorage(SettingsKey.refreshWeekday) private var weekday = AppSettings.defaultRefreshWeekday
+    @State private var openAtLogin = LoginItem.isEnabled
+    @State private var loginError: String?
+
+    private var selectedFrequency: RefreshFrequency { RefreshFrequency(rawValue: frequency) ?? .daily }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle("Refresh connected albums automatically", isOn: $enabled)
+                .font(.body.weight(.medium))
+
+            HStack(spacing: 12) {
+                Picker("Refresh", selection: $frequency) {
+                    ForEach(RefreshFrequency.allCases) { option in
+                        Text(option.label).tag(option.rawValue)
+                    }
+                }
+                .fixedSize()
+
+                if selectedFrequency == .weekly {
+                    Picker("on", selection: $weekday) {
+                        ForEach(1...7, id: \.self) { day in
+                            Text(Calendar.current.weekdaySymbols[day - 1]).tag(day)
+                        }
+                    }
+                    .fixedSize()
+                }
+
+                if selectedFrequency.usesTimeOfDay {
+                    DatePicker("at", selection: timeBinding, displayedComponents: .hourAndMinute)
+                        .fixedSize()
+                }
+            }
+            .disabled(!enabled)
+
+            Group {
+                if !enabled {
+                    Text("Automatic refresh is off. Albums only refresh when you click Refresh.")
+                } else if store.autoRefreshSources.isEmpty {
+                    Text("No album has Auto refresh turned on.")
+                } else if scheduler.isRefreshing {
+                    Text("Refreshing now…")
+                } else if let next = scheduler.nextRun {
+                    Text("Next refresh: \(next.formatted(date: .abbreviated, time: .shortened)) (\(RefreshSchedule.current().description)).")
+                }
+                if enabled, let last = scheduler.lastRunSummary {
+                    Text(last)
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+
+            Toggle("Open Frame Uploader at login", isOn: $openAtLogin)
+                .onChange(of: openAtLogin) { _, newValue in
+                    guard newValue != LoginItem.isEnabled else { return }
+                    loginError = LoginItem.setEnabled(newValue)
+                    openAtLogin = LoginItem.isEnabled
+                }
+            if let loginError {
+                Text(loginError)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text("Refreshes happen while Frame Uploader is running. With automatic refresh on, closing the window leaves the app running in the menu bar. If the Mac was asleep at refresh time, the refresh runs soon after it wakes. The TV must be on or in Art Mode.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .onChange(of: enabled) { _, _ in scheduler.scheduleChanged() }
+        .onChange(of: frequency) { _, _ in scheduler.scheduleChanged() }
+        .onChange(of: minuteOfDay) { _, _ in scheduler.scheduleChanged() }
+        .onChange(of: weekday) { _, _ in scheduler.scheduleChanged() }
+        .onChange(of: store.autoRefreshSources.map(\.id)) { _, _ in scheduler.scheduleChanged() }
+        .onAppear { openAtLogin = LoginItem.isEnabled }
+    }
+
+    private var timeBinding: Binding<Date> {
+        Binding(
+            get: {
+                Calendar.current.date(bySettingHour: minuteOfDay / 60, minute: minuteOfDay % 60, second: 0, of: Date()) ?? Date()
+            },
+            set: { date in
+                let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                minuteOfDay = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+            }
+        )
+    }
+}
+
+/// Asks for a Google Photos shared-album link and checks it before connecting.
+private struct GoogleLinkSheet: View {
+    let onConnect: (PhotoSource) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var store = SourceStore.shared
+    @State private var link = ""
+    @State private var checking = false
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Connect a Google Photos Album")
+                .font(.headline)
+            Text("In Google Photos, open the album and click Share › Create link (or Copy link). Paste the link here. Anyone with the link can see the album, and Frame Uploader reads it the same way, without signing in to Google.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            TextField("Album link", text: $link, prompt: Text("https://photos.app.goo.gl/…"))
+                .textFieldStyle(.roundedBorder)
+                .onSubmit { Task { await connect() } }
+                .disabled(checking)
+
+            if checking {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Reading the album…")
+                }
+            } else if let errorMessage {
+                Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Connect") { Task { await connect() } }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(link.trimmingCharacters(in: .whitespaces).isEmpty || checking)
+            }
+        }
+        .padding(20)
+        .frame(width: 480)
+    }
+
+    private func connect() async {
+        guard let url = GooglePhotosAlbum.normalizedLink(link) else {
+            errorMessage = GooglePhotosError.notAGoogleLink.localizedDescription
+            return
+        }
+        checking = true
+        errorMessage = nil
+        defer { checking = false }
+        do {
+            let contents = try await GooglePhotosAlbum.fetch(link: url)
+            let source = store.connect(.googleAlbum(link: url.absoluteString), title: contents.title)
+            dismiss()
+            onConnect(source)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}

@@ -5,6 +5,8 @@ struct PhotoAlbum: Identifiable, Hashable {
     let id: String
     let title: String
     let count: Int
+    /// An iCloud shared album (yours or one someone shared with you).
+    var isShared = false
 }
 
 enum PhotoLibraryError: LocalizedError {
@@ -44,7 +46,8 @@ enum PhotoLibrary {
                 albums.append(PhotoAlbum(
                     id: collection.localIdentifier,
                     title: collection.localizedTitle ?? "Untitled album",
-                    count: count
+                    count: count,
+                    isShared: collection.assetCollectionSubtype == .albumCloudShared
                 ))
             }
         }
@@ -71,6 +74,19 @@ enum PhotoLibrary {
             assets.append((asset.localIdentifier, name))
         }
         return assets
+    }
+
+    /// The album, if it's still in the library.
+    static func album(withID albumID: String) -> PhotoAlbum? {
+        guard let collection = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {
+            return nil
+        }
+        return PhotoAlbum(
+            id: albumID,
+            title: collection.localizedTitle ?? "Untitled album",
+            count: collection.estimatedAssetCount,
+            isShared: collection.assetCollectionSubtype == .albumCloudShared
+        )
     }
 
     static func albumTitle(_ albumID: String) -> String {

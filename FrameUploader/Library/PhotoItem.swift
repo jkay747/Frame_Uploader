@@ -7,6 +7,39 @@ enum PhotoOrigin: Hashable, Sendable {
     case file(URL)
     /// An Apple Photos asset, by its PhotoKit local identifier.
     case library(String)
+    /// A photo in a Google Photos shared album, downloaded over the internet.
+    case remote(RemotePhoto)
+
+    /// Identifies the same photo across refreshes of a connected album, so a refresh can skip
+    /// photos it already sent without downloading them again. Files have no stable key.
+    var stableKey: String? {
+        switch self {
+        case .file: return nil
+        case .library(let identifier): return "apple:" + identifier
+        case .remote(let photo): return "google:" + photo.key
+        }
+    }
+}
+
+/// One photo in a Google Photos shared album.
+struct RemotePhoto: Hashable, Sendable {
+    /// Google's ID for the photo, stable while it stays in the album.
+    let key: String
+    /// The image address without size options (`https://lh3.googleusercontent.com/pw/…`).
+    let baseURL: String
+    let width: Int
+    let height: Int
+
+    /// Big enough for any crop of a 3840×2160 screen, without pulling huge originals.
+    var fullSizeURL: URL? {
+        let longest = max(width, height)
+        let option = longest > 0 ? "=s\(min(longest, 6144))" : "=d"
+        return URL(string: baseURL + option)
+    }
+
+    func previewURL(maxPixelSize: Int) -> URL? {
+        URL(string: baseURL + "=s\(maxPixelSize)")
+    }
 }
 
 enum UploadStatus: Equatable, Sendable {
@@ -30,6 +63,8 @@ struct PhotoItem: Identifiable, Sendable {
     let name: String
     /// Where it came from, shown under the name (folder or album).
     let group: String
+    /// The connected album this photo was read from, if any.
+    var sourceID: UUID?
     var isIncluded = true
     var status: UploadStatus = .pending
 }
@@ -48,6 +83,9 @@ enum PhotoLoader {
             }.value
         case .library(let identifier):
             return try await PhotoLibrary.imageData(for: identifier)
+        case .remote(let photo):
+            guard let url = photo.fullSizeURL else { throw GooglePhotosError.badPhotoAddress }
+            return try await GooglePhotosAlbum.download(url)
         }
     }
 
@@ -59,6 +97,12 @@ enum PhotoLoader {
             }.value
         case .library(let identifier):
             return try await PhotoLibrary.previewImage(for: identifier, maxPixelSize: maxPixelSize)
+        case .remote(let photo):
+            guard let url = photo.previewURL(maxPixelSize: maxPixelSize) else { throw GooglePhotosError.badPhotoAddress }
+            let data = try await GooglePhotosAlbum.download(url)
+            return try await Task.detached(priority: .utility) {
+                try ImageLoader.image(from: data, maxPixelSize: maxPixelSize)
+            }.value
         }
     }
 

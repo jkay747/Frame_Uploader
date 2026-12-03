@@ -16,10 +16,28 @@ struct UploadSummary: Identifiable {
     var reconnects = 0
     /// Each photo that didn't make it, with the reason.
     var failures: [(name: String, reason: String)] = []
+    /// Replaces the usual title, e.g. for a refresh of several albums.
+    var titleOverride: String?
 
     var failed: Int { failures.count }
 
+    /// True when the TV couldn't be reached or the batch broke off.
+    var didNotFinish: Bool { cancelled || stopReason != nil }
+
+    /// One line for the Connected Albums list.
+    var shortDescription: String {
+        if cancelled { return "Stopped before it finished." }
+        if let stopReason { return stopReason }
+        var parts: [String] = []
+        if uploaded > 0 { parts.append("\(uploaded) new") }
+        if removed > 0 { parts.append("\(removed) removed") }
+        if alreadyOnTV > 0 { parts.append("\(alreadyOnTV) unchanged") }
+        if failed > 0 { parts.append("\(failed) failed") }
+        return parts.isEmpty ? "Nothing to change." : parts.joined(separator: ", ") + "."
+    }
+
     var title: String {
+        if let titleOverride { return titleOverride }
         if cancelled { return "Upload cancelled" }
         if stopReason != nil { return "Upload stopped" }
         if failed > 0 { return "Upload finished with problems" }
@@ -47,7 +65,7 @@ struct UploadSummary: Identifiable {
             let perPhoto = seconds / Double(uploaded + alreadyOnTV)
             lines.append(String(format: "Sent %.1f MB in %.0f s (about %.1f s per photo).", megabytes, seconds, perPhoto))
         }
-        if removed > 0 { lines.append("Removed \(removed) photo\(removed == 1 ? "" : "s") from your previous upload.") }
+        if removed > 0 { lines.append("Removed \(removed) photo\(removed == 1 ? "" : "s") from earlier uploads.") }
         if let slideshowMessage { lines.append(slideshowMessage) }
         if reconnects > 0 {
             lines.append("The connection to the TV dropped and was restored \(reconnects == 1 ? "once" : "\(reconnects) times").")
@@ -70,10 +88,13 @@ final class UploadCoordinator: ObservableObject {
     let previews = PreviewLoader()
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "upload")
     private let registry = UploadRegistry.shared
+    private let sourceStore = SourceStore.shared
     private var knownOrigins: Set<PhotoOrigin> = []
     private var uploadTask: Task<Void, Never>?
 
     var includedCount: Int { items.filter(\.isIncluded).count }
+    /// An upload or refresh is running.
+    var isBusy: Bool { uploadTask != nil || isWorking }
     var failedCount: Int { items.filter { $0.isIncluded && $0.status.failureReason != nil }.count }
 
     // MARK: - Adding and removing photos
@@ -163,10 +184,149 @@ final class UploadCoordinator: ObservableObject {
         start(targets: items.filter { $0.isIncluded && $0.status.failureReason != nil }, options: options)
     }
 
+    // MARK: - Connected albums
+
+    /// Adds a connected album's current photos to the window, to look at or upload by hand.
+    func addSource(_ source: PhotoSource) {
+        isScanning = true
+        Task {
+            do {
+                let snapshot = try await SourceStore.currentPhotos(of: source)
+                append(snapshot.items)
+                if snapshot.items.isEmpty { statusText = "“\(snapshot.title)” has no photos." }
+            } catch {
+                statusText = error.localizedDescription
+            }
+            isScanning = false
+        }
+    }
+
+    /// Makes the TV match each album: sends photos that are new, removes ones that left the album.
+    /// Returns false if it couldn't start (another upload is running) or any album failed.
+    @discardableResult
+    func refresh(_ sourceIDs: [UUID], showSummary: Bool) async -> Bool {
+        guard uploadTask == nil, !sourceIDs.isEmpty else { return false }
+        let task = Task { () -> Bool in
+            var results: [(title: String, summary: UploadSummary)] = []
+            var allSucceeded = true
+            for id in sourceIDs {
+                guard !Task.isCancelled, let source = sourceStore.source(id) else { break }
+                let outcome = await refreshOne(source)
+                results.append((source.title, outcome))
+                if outcome.didNotFinish || outcome.failed > 0 { allSucceeded = false }
+                if outcome.cancelled { break }
+            }
+            if showSummary { summary = Self.combine(results) }
+            return allSucceeded
+        }
+        uploadTask = Task {
+            await withTaskCancellationHandler {
+                _ = await task.value
+            } onCancel: {
+                task.cancel()
+            }
+        }
+        let succeeded = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        uploadTask = nil
+        return succeeded
+    }
+
+    private func refreshOne(_ source: PhotoSource) async -> UploadSummary {
+        statusText = "Reading “\(source.title)” from \(source.serviceName)…"
+        let snapshot: SourceStore.Snapshot
+        do {
+            snapshot = try await SourceStore.currentPhotos(of: source)
+        } catch {
+            var summary = UploadSummary()
+            summary.stopReason = "Couldn't read the album: \(error.localizedDescription)"
+            sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: summary.stopReason!, failed: true)
+            return summary
+        }
+        guard !snapshot.items.isEmpty else {
+            // Leave the TV alone: an empty read is more likely a hiccup than an emptied album.
+            var summary = UploadSummary()
+            summary.notes.append("The album has no photos right now, so nothing on the TV was changed.")
+            sourceStore.recordRefresh(source.id, title: snapshot.title, photoCount: 0, result: "The album is empty; nothing changed.", failed: false)
+            return summary
+        }
+
+        var options = UploadOptions.current()
+        options.owner = .source(source.id)
+        options.skipDuplicates = true
+        options.replacePrevious = true
+        options.isRefresh = true
+        options.label = snapshot.title
+        let summary = await runUpload(targets: snapshot.items, options: options)
+        sourceStore.recordRefresh(
+            source.id,
+            title: snapshot.title,
+            photoCount: snapshot.items.count,
+            result: summary.shortDescription,
+            failed: summary.didNotFinish || summary.failed > 0
+        )
+        return summary
+    }
+
+    private static func combine(_ results: [(title: String, summary: UploadSummary)]) -> UploadSummary {
+        guard results.count > 1 else {
+            var single = results.first?.summary ?? UploadSummary()
+            if let title = results.first?.title { single.titleOverride = "Refreshed “\(title)”" }
+            if single.didNotFinish { single.titleOverride = "Refresh stopped" }
+            return single
+        }
+        var combined = UploadSummary()
+        combined.titleOverride = results.contains { $0.summary.didNotFinish || $0.summary.failed > 0 }
+            ? "Refresh finished with problems" : "Refresh complete"
+        combined.notes = results.map { "• \($0.title): \($0.summary.shortDescription)" }
+        combined.cancelled = results.contains { $0.summary.cancelled }
+        return combined
+    }
+
+    /// Disconnects an album. Its photos are either removed from the TV (unless something else
+    /// still wants them) or kept and treated as manual uploads from then on.
+    func disconnect(_ source: PhotoSource, removePhotos: Bool) async -> String? {
+        guard removePhotos else {
+            registry.convertToManual(sourceID: source.id)
+            sourceStore.remove(source.id)
+            return nil
+        }
+        guard uploadTask == nil else { return "Wait for the current upload to finish, then try again." }
+        isWorking = true
+        defer { isWorking = false }
+        let owner = UploadOwner.source(source.id)
+        let host = UploadOptions.current().host
+        var client: FrameArtClient?
+        do {
+            statusText = "Connecting to your TV…"
+            let (connected, actualHost) = try await connectToTV(host: host)
+            client = connected
+            let onTV = Set(try await connected.contentIDs())
+            let plan = registry.releasePlan(for: owner, keeping: [], host: actualHost)
+            let toDelete = plan.delete.filter { onTV.contains($0) }
+            if !toDelete.isEmpty {
+                statusText = "Removing \(toDelete.count) photo\(toDelete.count == 1 ? "" : "s") from “\(source.title)”…"
+                try await connected.delete(contentIDs: toDelete)
+            }
+            await connected.disconnect()
+            registry.release(plan.release, from: owner, host: actualHost)
+            sourceStore.remove(source.id)
+            statusText = toDelete.isEmpty ? "Disconnected “\(source.title)”." : "Disconnected “\(source.title)” and removed \(toDelete.count) photo\(toDelete.count == 1 ? "" : "s") from the TV."
+            return nil
+        } catch {
+            await client?.disconnect()
+            statusText = ""
+            return "Couldn't remove the photos from the TV, so the album is still connected: \(error.localizedDescription)"
+        }
+    }
+
     private func start(targets: [PhotoItem], options: UploadOptions) {
         guard uploadTask == nil, !targets.isEmpty else { return }
         uploadTask = Task {
-            await runUpload(targets: targets, options: options)
+            summary = await runUpload(targets: targets, options: options)
             uploadTask = nil
         }
     }
@@ -182,7 +342,14 @@ final class UploadCoordinator: ObservableObject {
         case ready(fingerprint: String, jpeg: Data)
     }
 
-    private func prepare(_ item: PhotoItem, host: String, skipDuplicates: Bool, onTV: Set<String>) async throws -> PreparedPhoto {
+    private func prepare(_ item: PhotoItem, host: String, options: UploadOptions, onTV: Set<String>) async throws -> PreparedPhoto {
+        let skipDuplicates = options.skipDuplicates
+        // A refresh already knows the photos it sent before, without downloading them again.
+        if case .source = options.owner, skipDuplicates, let key = item.origin.stableKey,
+           let existing = registry.record(for: host, stableKey: key), onTV.contains(existing.contentID) {
+            return .alreadyOnTV(existing)
+        }
+
         let clock = ContinuousClock()
         let started = clock.now
         let data = try await PhotoLoader.data(for: item.origin)
@@ -225,7 +392,7 @@ final class UploadCoordinator: ObservableObject {
         }
     }
 
-    private func runUpload(targets: [PhotoItem], options: UploadOptions) async {
+    private func runUpload(targets: [PhotoItem], options: UploadOptions) async -> UploadSummary {
         isWorking = true
         progress = 0
         defer { isWorking = false }
@@ -308,7 +475,7 @@ final class UploadCoordinator: ObservableObject {
                 let snapshot = onTV
                 setStatus(item.id, .preparing)
                 return Task {
-                    try await self.prepare(item, host: host, skipDuplicates: options.skipDuplicates, onTV: snapshot)
+                    try await self.prepare(item, host: host, options: options, onTV: snapshot)
                 }
             }
 
@@ -316,7 +483,8 @@ final class UploadCoordinator: ObservableObject {
             for (index, item) in targets.enumerated() {
                 try Task.checkCancellation()
                 progress = Double(index) / Double(targets.count)
-                statusText = "Photo \(index + 1) of \(targets.count): \(item.name)"
+                let prefix = options.label.map { "\($0): photo" } ?? "Photo"
+                statusText = "\(prefix) \(index + 1) of \(targets.count): \(item.name)"
 
                 guard let current = nextPhoto else { break }
                 // Resize the next photo while this one is on its way to the TV.
@@ -343,6 +511,7 @@ final class UploadCoordinator: ObservableObject {
                             try await withReconnect { try await $0.changeMatte(contentID: existing.contentID, matteID: mat) }
                             registry.updateMatte(contentID: existing.contentID, matteID: matteID, for: host)
                         }
+                        registry.claim(contentID: existing.contentID, by: options.owner, stableKey: item.origin.stableKey, for: host)
                         batchIDs.append(existing.contentID)
                         summary.alreadyOnTV += 1
                         setStatus(item.id, .alreadyOnTV)
@@ -352,13 +521,17 @@ final class UploadCoordinator: ObservableObject {
                         let contentID = try await send(jpeg)
                         bytesSent += jpeg.count
 
-                        registry.add(UploadRecord(
+                        var record = UploadRecord(
                             contentID: contentID,
                             fingerprint: fingerprint,
                             matteID: matteID,
                             sourceName: item.name,
-                            uploadedAt: Date()
-                        ), for: host)
+                            uploadedAt: Date(),
+                            stableKey: item.origin.stableKey,
+                            isManual: false
+                        )
+                        record.addOwner(options.owner)
+                        registry.add(record, for: host)
                         onTV.insert(contentID)
                         batchIDs.append(contentID)
                         summary.uploaded += 1
@@ -377,20 +550,22 @@ final class UploadCoordinator: ObservableObject {
             }
             progress = 1
 
+            // Only after a batch that put something on the TV, so a failed read can never empty it.
+            // Photos that another album or a manual upload still wants stay on the TV.
             if options.replacePrevious, !batchIDs.isEmpty {
-                let keep = Set(batchIDs)
-                let previous = registry.records(for: host)
-                    .map(\.contentID)
-                    .filter { !keep.contains($0) && onTV.contains($0) }
+                let plan = registry.releasePlan(for: options.owner, keeping: Set(batchIDs), host: host)
+                let previous = plan.delete.filter { onTV.contains($0) }
                 if !previous.isEmpty {
-                    statusText = "Removing \(previous.count) photo\(previous.count == 1 ? "" : "s") from your previous upload…"
+                    let what = options.isRefresh ? "that left the album" : "from your previous upload"
+                    statusText = "Removing \(previous.count) photo\(previous.count == 1 ? "" : "s") \(what)…"
                     try await withReconnect { try await $0.delete(contentIDs: previous) }
-                    registry.remove(contentIDs: previous, for: host)
                     summary.removed = previous.count
                 }
+                registry.release(plan.release, from: options.owner, host: host)
             }
 
-            if !batchIDs.isEmpty {
+            let changedTV = summary.uploaded > 0 || summary.removed > 0
+            if !batchIDs.isEmpty, !options.isRefresh || changedTV {
                 statusText = "Updating Art Mode…"
                 if options.slideshowEnabled {
                     do {
@@ -400,7 +575,7 @@ final class UploadCoordinator: ObservableObject {
                     } catch {
                         summary.notes.append("Couldn't start the slideshow: \(error.localizedDescription)")
                     }
-                } else {
+                } else if !options.isRefresh {
                     try? await connected.selectImage(contentID: batchIDs[0])
                 }
             }
@@ -430,7 +605,7 @@ final class UploadCoordinator: ObservableObject {
         summary.elapsed = clock.now - started
         log.info("Batch finished: \(summary.uploaded) uploaded, \(summary.alreadyOnTV) skipped, \(summary.failed) failed, \(bytesSent / 1024) KB in \(summary.elapsed.description, privacy: .public)")
         statusText = summary.title
-        self.summary = summary
+        return summary
     }
 
     private func setStatus(_ id: PhotoItem.ID, _ status: UploadStatus) {

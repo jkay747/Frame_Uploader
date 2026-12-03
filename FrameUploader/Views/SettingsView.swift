@@ -208,7 +208,7 @@ private struct UploadSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle("Replace my previous upload", isOn: $replacePrevious)
-                Text("After uploading, removes photos this app put on the TV earlier that aren't part of the new batch. Photos you added any other way are never removed.")
+                Text("After uploading, removes photos you uploaded earlier with this app that aren't part of the new batch. Photos from connected albums, and photos you added any other way, are never removed.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
