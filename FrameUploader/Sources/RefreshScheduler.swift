@@ -8,6 +8,9 @@ import ServiceManagement
 /// The check runs once a minute and again shortly after the Mac wakes, so a refresh that came due
 /// while the Mac was asleep (or the app was closed) runs at the next opportunity, once.
 /// If a refresh can't reach the TV, it's retried every 30 minutes, up to three times.
+///
+/// With the day schedule on, each refresh puts only today's albums on the TV, and the day's change
+/// time is a refresh of its own: today's albums go up, the others come off, and the slideshow starts.
 @MainActor
 final class RefreshScheduler: ObservableObject {
     @Published private(set) var nextRun: Date?
@@ -59,6 +62,23 @@ final class RefreshScheduler: ObservableObject {
         updateNextRun()
     }
 
+    /// Call when the day schedule or an album's days change. Today's albums go on the TV at the next check.
+    func dayPlanChanged() {
+        defaults.removeObject(forKey: SettingsKey.appliedScheduleDay)
+        retryAt = nil
+        retriesLeft = Self.maxRetries
+        updateNextRun()
+        Task { await tick() }
+    }
+
+    /// The albums on the TV today under the day schedule, or nil if the schedule is off.
+    var todaysAlbums: (weekday: Int, sources: [PhotoSource], shuffled: Bool)? {
+        let day = DaySchedule.current(defaults)
+        guard day.enabled else { return nil }
+        let weekday = day.activeWeekday(at: Date())
+        return (weekday, store.autoRefreshSources.filter { $0.isScheduled(on: weekday) }, day.shuffles(on: weekday))
+    }
+
     /// Refreshes every album marked for automatic refresh, right now.
     func refreshNow(showSummary: Bool = true) async {
         await run(showSummary: showSummary)
@@ -87,12 +107,22 @@ final class RefreshScheduler: ObservableObject {
             start = Date()
             setAnchor(start)
         }
-        let scheduled = RefreshSchedule.current(defaults).nextRun(after: start)
-        if let retryAt, retryAt < scheduled {
-            nextRun = retryAt
-        } else {
-            nextRun = scheduled
+        var candidates = [RefreshSchedule.current(defaults).nextRun(after: start)]
+        if let retryAt { candidates.append(retryAt) }
+        let day = DaySchedule.current(defaults)
+        if day.enabled {
+            if dayChangeDue(day), retryAt == nil {
+                candidates.append(Date())
+            } else {
+                candidates.append(day.nextChange(after: Date()))
+            }
         }
+        nextRun = candidates.min()
+    }
+
+    /// Today's albums haven't been put on the TV yet.
+    private func dayChangeDue(_ day: DaySchedule) -> Bool {
+        defaults.string(forKey: SettingsKey.appliedScheduleDay) != day.dayKey(at: Date())
     }
 
     private func tick() async {
@@ -109,13 +139,37 @@ final class RefreshScheduler: ObservableObject {
             lastRunSummary = "No TV is set up yet."
             return
         }
-        let ids = store.autoRefreshSources.map(\.id)
-        guard !ids.isEmpty else { return }
+        let albums = store.autoRefreshSources
+        guard !albums.isEmpty else { return }
+
+        let day = DaySchedule.current(defaults)
+        let startedAt = Date()
+        let refreshing: [PhotoSource]
+        var clearing: [PhotoSource] = []
+        var slideshow: DaySlideshow?
+        if day.enabled {
+            let weekday = day.activeWeekday(at: startedAt)
+            refreshing = albums.filter { $0.isScheduled(on: weekday) }
+            clearing = albums.filter { !$0.isScheduled(on: weekday) }
+            slideshow = DaySlideshow(shuffle: day.shuffles(on: weekday), isNewDay: dayChangeDue(day))
+        } else {
+            refreshing = albums
+        }
 
         isRefreshing = true
-        log.info("Refreshing \(ids.count) connected album(s)")
-        let succeeded = await coordinator.refresh(ids, showSummary: showSummary)
+        log.info("Refreshing \(refreshing.count) connected album(s), taking \(clearing.count) off for the day")
+        let succeeded = await coordinator.refresh(
+            refreshing.map(\.id),
+            clearing: clearing.map(\.id),
+            slideshow: slideshow,
+            showSummary: showSummary
+        )
         isRefreshing = false
+        // Today's albums are up. If the TV couldn't be reached, retries below keep trying,
+        // and once they run out the day isn't tried again until the next refresh or change time.
+        if day.enabled, succeeded || retriesLeft == 0 {
+            defaults.set(day.dayKey(at: startedAt), forKey: SettingsKey.appliedScheduleDay)
+        }
 
         setAnchor(Date())
         if succeeded {

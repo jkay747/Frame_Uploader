@@ -19,6 +19,7 @@ Fit and crop choices are remembered between sessions: add the same photo again a
 - Drag folders, or individual photos, onto the window. Subfolders are included.
 - Add albums straight from Apple Photos, including Favorites and shared albums.
 - **Connected albums:** connect iCloud shared albums from Apple Photos, or Google Photos albums by their share link, and refresh them on the TV whenever you like or on a schedule. A refresh sends new photos and removes ones that left the album.
+- **Albums by day:** in Connected Albums, turn on **Show different albums on different days**, then **Choose Days…** to tick the weekdays each album is on the TV. At the change time each day (5:00 AM unless you pick another), that day's albums go up, the other connected albums come off, and the Art Mode slideshow plays the day's photos. Tick **Shuffle** for a day to mix the photos from all of its albums together. Your own uploads and albums with Auto refresh turned off are left alone.
 - Reads JPEG, PNG, HEIC (iPhone), TIFF, RAW and other formats macOS understands. Everything is converted to JPEG for the TV.
 - **Skip duplicates:** photos already on the TV are recognized by their content, even if renamed or moved, and aren't uploaded again.
 - **Replace previous upload:** after uploading, removes photos you uploaded earlier with this app that aren't in the new batch. Photos from connected albums, and photos you added to the TV any other way, are never touched.
