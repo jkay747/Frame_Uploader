@@ -2,7 +2,11 @@ import AppKit
 import SwiftUI
 
 struct AlbumPickerView: View {
-    let onAdd: ([String]) -> Void
+    var title = "Choose Photos Albums"
+    var actionTitle = "Add"
+    /// List iCloud shared albums before the rest (when connecting albums).
+    var sharedFirst = false
+    let onAdd: ([PhotoAlbum]) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var albums: [PhotoAlbum] = []
@@ -15,7 +19,7 @@ struct AlbumPickerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Choose Photos Albums")
+            Text(title)
                 .font(.headline)
 
             Group {
@@ -41,9 +45,14 @@ struct AlbumPickerView: View {
                 case .loaded:
                     List(albums, selection: $selection) { album in
                         HStack {
-                            Image(systemName: "rectangle.stack")
+                            Image(systemName: album.isShared ? "person.2.crop.square.stack" : "rectangle.stack")
                                 .foregroundStyle(.secondary)
                             Text(album.title)
+                            if album.isShared {
+                                Text("Shared")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                             Spacer()
                             Text("\(album.count)")
                                 .foregroundStyle(.secondary)
@@ -61,9 +70,9 @@ struct AlbumPickerView: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button("Add") {
+                Button(actionTitle) {
                     // Keep the library's order rather than the order of clicks.
-                    onAdd(albums.map(\.id).filter(selection.contains))
+                    onAdd(albums.filter { selection.contains($0.id) })
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -80,7 +89,9 @@ struct AlbumPickerView: View {
             state = .denied
             return
         }
-        albums = await Task.detached(priority: .userInitiated) { PhotoLibrary.albums() }.value
+        let found = await Task.detached(priority: .userInitiated) { PhotoLibrary.albums() }.value
+        // Library order within each group.
+        albums = sharedFirst ? found.filter(\.isShared) + found.filter { !$0.isShared } : found
         state = .loaded
     }
 }

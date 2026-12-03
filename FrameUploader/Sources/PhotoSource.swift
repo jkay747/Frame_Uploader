@@ -1,0 +1,229 @@
+import Foundation
+
+/// An album the app stays connected to, so it can be refreshed on the TV later.
+struct PhotoSource: Codable, Identifiable, Hashable {
+    enum Kind: Codable, Hashable {
+        /// An Apple Photos album (often an iCloud shared album), by PhotoKit local identifier.
+        case appleAlbum(id: String)
+        /// A Google Photos album with link sharing turned on.
+        case googleAlbum(link: String)
+    }
+
+    var id = UUID()
+    var kind: Kind
+    var title: String
+    /// Included in scheduled refreshes.
+    var autoRefresh = true
+    var lastRefreshed: Date?
+    /// One line about the last refresh, shown in the list.
+    var lastResult: String?
+    var lastRefreshFailed = false
+    var photoCount: Int?
+
+    var serviceName: String {
+        switch kind {
+        case .appleAlbum: return "Apple Photos"
+        case .googleAlbum: return "Google Photos"
+        }
+    }
+
+    var systemImage: String {
+        switch kind {
+        case .appleAlbum: return "photo.on.rectangle.angled"
+        case .googleAlbum: return "link"
+        }
+    }
+}
+
+enum PhotoSourceError: LocalizedError {
+    case appleAlbumMissing
+    case photosAccessDenied
+
+    var errorDescription: String? {
+        switch self {
+        case .appleAlbumMissing:
+            return "This album is no longer in Apple Photos. It may have been deleted, or you left the shared album."
+        case .photosAccessDenied:
+            return PhotoLibraryError.accessDenied.localizedDescription
+        }
+    }
+}
+
+/// The connected albums, saved in ~/Library/Application Support/FrameUploader/sources.json.
+@MainActor
+final class SourceStore: ObservableObject {
+    static let shared = SourceStore()
+
+    @Published private(set) var sources: [PhotoSource] = []
+
+    private let fileURL = AppSupport.directory.appendingPathComponent("sources.json")
+
+    init() {
+        load()
+    }
+
+    var autoRefreshSources: [PhotoSource] { sources.filter(\.autoRefresh) }
+
+    func source(_ id: UUID) -> PhotoSource? {
+        sources.first { $0.id == id }
+    }
+
+    /// Adds the album unless it's already connected; returns the connected source either way.
+    @discardableResult
+    func connect(_ kind: PhotoSource.Kind, title: String) -> PhotoSource {
+        if let existing = sources.first(where: { $0.kind == kind }) { return existing }
+        let source = PhotoSource(kind: kind, title: title)
+        sources.append(source)
+        save()
+        return source
+    }
+
+    func setAutoRefresh(_ enabled: Bool, for id: UUID) {
+        update(id) { $0.autoRefresh = enabled }
+    }
+
+    func recordRefresh(_ id: UUID, title: String?, photoCount: Int?, result: String, failed: Bool) {
+        update(id) { source in
+            if let title, !title.isEmpty { source.title = title }
+            if let photoCount { source.photoCount = photoCount }
+            source.lastRefreshed = Date()
+            source.lastResult = result
+            source.lastRefreshFailed = failed
+        }
+    }
+
+    func remove(_ id: UUID) {
+        sources.removeAll { $0.id == id }
+        save()
+    }
+
+    private func update(_ id: UUID, _ change: (inout PhotoSource) -> Void) {
+        guard let index = sources.firstIndex(where: { $0.id == id }) else { return }
+        change(&sources[index])
+        save()
+    }
+
+    // MARK: - Reading an album's current photos
+
+    struct Snapshot {
+        var title: String
+        var items: [PhotoItem]
+    }
+
+    /// The album's photos as they are right now.
+    nonisolated static func currentPhotos(of source: PhotoSource) async throws -> Snapshot {
+        switch source.kind {
+        case .appleAlbum(let albumID):
+            guard await PhotoLibrary.requestAccess() else { throw PhotoSourceError.photosAccessDenied }
+            return try await Task.detached(priority: .userInitiated) {
+                guard let album = PhotoLibrary.album(withID: albumID) else { throw PhotoSourceError.appleAlbumMissing }
+                let items = PhotoLibrary.assets(inAlbum: albumID).map {
+                    PhotoItem(origin: .library($0.id), name: $0.name, group: album.title, sourceID: source.id)
+                }
+                return Snapshot(title: album.title, items: items)
+            }.value
+
+        case .googleAlbum(let link):
+            guard let url = GooglePhotosAlbum.normalizedLink(link) else { throw GooglePhotosError.notAGoogleLink }
+            let contents = try await GooglePhotosAlbum.fetch(link: url)
+            let items = contents.photos.enumerated().map { index, photo in
+                PhotoItem(
+                    origin: .remote(photo),
+                    name: "\(contents.title) \(index + 1)",
+                    group: contents.title,
+                    sourceID: source.id
+                )
+            }
+            return Snapshot(title: contents.title, items: items)
+        }
+    }
+
+    // MARK: - Saving
+
+    private func load() {
+        guard let data = try? Data(contentsOf: fileURL) else { return }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        sources = (try? decoder.decode([PhotoSource].self, from: data)) ?? []
+    }
+
+    private func save() {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(sources) else { return }
+        try? data.write(to: fileURL, options: .atomic)
+    }
+}
+
+// MARK: - Schedule
+
+/// How often connected albums are refreshed, as chosen in the Connected Albums window.
+enum RefreshFrequency: String, CaseIterable, Identifiable {
+    case hourly, every6Hours, daily, weekly
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .hourly: return "Every hour"
+        case .every6Hours: return "Every 6 hours"
+        case .daily: return "Every day"
+        case .weekly: return "Every week"
+        }
+    }
+
+    var usesTimeOfDay: Bool { self == .daily || self == .weekly }
+}
+
+struct RefreshSchedule: Equatable {
+    var frequency: RefreshFrequency
+    /// Minutes after midnight, for daily and weekly refreshes.
+    var minuteOfDay: Int
+    /// 1 = Sunday … 7 = Saturday, as Calendar counts them, for weekly refreshes.
+    var weekday: Int
+
+    static func current(_ defaults: UserDefaults = .standard) -> RefreshSchedule {
+        RefreshSchedule(
+            frequency: RefreshFrequency(rawValue: defaults.string(forKey: SettingsKey.refreshFrequency) ?? "") ?? .daily,
+            minuteOfDay: defaults.integer(forKey: SettingsKey.refreshMinuteOfDay),
+            weekday: min(max(defaults.integer(forKey: SettingsKey.refreshWeekday), 1), 7)
+        )
+    }
+
+    /// The first scheduled time after `date`.
+    func nextRun(after date: Date, calendar: Calendar = .current) -> Date {
+        switch frequency {
+        case .hourly:
+            return date.addingTimeInterval(3600)
+        case .every6Hours:
+            return date.addingTimeInterval(6 * 3600)
+        case .daily, .weekly:
+            var components = DateComponents()
+            components.hour = minuteOfDay / 60
+            components.minute = minuteOfDay % 60
+            if frequency == .weekly { components.weekday = weekday }
+            return calendar.nextDate(after: date, matching: components, matchingPolicy: .nextTime) ?? date.addingTimeInterval(86400)
+        }
+    }
+
+    var description: String {
+        switch frequency {
+        case .hourly, .every6Hours:
+            return frequency.label.lowercased()
+        case .daily:
+            return "every day at \(Self.timeString(minuteOfDay))"
+        case .weekly:
+            let day = Calendar.current.weekdaySymbols[weekday - 1]
+            return "every \(day) at \(Self.timeString(minuteOfDay))"
+        }
+    }
+
+    static func timeString(_ minuteOfDay: Int) -> String {
+        var components = DateComponents()
+        components.hour = minuteOfDay / 60
+        components.minute = minuteOfDay % 60
+        let date = Calendar.current.date(from: components) ?? Date()
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+}

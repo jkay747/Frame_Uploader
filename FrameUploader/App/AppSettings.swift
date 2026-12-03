@@ -12,6 +12,12 @@ enum SettingsKey {
     static let skipDuplicates = "skipDuplicates"
     static let tvMatteTypes = "tvMatteTypes"
     static let tvMatteColors = "tvMatteColors"
+    static let autoRefreshEnabled = "autoRefreshEnabled"
+    static let refreshFrequency = "refreshFrequency"
+    static let refreshMinuteOfDay = "refreshMinuteOfDay"
+    static let refreshWeekday = "refreshWeekday"
+    /// When the schedule last ran (seconds since 1970). Scheduled times are counted from here.
+    static let lastScheduledRefresh = "lastScheduledRefresh"
 }
 
 enum AppSettings {
@@ -23,6 +29,10 @@ enum AppSettings {
     static let defaultSlideshowShuffle = true
     static let defaultReplacePrevious = true
     static let defaultSkipDuplicates = true
+    static let defaultAutoRefreshEnabled = false
+    static let defaultRefreshFrequency = RefreshFrequency.daily.rawValue
+    static let defaultRefreshMinuteOfDay = 6 * 60
+    static let defaultRefreshWeekday = 2
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -34,6 +44,10 @@ enum AppSettings {
             SettingsKey.slideshowShuffle: defaultSlideshowShuffle,
             SettingsKey.replacePrevious: defaultReplacePrevious,
             SettingsKey.skipDuplicates: defaultSkipDuplicates,
+            SettingsKey.autoRefreshEnabled: defaultAutoRefreshEnabled,
+            SettingsKey.refreshFrequency: defaultRefreshFrequency,
+            SettingsKey.refreshMinuteOfDay: defaultRefreshMinuteOfDay,
+            SettingsKey.refreshWeekday: defaultRefreshWeekday,
         ])
     }
 
@@ -63,6 +77,12 @@ struct UploadOptions {
     var slideshowEnabled: Bool
     var slideshowMinutes: Int
     var slideshowShuffle: Bool
+    /// Whose photos these are: "replace previous" only removes photos with the same owner.
+    var owner: UploadOwner = .manual
+    /// Shown before "Photo 3 of 20" in the status line, e.g. the album being refreshed.
+    var label: String?
+    /// A refresh: don't change which photo the TV shows unless something changed.
+    var isRefresh = false
 
     static func current(_ defaults: UserDefaults = .standard) -> UploadOptions {
         UploadOptions(

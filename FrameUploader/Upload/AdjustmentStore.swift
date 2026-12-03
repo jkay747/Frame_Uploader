@@ -44,6 +44,7 @@ final class AdjustmentStore: ObservableObject {
         switch origin {
         case .file(let url): return "file:" + url.standardizedFileURL.path
         case .library(let identifier): return "photos:" + identifier
+        case .remote(let photo): return "google:" + photo.key
         }
     }
 

@@ -3,19 +3,29 @@ import Foundation
 /// Basic facts the TV publishes over plain HTTP at http://<tv>:8001/api/v2/.
 struct TVDeviceInfo: Decodable {
     struct Device: Decodable {
+        let id: String?
         let name: String?
         let modelName: String?
         let frameTVSupport: String?
+        let wifiMac: String?
 
         enum CodingKeys: String, CodingKey {
+            case id
             case name
             case modelName
             case frameTVSupport = "FrameTVSupport"
+            case wifiMac
         }
     }
 
+    let id: String?
     let name: String?
     let device: Device?
+
+    /// What stays the same about this TV when the router gives it a new address.
+    var identity: TVIdentity {
+        TVIdentity(deviceID: device?.id ?? id, mac: device?.wifiMac)
+    }
 
     var displayName: String {
         let raw = device?.name ?? name ?? "Samsung TV"

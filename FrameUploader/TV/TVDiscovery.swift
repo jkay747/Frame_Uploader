@@ -6,6 +6,7 @@ struct DiscoveredTV: Identifiable, Hashable, Sendable {
     let host: String
     let name: String
     let model: String?
+    var identity = TVIdentity(deviceID: nil, mac: nil)
 
     var id: String { host }
 }
@@ -22,18 +23,26 @@ enum TVDiscovery {
 
     /// SSDP (UPnP) first, which Samsung TVs answer within a second or two. If nothing replies — some
     /// routers block multicast — every address on the Mac's local subnet is asked for TV info instead.
-    static func findFrameTVs() async -> Result {
+    ///
+    /// When looking for one particular TV (`wanted`), the sweep also runs if SSDP didn't turn up that
+    /// TV, and covers the subnet of `lastHost` too, in case the Mac and TV sit on different subnets.
+    static func findFrameTVs(wanted: TVIdentity? = nil, lastHost: String? = nil) async -> Result {
         let announced = await Task.detached(priority: .userInitiated) {
             ssdpSearch(timeout: 2.5)
         }.value
         log.info("SSDP found \(announced.count) Samsung device(s)")
 
         var found = await frameTVs(among: announced, timeout: 3)
-        if found.tvs.isEmpty {
-            let subnet = localSubnetHosts()
+        let foundWanted = wanted.map { wanted in found.tvs.contains { wanted.matches($0.identity) } } ?? false
+        if found.tvs.isEmpty || (wanted?.isKnown == true && !foundWanted) {
+            var subnet = localSubnetHosts()
+            if let lastHost, let last = parseIPv4(lastHost), isPrivate(last) {
+                subnet.formUnion(hosts(onSubnetOf: last))
+            }
+            subnet.subtract(found.tvs.map(\.host))
             log.info("Sweeping \(subnet.count) local addresses")
             let swept = await frameTVs(among: subnet, timeout: 1.5)
-            found.tvs = swept.tvs
+            found.tvs += swept.tvs
             found.localNetworkDenied = found.localNetworkDenied || swept.localNetworkDenied
         }
         if found.localNetworkDenied && found.tvs.isEmpty {
@@ -52,7 +61,12 @@ enum TVDiscovery {
                     do {
                         let info = try await TVDeviceInfo.fetch(host: host, timeout: timeout)
                         guard info.isFrameTV else { return .nothing }
-                        return .frameTV(DiscoveredTV(host: host, name: info.displayName, model: info.device?.modelName))
+                        return .frameTV(DiscoveredTV(
+                            host: host,
+                            name: info.displayName,
+                            model: info.device?.modelName,
+                            identity: info.identity
+                        ))
                     } catch FrameTVError.localNetworkDenied {
                         return .denied
                     } catch {
@@ -149,12 +163,22 @@ enum TVDiscovery {
                 UInt32(bigEndian: $0.pointee.sin_addr.s_addr)
             }
             guard isPrivate(own) else { continue }
-            let base = own & 0xFFFF_FF00
-            for last in UInt32(1)...254 where base | last != own {
-                hosts.insert(dotted(base | last))
-            }
+            hosts.formUnion(self.hosts(onSubnetOf: own))
+            hosts.remove(dotted(own))
         }
         return hosts
+    }
+
+    /// The 254 usable addresses of the /24 that `address` is on.
+    private static func hosts(onSubnetOf address: UInt32) -> Set<String> {
+        let base = address & 0xFFFF_FF00
+        return Set((UInt32(1)...254).map { dotted(base | $0) })
+    }
+
+    private static func parseIPv4(_ text: String) -> UInt32? {
+        let parts = text.split(separator: ".", omittingEmptySubsequences: false).compactMap { UInt32($0) }
+        guard parts.count == 4, parts.allSatisfy({ $0 <= 255 }) else { return nil }
+        return parts.reduce(0) { $0 << 8 | $1 }
     }
 
     private static func isPrivate(_ address: UInt32) -> Bool {

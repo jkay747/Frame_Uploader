@@ -14,6 +14,10 @@ enum FrameTVError: LocalizedError {
     case uploadNotConfirmed
     /// macOS's Local Network privacy setting is blocking the app.
     case localNetworkDenied
+    /// The TV wasn't at its saved address and a network search didn't find it either.
+    case tvNotFound(lastHost: String)
+    /// The saved TV wasn't found, and more than one other Frame TV was, so it's unclear which to use.
+    case severalTVsFound([String])
 
     var errorDescription: String? {
         switch self {
@@ -39,6 +43,11 @@ enum FrameTVError: LocalizedError {
             return "macOS is blocking Frame Uploader from your local network, so it can't reach the TV. Turn on Frame Uploader in System Settings › Privacy & Security › Local Network, then try again."
         case .uploadNotConfirmed:
             return "The photo was sent, but the TV never confirmed it saved it. The TV may have gone to sleep or been busy. Try uploading it again."
+        case .tvNotFound(let lastHost):
+            let last = lastHost.isEmpty ? "" : " It was last at \(lastHost)."
+            return "Couldn't find your Frame TV on the network.\(last) Make sure it's on or in Art Mode and on the same Wi-Fi as this Mac, then try again."
+        case .severalTVsFound(let names):
+            return "Found more than one Frame TV (\(names.joined(separator: ", "))). Choose yours in Settings with “Find Automatically…”."
         }
     }
 
@@ -61,7 +70,8 @@ enum FrameTVError: LocalizedError {
     /// Errors that mean the connection itself is unusable, so the rest of a batch should stop.
     var isConnectionFatal: Bool {
         switch self {
-        case .invalidHost, .notConnected, .unauthorized, .connectionLost, .localNetworkDenied: return true
+        case .invalidHost, .notConnected, .unauthorized, .connectionLost, .localNetworkDenied,
+             .tvNotFound, .severalTVsFound: return true
         case .timeout, .tvError, .badResponse, .uploadNotConfirmed: return false
         }
     }

@@ -18,9 +18,10 @@ Fit and crop choices are remembered between sessions: add the same photo again a
 
 - Drag folders, or individual photos, onto the window. Subfolders are included.
 - Add albums straight from Apple Photos, including Favorites and shared albums.
+- **Connected albums:** connect iCloud shared albums from Apple Photos, or Google Photos albums by their share link, and refresh them on the TV whenever you like or on a schedule. A refresh sends new photos and removes ones that left the album.
 - Reads JPEG, PNG, HEIC (iPhone), TIFF, RAW and other formats macOS understands. Everything is converted to JPEG for the TV.
 - **Skip duplicates:** photos already on the TV are recognized by their content, even if renamed or moved, and aren't uploaded again.
-- **Replace previous upload:** after uploading, removes photos *this app* uploaded earlier that aren't in the new batch. Photos you added to the TV any other way are never touched.
+- **Replace previous upload:** after uploading, removes photos you uploaded earlier with this app that aren't in the new batch. Photos from connected albums, and photos you added to the TV any other way, are never touched.
 - **Mats:** pick any of the TV's mat styles and colors, or none for edge-to-edge.
 - **Sized for 4K:** each photo is decoded only at the resolution the 3840×2160 output needs and saved as an sRGB JPEG, usually 1–3 MB. The next photo is prepared while the current one uploads.
 - **Slideshow:** optionally starts the Art Mode slideshow (shuffled or in order) when the upload finishes.
@@ -61,6 +62,34 @@ If the TV later gets a new IP address from your router, the app finds it again o
 
 The mat style, mat color and slideshow options are under **Settings › Art Mode**. The upload history is under **Settings › Uploads**.
 
+## Connected albums
+
+Click **Connected Albums** in the toolbar.
+
+- **Apple Photos:** click **Connect Apple Photos Album…**. Shared albums (yours, and ones people shared with you) are listed first. Any album works.
+- **Google Photos:** in Google Photos, open the album, click **Share › Create link** (or **Copy link**), then click **Connect Google Photos Link…** and paste it. The link has to have link sharing turned on. No Google sign-in is needed.
+
+A newly connected album goes to the TV right away. After that, a **refresh** makes the TV match the album: new photos are sent, photos taken out of the album are removed, and photos already there are left alone (and aren't downloaded again). Click the ↻ button on an album to refresh it now.
+
+Each album keeps its own set of photos on the TV. A refresh only removes photos that came from that album, and a photo stays as long as any connected album, or one of your own uploads, still includes it. "Replace my previous upload" doesn't touch connected-album photos. When you disconnect an album, you choose whether to remove its photos from the TV or keep them as if you'd uploaded them yourself.
+
+### Refreshing on a schedule
+
+1. Turn on **Refresh connected albums automatically** at the bottom of the Connected Albums window.
+2. Choose how often: every hour, every 6 hours, every day at a time, or every week on a day and time.
+3. Tick **Auto refresh** next to each album that should follow the schedule. Albums without it only refresh when you click ↻.
+4. Optionally turn on **Open Frame Uploader at login**.
+
+Refreshes run while the app is running. With automatic refresh on, closing the window leaves the app in the menu bar (the picture-frame icon), with **Refresh Connected Albums Now**, the next refresh time, and **Quit**. If the Mac was asleep or the app was closed at refresh time, the refresh runs soon after. If the TV can't be reached, the app tries again every 30 minutes, up to three times. Each album shows when it was last refreshed and what changed.
+
+Refreshes use the mat and slideshow settings under **Settings › Art Mode**. The TV only changes what it's showing when a refresh added or removed something.
+
+### Limits
+
+- **Google Photos** stopped letting apps read shared albums through its API in March 2025. Frame Uploader reads the album's public share page instead, the same page a browser shows. If Google changes that page, Google albums may stop refreshing until the app is updated; Apple Photos albums aren't affected. Very large Google albums may not list every photo. Videos in a Google album can show up as still frames.
+- An album that comes back empty leaves the TV unchanged, in case the read went wrong. To clear an album's photos off the TV, disconnect it and choose **Remove Its Photos from the TV**.
+- Connected albums and their settings are saved in `~/Library/Application Support/FrameUploader/sources.json`.
+
 ## Local network access
 
 macOS 15 and later ask before an app may talk to devices on your home network. If Frame Uploader can't reach the TV, the app now says so. In Xcode's log it shows up as `Local network prohibited`, often next to a misleading "The Internet connection appears to be offline".
@@ -98,6 +127,7 @@ Because the app is signed locally, macOS may ask for Photos or local network per
 | `FrameUploader/TV` | Art Mode protocol: a websocket to `wss://<tv>:8002/api/v2/channels/com.samsung.art-app` for commands, plus the TCP socket the TV opens for each image transfer. |
 | `FrameUploader/Imaging` | Subject detection (Vision), crop geometry, blurred-fill rendering, JPEG encoding. |
 | `FrameUploader/Library` | Folder scanning and Apple Photos (PhotoKit) access. |
+| `FrameUploader/Sources` | Connected albums, reading Google Photos share links, and the refresh schedule. |
 | `FrameUploader/Upload` | Upload flow, duplicate/replace bookkeeping, preview generation. |
 | `FrameUploader/Views` | SwiftUI windows and settings. |
 
