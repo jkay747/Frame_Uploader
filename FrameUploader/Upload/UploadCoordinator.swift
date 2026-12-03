@@ -277,7 +277,7 @@ final class UploadCoordinator: ObservableObject {
         var summary = UploadSummary()
         let days = DaySchedule.describe(source.days ?? DaySchedule.allDays)
         do {
-            summary.removed = try await removePhotos(of: source)
+            summary.removed = try await removeAlbumPhotos(of: source)
             let what = summary.removed == 0 ? "" : " Removed \(summary.removed) photo\(summary.removed == 1 ? "" : "s")."
             sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: "Not on the TV today (shown: \(days)).\(what)", failed: false)
         } catch {
@@ -289,7 +289,7 @@ final class UploadCoordinator: ObservableObject {
 
     /// Removes an album's photos from the TV, except ones that another album or a manual upload still
     /// wants, and forgets that the album sent them. Returns how many were removed.
-    private func removePhotos(of source: PhotoSource) async throws -> Int {
+    private func removeAlbumPhotos(of source: PhotoSource) async throws -> Int {
         let owner = UploadOwner.source(source.id)
         // Nothing of this album's is on the TV (it's been off for days): no need to wake the TV.
         let savedHost = UploadOptions.current().host
@@ -402,7 +402,7 @@ final class UploadCoordinator: ObservableObject {
         }
         guard uploadTask == nil else { return "Wait for the current upload to finish, then try again." }
         do {
-            let removed = try await removePhotos(of: source)
+            let removed = try await removeAlbumPhotos(of: source)
             sourceStore.remove(source.id)
             statusText = removed == 0 ? "Disconnected “\(source.title)”." : "Disconnected “\(source.title)” and removed \(removed) photo\(removed == 1 ? "" : "s") from the TV."
             return nil
