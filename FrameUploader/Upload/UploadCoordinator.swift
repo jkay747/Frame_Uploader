@@ -298,11 +298,10 @@ final class UploadCoordinator: ObservableObject {
         isWorking = true
         defer { isWorking = false }
         let owner = UploadOwner.source(source.id)
-        let host = UploadOptions.current().host
         var client: FrameArtClient?
         do {
             statusText = "Connecting to your TV…"
-            let (connected, actualHost) = try await connectToTV(host: host)
+            let (connected, actualHost) = try await connectToTV()
             client = connected
             let onTV = Set(try await connected.contentIDs())
             let plan = registry.releasePlan(for: owner, keeping: [], host: actualHost)
@@ -371,25 +370,10 @@ final class UploadCoordinator: ObservableObject {
         return .ready(fingerprint: fingerprint, jpeg: jpeg)
     }
 
-    /// Connects to the saved address. If the TV doesn't answer there (routers often hand out a new
-    /// address), looks for it on the network and switches to it, keeping the pairing and history.
-    private func connectToTV(host: String) async throws -> (client: FrameArtClient, host: String) {
-        do {
-            return (try await FrameArtClient.connected(to: host), host)
-        } catch let error as FrameTVError where error.isUnreachable {
-            statusText = "The TV didn't answer at \(host). Looking for it on the network…"
-            let search = await TVDiscovery.findFrameTVs()
-            if search.localNetworkDenied { throw FrameTVError.localNetworkDenied }
-            let found = search.tvs
-            guard found.count == 1, let tv = found.first, tv.host != host else { throw error }
-
-            log.info("TV moved from \(host, privacy: .public) to \(tv.host, privacy: .public)")
-            TokenStore.move(from: host, to: tv.host)
-            registry.moveHost(from: host, to: tv.host)
-            UserDefaults.standard.set(tv.host, forKey: SettingsKey.tvHost)
-            statusText = "Found \(tv.name) at \(tv.host). Connecting…"
-            return (try await FrameArtClient.connected(to: tv.host), tv.host)
-        }
+    /// Connects to the saved TV. If it doesn't answer at its saved address (routers often hand out a
+    /// new one), finds it on the network and switches to it, keeping the pairing and history.
+    private func connectToTV() async throws -> (client: FrameArtClient, host: String) {
+        try await TVLocator.connect { [weak self] text in self?.statusText = text }
     }
 
     private func runUpload(targets: [PhotoItem], options: UploadOptions) async -> UploadSummary {
@@ -408,7 +392,7 @@ final class UploadCoordinator: ObservableObject {
 
         do {
             statusText = "Connecting to your TV… The first time, select Allow on the TV with your remote."
-            let (firstConnection, host) = try await connectToTV(host: options.host)
+            let (firstConnection, host) = try await connectToTV()
             var connected = firstConnection
             client = connected
 

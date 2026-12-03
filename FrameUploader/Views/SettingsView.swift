@@ -107,16 +107,14 @@ private struct TVSettingsView: View {
     private func testConnection() async {
         let host = AppSettings.normalizedHost(tvHost)
         tvHost = host
-        testState = .testing("Looking for the TV…")
         do {
-            let info = try await TVDeviceInfo.fetch(host: host)
-            guard info.isFrameTV else {
-                testState = .failure("Found “\(info.displayName)”, but it doesn't report Art Mode support. Is this a Frame TV?")
-                return
-            }
-
             testState = .testing("Connecting… Check your TV and choose Allow if asked.")
-            let client = try await FrameArtClient.connected(to: host)
+            // Finds the TV again if its address changed, and saves the new one.
+            let (client, foundHost) = try await TVLocator.connect { text in
+                testState = .testing(text)
+            }
+            tvHost = foundHost
+            let info = try? await TVDeviceInfo.fetch(host: foundHost)
             let version = (try? await client.apiVersion()) ?? "unknown"
             if let mattes = try? await client.matteOptions(), !mattes.types.isEmpty {
                 // Only offer mats that suit a full-screen 16:9 photo.
@@ -129,10 +127,11 @@ private struct TVSettingsView: View {
             await client.disconnect()
 
             var model = ""
-            if let modelName = info.device?.modelName {
+            if let modelName = info?.device?.modelName {
                 model = " (\(modelName))"
             }
-            testState = .success("Connected to \(info.displayName)\(model). Art Mode API \(version).")
+            let name = info?.displayName ?? "your TV"
+            testState = .success("Connected to \(name)\(model) at \(foundHost). Art Mode API \(version).")
         } catch {
             testState = .failure(error.localizedDescription)
         }
