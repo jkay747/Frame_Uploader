@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var isDropTargeted = false
     @State private var showingTVSetup = false
     @State private var showingConnectedAlbums = false
+    @State private var showingTVPhotos = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -57,6 +58,12 @@ struct ContentView: View {
                     Label("Connected Albums", systemImage: "arrow.triangle.2.circlepath")
                 }
                 .help("Connect shared albums from Apple Photos or Google Photos and refresh them on a schedule")
+                Button {
+                    showingTVPhotos = true
+                } label: {
+                    Label("Photos on TV", systemImage: "tv")
+                }
+                .help("See what's on the TV and what's waiting to upload, and delete photos from the TV")
                 Button(role: .destructive) {
                     coordinator.clear()
                 } label: {
@@ -87,6 +94,10 @@ struct ContentView: View {
             ConnectedAlbumsView()
                 .environmentObject(coordinator)
                 .environmentObject(scheduler)
+        }
+        .sheet(isPresented: $showingTVPhotos) {
+            TVPhotosView()
+                .environmentObject(coordinator)
         }
         .alert(
             coordinator.summary?.title ?? "",

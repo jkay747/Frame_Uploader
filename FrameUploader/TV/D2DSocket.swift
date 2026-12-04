@@ -67,6 +67,36 @@ enum D2DSocket {
 }
 
 extension D2DSocket {
+    /// Reads exactly `count` bytes, or throws if the TV closes the connection first.
+    static func receive(exactly count: Int, over connection: NWConnection) async throws -> Data {
+        var buffer = Data()
+        while buffer.count < count {
+            let remaining = count - buffer.count
+            let chunk: Data = try await withCheckedThrowingContinuation { continuation in
+                connection.receive(minimumIncompleteLength: remaining, maximumLength: remaining) { data, _, isComplete, error in
+                    if let data, !data.isEmpty {
+                        continuation.resume(returning: data)
+                    } else if let error {
+                        continuation.resume(throwing: FrameTVError.connectionLost(error.localizedDescription))
+                    } else if isComplete {
+                        continuation.resume(throwing: FrameTVError.badResponse("the TV closed the connection early"))
+                    } else {
+                        continuation.resume(returning: Data())
+                    }
+                }
+            }
+            buffer.append(chunk)
+        }
+        return buffer
+    }
+
+    /// Closes the connection after `seconds`, unless it's closed before then.
+    static func cancel(_ connection: NWConnection, after seconds: TimeInterval) {
+        queue.asyncAfter(deadline: .now() + seconds) {
+            connection.cancel()
+        }
+    }
+
     /// Waits for the TV to close its end (it has read everything by then), then releases the
     /// connection. Gives up after `timeout` so a TV that never closes can't leak sockets.
     static func closeAfterPeerFinishes(_ connection: NWConnection, timeout: TimeInterval = 30) {

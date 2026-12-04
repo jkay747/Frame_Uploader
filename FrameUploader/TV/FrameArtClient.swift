@@ -132,6 +132,16 @@ struct TVMessage: @unchecked Sendable {
     }
 }
 
+/// One photo in the TV's My Photos, as the TV describes it.
+struct TVArtwork: Identifiable, Hashable, Sendable {
+    /// The TV's content ID (e.g. "MY_F0012").
+    let id: String
+    /// When the photo was added to the TV, if the TV says.
+    let addedAt: Date?
+    let width: Int?
+    let height: Int?
+}
+
 /// Talks to the Art Mode service of a 2022-or-newer Samsung Frame TV.
 ///
 /// Protocol: a websocket on wss://<tv>:8002/api/v2/channels/com.samsung.art-app carries JSON requests
@@ -147,6 +157,8 @@ actor FrameArtClient {
     private var socket: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
     private var waiters: [Waiter] = []
+    /// Older firmware only sends previews one at a time.
+    private var thumbnailListUnsupported = false
 
     init(host: String) {
         self.host = host
@@ -237,6 +249,105 @@ actor FrameArtClient {
         return items
             .filter { ($0["category_id"] as? String).map { $0 == category } ?? true }
             .compactMap { $0["content_id"] as? String }
+    }
+
+    /// The photos in a category ("My Photos" by default), newest first, with what the TV knows about each.
+    func artworks(category: String = FrameArtClient.myPhotosCategory) async throws -> [TVArtwork] {
+        let reply = try await request("get_content_list", ["category": category])
+        let items = try Self.decodeList(reply["content_list"], what: "content list")
+        let artworks = items
+            .filter { ($0["category_id"] as? String).map { $0 == category } ?? true }
+            .compactMap { item -> TVArtwork? in
+                guard let id = item["content_id"] as? String else { return nil }
+                return TVArtwork(
+                    id: id,
+                    addedAt: (item["image_date"] as? String).flatMap { Self.imageDateFormatter.date(from: $0) },
+                    width: Self.int(item["width"]),
+                    height: Self.int(item["height"])
+                )
+            }
+        return artworks.sorted { ($0.addedAt ?? .distantPast) > ($1.addedAt ?? .distantPast) }
+    }
+
+    /// Small previews of photos on the TV, keyed by content ID. Photos the TV has no preview for are
+    /// left out. Asks for several at once, or one at a time on firmware that only knows the older request.
+    func thumbnails(contentIDs: [String]) async throws -> [String: Data] {
+        guard !contentIDs.isEmpty else { return [:] }
+        if !thumbnailListUnsupported {
+            do {
+                return try await fetchThumbnails(
+                    "get_thumbnail_list",
+                    ["content_id_list": contentIDs.map { ["content_id": $0] }],
+                    expecting: contentIDs
+                )
+            } catch FrameTVError.tvError {
+                Self.log.info("get_thumbnail_list isn't supported; asking for previews one at a time")
+                thumbnailListUnsupported = true
+            }
+        }
+        var result: [String: Data] = [:]
+        for contentID in contentIDs {
+            try Task.checkCancellation()
+            do {
+                let one = try await fetchThumbnails("get_thumbnail", ["content_id": contentID], expecting: [contentID])
+                result.merge(one) { current, _ in current }
+            } catch FrameTVError.tvError {
+                // The TV has no preview for this one; show it without.
+                continue
+            }
+        }
+        return result
+    }
+
+    /// Asks the TV to send thumbnails over a d2d socket and reads them: each is a 4-byte big-endian
+    /// header length, a JSON header (`fileID`, `fileLength`, `num`, `total`), then the image bytes.
+    private func fetchThumbnails(_ name: String, _ params: [String: Any], expecting contentIDs: [String]) async throws -> [String: Data] {
+        let connectionID = UUID().uuidString.lowercased()
+        var payload = params
+        payload["conn_info"] = [
+            "d2d_mode": "socket",
+            "connection_id": Int.random(in: 0..<4_294_967_296),
+            "id": connectionID,
+        ] as [String: Any]
+        let reply = try await request(name, payload, id: connectionID, requiring: "conn_info", timeout: .seconds(30))
+        let (ip, port, secured, _) = try Self.socketInfo(reply["conn_info"], what: "preview connection info")
+
+        let connection = try await D2DSocket.open(host: ip, port: port, secured: secured)
+        defer { connection.cancel() }
+        // A TV that stops sending mid-way would otherwise leave this waiting forever.
+        D2DSocket.cancel(connection, after: 60)
+
+        return try await withTaskCancellationHandler {
+            var result: [String: Data] = [:]
+            var next = 0
+            var total = 1
+            while next < total {
+                let lengthBytes = try await D2DSocket.receive(exactly: 4, over: connection)
+                let headerLength = lengthBytes.reduce(0) { $0 << 8 | Int($1) }
+                guard headerLength > 0, headerLength < 64 * 1024 else {
+                    throw FrameTVError.badResponse("preview header")
+                }
+                let headerData = try await D2DSocket.receive(exactly: headerLength, over: connection)
+                guard let header = TVMessage.parse(headerData)?.json,
+                      let fileLength = Self.int(header["fileLength"]),
+                      fileLength >= 0, fileLength < 50 * 1024 * 1024
+                else {
+                    throw FrameTVError.badResponse("preview header")
+                }
+                let number = Self.int(header["num"]) ?? next
+                total = Self.int(header["total"]) ?? total
+                let image = try await D2DSocket.receive(exactly: fileLength, over: connection)
+
+                let fileID = header["fileID"] as? String
+                let key = fileID.flatMap { id in contentIDs.first { $0 == id } }
+                    ?? (number < contentIDs.count ? contentIDs[number] : fileID)
+                if let key, !image.isEmpty { result[key] = image }
+                next = max(next + 1, number + 1)
+            }
+            return result
+        } onCancel: {
+            connection.cancel()
+        }
     }
 
     /// Uploads a JPEG and returns the TV's content ID for it.
@@ -397,6 +508,7 @@ actor FrameArtClient {
         _ params: [String: Any] = [:],
         id: String = UUID().uuidString.lowercased(),
         waitFor subEvent: String? = nil,
+        requiring key: String? = nil,
         timeout: Duration = .seconds(20)
     ) async throws -> [String: Any] {
         var payload = params
@@ -411,6 +523,7 @@ actor FrameArtClient {
             if event == "error" {
                 throw FrameTVError.tvError(request: name, code: "\(reply["error_code"] ?? "unknown")")
             }
+            if let key, reply[key] == nil { return false }
             return subEvent == nil || event == subEvent
         }
 
@@ -575,6 +688,23 @@ actor FrameArtClient {
     private static func decodeObject(_ value: Any?, what: String) throws -> [String: Any] {
         guard let object = decodeJSON(value) as? [String: Any] else { throw FrameTVError.badResponse(what) }
         return object
+    }
+
+    private static func int(_ value: Any?) -> Int? {
+        if let number = value as? Int { return number }
+        if let text = value as? String { return Int(text) }
+        if let number = value as? NSNumber { return number.intValue }
+        return nil
+    }
+
+    /// Where the TV is waiting for a d2d socket connection.
+    private static func socketInfo(_ value: Any?, what: String) throws -> (ip: String, port: Int, secured: Bool, key: String?) {
+        let info = try decodeObject(value, what: what)
+        guard let ip = info["ip"] as? String, let port = int(info["port"]) else {
+            throw FrameTVError.badResponse("\(what) is incomplete")
+        }
+        let secured = (info["secured"] as? Bool) ?? ((info["secured"] as? String)?.lowercased() == "true")
+        return (ip, port, secured, info["key"] as? String)
     }
 
     private static func firstString(in dict: [String: Any]) -> String? {
