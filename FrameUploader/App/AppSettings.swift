@@ -20,6 +20,14 @@ enum SettingsKey {
     static let refreshIntervalMinutes = "refreshIntervalMinutes"
     /// When the schedule last ran (seconds since 1970). Scheduled times are counted from here.
     static let lastScheduledRefresh = "lastScheduledRefresh"
+    /// Different connected albums on different days of the week.
+    static let dayScheduleEnabled = "dayScheduleEnabled"
+    /// When the day's albums change over, in minutes after midnight.
+    static let dayChangeMinuteOfDay = "dayChangeMinuteOfDay"
+    /// Weekdays (1 = Sunday … 7) whose photos are shuffled.
+    static let shuffledDays = "shuffledDays"
+    /// The day (see `DaySchedule.dayKey`) whose albums were last put on the TV.
+    static let appliedScheduleDay = "appliedScheduleDay"
 }
 
 enum AppSettings {
@@ -36,6 +44,8 @@ enum AppSettings {
     static let defaultRefreshMinuteOfDay = 6 * 60
     static let defaultRefreshWeekday = 2
     static let defaultRefreshIntervalMinutes = 15
+    static let defaultDayScheduleEnabled = false
+    static let defaultDayChangeMinuteOfDay = 5 * 60
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -52,6 +62,9 @@ enum AppSettings {
             SettingsKey.refreshMinuteOfDay: defaultRefreshMinuteOfDay,
             SettingsKey.refreshWeekday: defaultRefreshWeekday,
             SettingsKey.refreshIntervalMinutes: defaultRefreshIntervalMinutes,
+            SettingsKey.dayScheduleEnabled: defaultDayScheduleEnabled,
+            SettingsKey.dayChangeMinuteOfDay: defaultDayChangeMinuteOfDay,
+            SettingsKey.shuffledDays: Array(1...7),
         ])
     }
 

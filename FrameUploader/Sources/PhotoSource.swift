@@ -19,6 +19,12 @@ struct PhotoSource: Codable, Identifiable, Hashable {
     var lastResult: String?
     var lastRefreshFailed = false
     var photoCount: Int?
+    /// Weekdays (1 = Sunday … 7) this album is on the TV when the day schedule is on. Nil means every day.
+    var days: Set<Int>?
+
+    func isScheduled(on weekday: Int) -> Bool {
+        days?.contains(weekday) ?? true
+    }
 
     var serviceName: String {
         switch kind {
@@ -80,6 +86,10 @@ final class SourceStore: ObservableObject {
 
     func setAutoRefresh(_ enabled: Bool, for id: UUID) {
         update(id) { $0.autoRefresh = enabled }
+    }
+
+    func setDays(_ days: Set<Int>, for id: UUID) {
+        update(id) { $0.days = days == DaySchedule.allDays ? nil : days }
     }
 
     func recordRefresh(_ id: UUID, title: String?, photoCount: Int?, result: String, failed: Bool) {

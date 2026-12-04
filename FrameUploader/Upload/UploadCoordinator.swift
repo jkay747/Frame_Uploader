@@ -216,19 +216,42 @@ final class UploadCoordinator: ObservableObject {
     }
 
     /// Makes the TV match each album: sends photos that are new, removes ones that left the album.
+    /// Albums in `clearing` (not scheduled for today) come off the TV instead, after the others are up,
+    /// so a photo that's in both stays put. `slideshow` is the day schedule's slideshow, if it's on.
     /// Returns false if it couldn't start (another upload is running) or any album failed.
     @discardableResult
-    func refresh(_ sourceIDs: [UUID], showSummary: Bool) async -> Bool {
-        guard uploadTask == nil, !sourceIDs.isEmpty else { return false }
+    func refresh(
+        _ sourceIDs: [UUID],
+        clearing: [UUID] = [],
+        slideshow: DaySlideshow? = nil,
+        showSummary: Bool
+    ) async -> Bool {
+        guard uploadTask == nil, !sourceIDs.isEmpty || !clearing.isEmpty else { return false }
         let task = Task { () -> Bool in
             var results: [(title: String, summary: UploadSummary)] = []
             var allSucceeded = true
+            var removedForDay = 0
             for id in sourceIDs {
                 guard !Task.isCancelled, let source = sourceStore.source(id) else { break }
-                let outcome = await refreshOne(source)
+                let outcome = await refreshOne(source, slideshow: slideshow)
                 results.append((source.title, outcome))
                 if outcome.didNotFinish || outcome.failed > 0 { allSucceeded = false }
                 if outcome.cancelled { break }
+            }
+            for id in clearing {
+                guard !Task.isCancelled, let source = sourceStore.source(id) else { break }
+                let outcome = await clearForDay(source)
+                results.append((source.title, outcome))
+                removedForDay += outcome.removed
+                if outcome.didNotFinish { allSucceeded = false }
+            }
+            if let slideshow, !Task.isCancelled, slideshow.isNewDay || removedForDay > 0 {
+                if let problem = await startDaySlideshow(shuffle: slideshow.shuffle) {
+                    var note = UploadSummary()
+                    note.stopReason = problem
+                    results.append(("Slideshow", note))
+                    allSucceeded = false
+                }
             }
             if showSummary { summary = Self.combine(results) }
             return allSucceeded
@@ -249,7 +272,71 @@ final class UploadCoordinator: ObservableObject {
         return succeeded
     }
 
-    private func refreshOne(_ source: PhotoSource) async -> UploadSummary {
+    /// Takes an album that isn't scheduled for today off the TV. It stays connected and comes back on its days.
+    private func clearForDay(_ source: PhotoSource) async -> UploadSummary {
+        var summary = UploadSummary()
+        let days = DaySchedule.describe(source.days ?? DaySchedule.allDays)
+        do {
+            summary.removed = try await removeAlbumPhotos(of: source)
+            let what = summary.removed == 0 ? "" : " Removed \(summary.removed) photo\(summary.removed == 1 ? "" : "s")."
+            sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: "Not on the TV today (shown: \(days)).\(what)", failed: false)
+        } catch {
+            summary.stopReason = "Couldn't take it off the TV for today: \(error.localizedDescription)"
+            sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: summary.stopReason!, failed: true)
+        }
+        return summary
+    }
+
+    /// Removes an album's photos from the TV, except ones that another album or a manual upload still
+    /// wants, and forgets that the album sent them. Returns how many were removed.
+    private func removeAlbumPhotos(of source: PhotoSource) async throws -> Int {
+        let owner = UploadOwner.source(source.id)
+        // Nothing of this album's is on the TV (it's been off for days): no need to wake the TV.
+        let savedHost = UploadOptions.current().host
+        if !savedHost.isEmpty, registry.records(for: savedHost, ownedBy: owner).isEmpty { return 0 }
+        isWorking = true
+        defer { isWorking = false }
+        statusText = "Connecting to your TV…"
+        let (connected, actualHost) = try await connectToTV()
+        do {
+            let onTV = Set(try await connected.contentIDs())
+            let plan = registry.releasePlan(for: owner, keeping: [], host: actualHost)
+            let toDelete = plan.delete.filter { onTV.contains($0) }
+            if !toDelete.isEmpty {
+                statusText = "Removing \(toDelete.count) photo\(toDelete.count == 1 ? "" : "s") from “\(source.title)”…"
+                try await connected.delete(contentIDs: toDelete)
+            }
+            await connected.disconnect()
+            registry.release(plan.release, from: owner, host: actualHost)
+            return toDelete.count
+        } catch {
+            await connected.disconnect()
+            throw error
+        }
+    }
+
+    /// Plays the day's photos: turns the slideshow on, shuffled or in order. Returns a problem, if any.
+    private func startDaySlideshow(shuffle: Bool) async -> String? {
+        isWorking = true
+        defer { isWorking = false }
+        let minutes = UploadOptions.current().slideshowMinutes
+        do {
+            statusText = "Updating Art Mode…"
+            let (connected, _) = try await connectToTV()
+            do {
+                try await connected.setSlideshow(minutes: minutes, shuffle: shuffle)
+                await connected.disconnect()
+                return nil
+            } catch {
+                await connected.disconnect()
+                throw error
+            }
+        } catch {
+            return "Couldn't start today's slideshow: \(error.localizedDescription)"
+        }
+    }
+
+    private func refreshOne(_ source: PhotoSource, slideshow: DaySlideshow? = nil) async -> UploadSummary {
         statusText = "Reading “\(source.title)” from \(source.serviceName)…"
         let snapshot: SourceStore.Snapshot
         do {
@@ -274,6 +361,11 @@ final class UploadCoordinator: ObservableObject {
         options.replacePrevious = true
         options.isRefresh = true
         options.label = snapshot.title
+        if let slideshow {
+            // The day schedule always plays the day's photos as a slideshow, in the day's order.
+            options.slideshowEnabled = true
+            options.slideshowShuffle = slideshow.shuffle
+        }
         let summary = await runUpload(targets: snapshot.items, options: options)
         sourceStore.recordRefresh(
             source.id,
@@ -309,28 +401,12 @@ final class UploadCoordinator: ObservableObject {
             return nil
         }
         guard uploadTask == nil else { return "Wait for the current upload to finish, then try again." }
-        isWorking = true
-        defer { isWorking = false }
-        let owner = UploadOwner.source(source.id)
-        var client: FrameArtClient?
         do {
-            statusText = "Connecting to your TV…"
-            let (connected, actualHost) = try await connectToTV()
-            client = connected
-            let onTV = Set(try await connected.contentIDs())
-            let plan = registry.releasePlan(for: owner, keeping: [], host: actualHost)
-            let toDelete = plan.delete.filter { onTV.contains($0) }
-            if !toDelete.isEmpty {
-                statusText = "Removing \(toDelete.count) photo\(toDelete.count == 1 ? "" : "s") from “\(source.title)”…"
-                try await connected.delete(contentIDs: toDelete)
-            }
-            await connected.disconnect()
-            registry.release(plan.release, from: owner, host: actualHost)
+            let removed = try await removeAlbumPhotos(of: source)
             sourceStore.remove(source.id)
-            statusText = toDelete.isEmpty ? "Disconnected “\(source.title)”." : "Disconnected “\(source.title)” and removed \(toDelete.count) photo\(toDelete.count == 1 ? "" : "s") from the TV."
+            statusText = removed == 0 ? "Disconnected “\(source.title)”." : "Disconnected “\(source.title)” and removed \(removed) photo\(removed == 1 ? "" : "s") from the TV."
             return nil
         } catch {
-            await client?.disconnect()
             statusText = ""
             return "Couldn't remove the photos from the TV, so the album is still connected: \(error.localizedDescription)"
         }

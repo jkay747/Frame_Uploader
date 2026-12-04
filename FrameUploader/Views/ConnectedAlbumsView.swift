@@ -50,6 +50,9 @@ struct ConnectedAlbumsView: View {
             ScheduleSettings()
 
             Divider()
+            DayScheduleSection()
+
+            Divider()
             HStack(spacing: 10) {
                 if coordinator.isWorking {
                     ProgressView(value: coordinator.progress)
@@ -73,7 +76,7 @@ struct ConnectedAlbumsView: View {
             }
         }
         .padding(20)
-        .frame(width: 640, height: 640)
+        .frame(width: 640, height: 720)
         .sheet(isPresented: $showingApplePicker) {
             AlbumPickerView(title: "Connect Apple Photos Albums", actionTitle: "Connect", sharedFirst: true) { albums in
                 let connected = albums.map { store.connect(.appleAlbum(id: $0.id), title: $0.title) }
@@ -164,6 +167,7 @@ private struct SourceRow: View {
     let onDisconnect: () -> Void
 
     @ObservedObject private var store = SourceStore.shared
+    @AppStorage(SettingsKey.dayScheduleEnabled) private var dayScheduleEnabled = AppSettings.defaultDayScheduleEnabled
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -218,6 +222,9 @@ private struct SourceRow: View {
 
     private var detailLine: String {
         var parts = [source.serviceName]
+        if dayScheduleEnabled, source.autoRefresh {
+            parts.append(DaySchedule.describe(source.days ?? DaySchedule.allDays))
+        }
         if let count = source.photoCount { parts.append("\(count) photo\(count == 1 ? "" : "s")") }
         if let date = source.lastRefreshed {
             parts.append("refreshed \(date.formatted(.relative(presentation: .named)))")
