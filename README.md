@@ -25,6 +25,7 @@ Fit and crop choices are remembered between sessions: add the same photo again a
 - **Mats:** pick any of the TV's mat styles and colors, or none for edge-to-edge.
 - **Sized for 4K:** each photo is decoded only at the resolution the 3840×2160 output needs and saved as an sRGB JPEG, usually 1–3 MB. The next photo is prepared while the current one uploads.
 - **Slideshow:** optionally starts the Art Mode slideshow (shuffled or in order) when the upload finishes.
+- **Photos on TV:** the toolbar's **Photos on TV** button shows everything in My Photos on the TV, with previews and where each photo came from, next to a **To Upload** list of photos that haven't gone to the TV yet. Click photos to select them (or **Select All**), then **Delete…** to remove them from the TV after a confirmation. A photo that's still in a connected album comes back at the album's next refresh.
 
 ## Requirements
 
