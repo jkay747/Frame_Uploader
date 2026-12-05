@@ -15,7 +15,7 @@ struct DaySchedule: Equatable {
 
     static let allDays = Set(1...7)
 
-    static func current(_ defaults: UserDefaults = .standard) -> DaySchedule {
+    static func current(_ defaults: UserDefaults) -> DaySchedule {
         let stored = defaults.array(forKey: SettingsKey.shuffledDays) as? [Int] ?? Array(allDays)
         return DaySchedule(
             enabled: defaults.bool(forKey: SettingsKey.dayScheduleEnabled),
@@ -24,7 +24,7 @@ struct DaySchedule: Equatable {
         )
     }
 
-    static func setShuffle(_ shuffle: Bool, on weekday: Int, _ defaults: UserDefaults = .standard) {
+    static func setShuffle(_ shuffle: Bool, on weekday: Int, _ defaults: UserDefaults) {
         var days = current(defaults).shuffledDays
         if shuffle { days.insert(weekday) } else { days.remove(weekday) }
         defaults.set(days.sorted(), forKey: SettingsKey.shuffledDays)

@@ -7,7 +7,6 @@ struct AlbumPreviewView: View {
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var registry = UploadRegistry.shared
-    @AppStorage(SettingsKey.tvHost) private var tvHost = ""
 
     @State private var items: [PhotoItem] = []
     @State private var albumTitle: String?
@@ -118,7 +117,7 @@ struct AlbumPreviewView: View {
                     spacing: 8
                 ) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        AlbumThumbnailCell(item: item, isOnTV: isOnTV(item), loader: loader)
+                        AlbumThumbnailCell(item: item, isOnTV: isOnTV(item), isLeftOut: isLeftOut(item), loader: loader)
                             .id(item.id)
                             .onTapGesture { focusedIndex = index }
                             .help(item.name)
@@ -181,9 +180,14 @@ struct AlbumPreviewView: View {
 
     /// Album photos this app has on the current TV for this album, by their stable key.
     private var keysOnTV: Set<String> {
-        let host = AppSettings.normalizedHost(tvHost)
-        guard !host.isEmpty else { return [] }
-        return Set(registry.records(for: host, ownedBy: .source(source.id)).compactMap(\.stableKey))
+        guard let tvID = source.tvID else { return [] }
+        return Set(registry.records(for: tvID.uuidString, ownedBy: .source(source.id)).compactMap(\.stableKey))
+    }
+
+    /// Unticked in "Choose Which Photos Go to the TV", so refreshes leave it off.
+    private func isLeftOut(_ item: PhotoItem) -> Bool {
+        guard let key = item.origin.stableKey else { return false }
+        return SourceStore.shared.source(source.id)?.excludedKeys?.contains(key) ?? false
     }
 
     private func isOnTV(_ item: PhotoItem) -> Bool {
@@ -197,6 +201,7 @@ struct AlbumPreviewView: View {
 private struct AlbumThumbnailCell: View {
     let item: PhotoItem
     let isOnTV: Bool
+    var isLeftOut = false
     let loader: AlbumThumbnailLoader
 
     @State private var image: NSImage?
@@ -222,6 +227,17 @@ private struct AlbumThumbnailCell: View {
             .overlay {
                 RoundedRectangle(cornerRadius: 5)
                     .strokeBorder(Color.accentColor.opacity(hovering ? 0.8 : 0), lineWidth: 2)
+            }
+            .overlay {
+                if isLeftOut {
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(.black.opacity(0.5))
+                        .overlay {
+                            Image(systemName: "eye.slash")
+                                .foregroundStyle(.white)
+                                .help("Left out: refreshes don't send this photo to the TV")
+                        }
+                }
             }
             .overlay(alignment: .bottomLeading) {
                 if isOnTV { OnTVBadge().padding(5) }

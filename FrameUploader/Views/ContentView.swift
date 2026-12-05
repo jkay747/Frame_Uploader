@@ -5,16 +5,24 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @EnvironmentObject private var scheduler: RefreshScheduler
+    @EnvironmentObject private var tvStore: TVStore
+    /// The selected TV's address (per-TV settings come from its store; see FrameUploaderApp).
     @AppStorage(SettingsKey.tvHost) private var tvHost = ""
     @AppStorage(SettingsKey.skipDuplicates) private var skipDuplicates = AppSettings.defaultSkipDuplicates
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
-    @AppStorage(SettingsKey.skipSimilar) private var skipSimilar = AppSettings.defaultSkipSimilar
-    @AppStorage(SettingsKey.similarityLevel) private var similarityLevel = AppSettings.defaultSimilarityLevel
+    @AppStorage(SettingsKey.skipSimilar, store: .standard) private var skipSimilar = AppSettings.defaultSkipSimilar
+    @AppStorage(SettingsKey.similarityLevel, store: .standard) private var similarityLevel = AppSettings.defaultSimilarityLevel
     @State private var showingAlbumPicker = false
     @State private var isDropTargeted = false
     @State private var showingTVSetup = false
+    @State private var showingTVManager = false
     @State private var showingConnectedAlbums = false
     @State private var showingTVPhotos = false
+    @State private var showingArtBrowser = false
+    @State private var showingMixInOptions = false
+    @AppStorage(SettingsKey.artMixInEnabled, store: .standard) private var artMixIn = AppSettings.defaultArtMixInEnabled
+    @AppStorage(SettingsKey.artMixInCount, store: .standard) private var artMixInCount = AppSettings.defaultArtMixInCount
+    @AppStorage(SettingsKey.artMixInSource, store: .standard) private var artMixInSource = AppSettings.defaultArtMixInSource
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,6 +51,9 @@ struct ContentView: View {
             bottomBar
         }
         .toolbar {
+            ToolbarItem(placement: .navigation) {
+                TVMenu { showingTVManager = true }
+            }
             ToolbarItemGroup {
                 Button(action: chooseFolders) {
                     Label("Add Folder", systemImage: "folder.badge.plus")
@@ -60,6 +71,12 @@ struct ContentView: View {
                     Label("Connected Albums", systemImage: "arrow.triangle.2.circlepath")
                 }
                 .help("Connect shared albums from Apple Photos or Google Photos and refresh them on a schedule")
+                Button {
+                    showingArtBrowser = true
+                } label: {
+                    Label("Public Domain Art", systemImage: "building.columns")
+                }
+                .help("Browse copyright-free art and photos from museums, the Library of Congress and NASA")
                 Button {
                     showingTVPhotos = true
                 } label: {
@@ -89,11 +106,36 @@ struct ContentView: View {
         .onChange(of: similarityLevel) { _, _ in
             if skipSimilar { coordinator.findSimilarPhotos() }
         }
+        .onChange(of: artMixIn) { _, isOn in
+            if isOn {
+                coordinator.mixInArt(count: artMixInCount, from: artMixInSource)
+            } else {
+                coordinator.removeMixedInArt()
+            }
+        }
+        .onChange(of: artMixInCount) { _, _ in remix() }
+        .onChange(of: artMixInSource) { _, _ in remix() }
+        .onChange(of: coordinator.items.isEmpty) { _, isEmpty in
+            // Photos were added to an empty list: mix the art in with them.
+            if !isEmpty, artMixIn, coordinator.mixedInArt.isEmpty, !coordinator.isMixingInArt {
+                coordinator.mixInArt(count: artMixInCount, from: artMixInSource)
+            }
+        }
+        .sheet(isPresented: $showingArtBrowser) {
+            ArtBrowserView { works in
+                coordinator.addArt(works)
+            }
+        }
         .sheet(isPresented: $showingTVSetup) {
             TVSetupSheet()
         }
+        .sheet(isPresented: $showingTVManager) {
+            TVManagerView { showingTVManager = false }
+                .frame(width: 640, height: 520)
+        }
         .task {
             scheduler.start(with: coordinator)
+            tvStore.startWatchingNetwork()
             // First launch: look for the TV before asking the user for anything.
             if tvHost.isEmpty { showingTVSetup = true }
         }
@@ -101,6 +143,22 @@ struct ContentView: View {
             AlbumPickerView { albums in
                 coordinator.addAlbums(albums.map(\.id))
             }
+        }
+        // Waits for any other sheet (the album picker, Connected Albums) to close first.
+        .sheet(item: Binding(
+            get: { otherSheetShowing ? nil : coordinator.pendingSelection },
+            set: { if $0 == nil { coordinator.pendingSelection = nil } }
+        )) { pending in
+            PhotoSelectionView(
+                title: pending.title,
+                mode: .addToList,
+                load: pending.load,
+                isInitiallyExcluded: { item in
+                    guard let key = item.origin.stableKey else { return false }
+                    return pending.excludedKeys.contains(key)
+                },
+                onConfirm: { coordinator.addSelected($0) }
+            )
         }
         .sheet(isPresented: $showingConnectedAlbums) {
             ConnectedAlbumsView()
@@ -127,6 +185,10 @@ struct ContentView: View {
         }
     }
 
+    private var otherSheetShowing: Bool {
+        showingAlbumPicker || showingTVSetup || showingTVManager || showingConnectedAlbums || showingTVPhotos
+    }
+
     private var emptyState: some View {
         VStack(spacing: 16) {
             Image(systemName: "photo.stack")
@@ -141,12 +203,9 @@ struct ContentView: View {
                 Button("Choose Folders…", action: chooseFolders)
                 Button("Choose Photos Albums…") { showingAlbumPicker = true }
                 Button("Connect Shared Albums…") { showingConnectedAlbums = true }
+                Button("Browse Public Domain Art…") { showingArtBrowser = true }
             }
             .controlSize(.large)
-            if coordinator.isScanning {
-                ProgressView("Finding photos…")
-                    .controlSize(.small)
-            }
         }
         .padding(40)
     }
@@ -158,12 +217,12 @@ struct ContentView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundStyle(.orange)
-                        Text("No TV set up yet.")
+                        Text(tvStore.hasSeveralTVs ? "“\(tvStore.activeTV.name)” isn't set up yet." : "No TV set up yet.")
                         Button("Find My TV…") { showingTVSetup = true }
                             .buttonStyle(.link)
                     }
                 } else {
-                    Text(coordinator.statusText.isEmpty ? "TV: \(tvHost)" : coordinator.statusText)
+                    Text(coordinator.statusText.isEmpty ? "\(tvStore.activeTV.name): \(tvHost)" : coordinator.statusText)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .foregroundStyle(.secondary)
@@ -182,6 +241,25 @@ struct ContentView: View {
                     .help("Finds photos that look alike, such as bursts or near-identical shots, and uploads only one of each set. Click a skipped photo to upload it anyway. How alike they must be is in Settings › Uploads.")
                 Toggle("Replace my previous upload", isOn: $replacePrevious)
                     .help("Removes photos you uploaded earlier with this app that aren't in this batch. Photos from connected albums, and photos added to the TV any other way, are never touched.")
+                HStack(spacing: 4) {
+                    Toggle(artMixInTitle, isOn: $artMixIn)
+                        .help("Mixes copyright-free artworks, picked at random, in among your photos. They show in the list first, so you can skip any you don't want.")
+                    Button("Choose…") { showingMixInOptions = true }
+                        .buttonStyle(.link)
+                        .font(.caption)
+                        .popover(isPresented: $showingMixInOptions, arrowEdge: .top) {
+                            ArtMixInOptionsView(
+                                count: $artMixInCount,
+                                source: $artMixInSource,
+                                onMixAgain: { coordinator.mixInArt(count: artMixInCount, from: artMixInSource) },
+                                onBrowse: {
+                                    showingMixInOptions = false
+                                    showingArtBrowser = true
+                                }
+                            )
+                            .disabled(coordinator.isWorking)
+                        }
+                }
             }
             .toggleStyle(.checkbox)
             .disabled(coordinator.isWorking)
@@ -217,6 +295,18 @@ struct ContentView: View {
         return count == 0 || !skipSimilar ? "Skip similar photos" : "Skip similar photos (\(count) found)"
     }
 
+    private var artMixInTitle: String {
+        if coordinator.isMixingInArt { return "Mix in public domain art (finding…)" }
+        let count = coordinator.mixedInArt.count
+        return count == 0 || !artMixIn ? "Mix in public domain art" : "Mix in public domain art (\(count))"
+    }
+
+    private func remix() {
+        if artMixIn, !coordinator.items.isEmpty || !coordinator.mixedInArt.isEmpty {
+            coordinator.mixInArt(count: artMixInCount, from: artMixInSource)
+        }
+    }
+
     private var uploadButtonTitle: String {
         let count = coordinator.includedCount
         return count == 0 ? "Upload to TV" : "Upload \(count) Photo\(count == 1 ? "" : "s")"
@@ -239,6 +329,8 @@ struct ContentView: View {
 private struct PhotoGrid: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @State private var editingItem: PhotoItem?
+    @State private var artDetail: ArtWork?
+    @State private var artLoader = AlbumThumbnailLoader()
 
     var body: some View {
         ScrollView {
@@ -263,6 +355,12 @@ private struct PhotoGrid: View {
                                     NSWorkspace.shared.activateFileViewerSelecting([url])
                                 }
                             }
+                            if let work = item.origin.artWork {
+                                Button("About This Artwork…") { artDetail = work }
+                                if let page = work.pageURL.flatMap(URL.init(string:)) {
+                                    Link("Open on \(work.institution) Website", destination: page)
+                                }
+                            }
                             Divider()
                             Button("Remove from List", role: .destructive) {
                                 coordinator.remove(item.id)
@@ -281,6 +379,19 @@ private struct PhotoGrid: View {
             CropEditorView(item: item) { adjustment in
                 coordinator.setAdjustment(adjustment, for: item.id)
             }
+        }
+        .sheet(item: $artDetail) { work in
+            ArtWorkDetailView(
+                work: work,
+                isPicked: coordinator.items.contains { $0.origin.artWork == work && $0.isIncluded },
+                loader: artLoader,
+                pickLabels: ("Don't Upload", "Upload"),
+                onTogglePick: {
+                    if let item = coordinator.items.first(where: { $0.origin.artWork == work }) {
+                        coordinator.toggleIncluded(item.id)
+                    }
+                }
+            )
         }
     }
 }
@@ -362,6 +473,7 @@ private struct PhotoCell: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                            .help(item.origin.artWork?.attribution ?? item.group)
                     }
                 }
                 Spacer(minLength: 4)

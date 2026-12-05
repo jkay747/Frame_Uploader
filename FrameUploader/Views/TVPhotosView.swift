@@ -15,6 +15,10 @@ struct TVPhotosView: View {
     /// Photos waiting for the user to confirm they should be deleted.
     @State private var pendingDelete: [TVPhotoBrowser.Photo] = []
 
+    private var tvTitle: String {
+        TVStore.shared.hasSeveralTVs ? "“\(TVStore.shared.activeTV.name)”" : "the TV"
+    }
+
     private var waitingItems: [PhotoItem] {
         coordinator.items.filter { $0.isIncluded && $0.status != .uploaded && $0.status != .alreadyOnTV }
     }
@@ -22,7 +26,7 @@ struct TVPhotosView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Picker("", selection: $tab) {
-                Text(browser.hasLoaded ? "On the TV (\(browser.photos.count))" : "On the TV").tag(Tab.onTV)
+                Text(browser.hasLoaded ? "On \(tvTitle) (\(browser.photos.count))" : "On \(tvTitle)").tag(Tab.onTV)
                 Text("To Upload (\(waitingItems.count))").tag(Tab.toUpload)
             }
             .pickerStyle(.segmented)
@@ -41,7 +45,8 @@ struct TVPhotosView: View {
         .padding(20)
         .frame(minWidth: 760, idealWidth: 860, minHeight: 600, idealHeight: 680)
         .task {
-            if !coordinator.isBusy { browser.reload() }
+            // Shows the saved list for this TV straight away, then reads the TV if nothing else is.
+            if !coordinator.isBusy { browser.reload() } else { browser.showSavedList() }
         }
         .onDisappear { browser.stopLoading() }
         .onChange(of: coordinator.isBusy) { _, busy in

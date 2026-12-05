@@ -5,6 +5,7 @@ struct ConnectedAlbumsView: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @EnvironmentObject private var scheduler: RefreshScheduler
     @ObservedObject private var store = SourceStore.shared
+    @ObservedObject private var tvStore = TVStore.shared
     @Environment(\.dismiss) private var dismiss
 
     @State private var showingApplePicker = false
@@ -12,11 +13,21 @@ struct ConnectedAlbumsView: View {
     @State private var disconnecting: PhotoSource?
     @State private var previewing: PhotoSource?
     @State private var errorMessage: String?
+    /// Albums picked to connect, waiting for the user to choose which of their photos go to the TV.
+    @State private var connecting: PendingConnection?
+    /// A connected album whose photos the user is choosing again.
+    @State private var choosing: PhotoSource?
+
+    private struct PendingConnection: Identifiable {
+        let id = UUID()
+        /// Not saved yet: they're connected only when the user confirms.
+        let sources: [PhotoSource]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Connected Albums")
+                Text(tvStore.hasSeveralTVs ? "Connected Albums for \(tvStore.activeTV.name)" : "Connected Albums")
                     .font(.headline)
                 Text("Connect shared albums from Apple Photos or Google Photos. A refresh sends photos that were added to an album and removes ones that were taken out. Other photos on the TV are left alone.")
                     .font(.callout)
@@ -39,7 +50,7 @@ struct ConnectedAlbumsView: View {
                 }
                 Spacer()
                 Button {
-                    Task { await scheduler.refreshNow(showSummary: false) }
+                    Task { await scheduler.refreshNow(showSummary: false, tvIDs: [tvStore.activeTVID]) }
                 } label: {
                     Label("Refresh All Now", systemImage: "arrow.clockwise")
                 }
@@ -79,17 +90,49 @@ struct ConnectedAlbumsView: View {
         .padding(20)
         .frame(width: 640, height: 720)
         .sheet(isPresented: $showingApplePicker) {
-            AlbumPickerView(title: "Connect Apple Photos Albums", actionTitle: "Connect", sharedFirst: true) { albums in
-                let connected = albums.map { store.connect(.appleAlbum(id: $0.id), title: $0.title) }
-                albumsConnected(connected)
+            AlbumPickerView(title: "Connect Apple Photos Albums", actionTitle: "Next", sharedFirst: true) { albums in
+                guard !albums.isEmpty else { return }
+                connecting = PendingConnection(sources: albums.map { PhotoSource(kind: .appleAlbum(id: $0.id), title: $0.title) })
             }
+        }
+        // Waits until the picker or link sheet has closed, since one sheet can't open over another here.
+        .sheet(item: Binding(
+            get: { showingApplePicker || showingGoogleLink ? nil : connecting },
+            set: { if $0 == nil { connecting = nil } }
+        )) { pending in
+            PhotoSelectionView(
+                title: pending.sources.count == 1
+                    ? "Choose Photos from “\(pending.sources[0].title)”"
+                    : "Choose Photos from \(pending.sources.count) Albums",
+                mode: .connectAlbums,
+                load: {
+                    var found: [PhotoItem] = []
+                    for source in pending.sources {
+                        found += try await SourceStore.currentPhotos(of: source).items
+                    }
+                    return found
+                },
+                onConfirm: { finishConnecting(pending.sources, $0) }
+            )
+        }
+        .sheet(item: $choosing) { source in
+            PhotoSelectionView(
+                title: "Choose Photos from “\(source.title)”",
+                mode: .editAlbum,
+                load: { try await SourceStore.currentPhotos(of: source).items },
+                isInitiallyExcluded: { item in
+                    guard let key = item.origin.stableKey else { return false }
+                    return source.excludedKeys?.contains(key) ?? false
+                },
+                onConfirm: { saveChoice(for: source, $0) }
+            )
         }
         .sheet(item: $previewing) { source in
             AlbumPreviewView(source: source)
         }
         .sheet(isPresented: $showingGoogleLink) {
             GoogleLinkSheet { source in
-                albumsConnected([source])
+                connecting = PendingConnection(sources: [source])
             }
         }
         .confirmationDialog(
@@ -117,7 +160,7 @@ struct ConnectedAlbumsView: View {
 
     @ViewBuilder
     private var albumList: some View {
-        if store.sources.isEmpty {
+        if store.activeSources.isEmpty {
             VStack(spacing: 8) {
                 Image(systemName: "rectangle.stack.badge.person.crop")
                     .font(.system(size: 34, weight: .light))
@@ -129,12 +172,13 @@ struct ConnectedAlbumsView: View {
             .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
         } else {
             List {
-                ForEach(store.sources) { source in
+                ForEach(store.activeSources) { source in
                     SourceRow(
                         source: source,
                         isBusy: coordinator.isWorking,
                         onRefresh: { refresh([source.id]) },
                         onPreview: { previewing = source },
+                        onChoose: { choosing = source },
                         onShow: {
                             coordinator.addSource(source)
                             dismiss()
@@ -147,10 +191,31 @@ struct ConnectedAlbumsView: View {
         }
     }
 
+    /// Connects the albums the user confirmed, leaving out the photos they unticked, then uploads.
+    private func finishConnecting(_ pending: [PhotoSource], _ result: PhotoSelectionResult) {
+        let connected = pending.map { source -> PhotoSource in
+            let unticked = result.deselected.filter { $0.sourceID == source.id }
+            return store.connect(source.kind, title: source.title, excludedKeys: Set(unticked.compactMap(\.origin.stableKey)))
+        }
+        albumsConnected(connected)
+    }
+
+    /// Saves which of a connected album's photos go to the TV, and brings the TV in line.
+    private func saveChoice(for source: PhotoSource, _ result: PhotoSelectionResult) {
+        let inAlbum = Set((result.selected + result.deselected).compactMap(\.origin.stableKey))
+        let unticked = Set(result.deselected.compactMap(\.origin.stableKey))
+        // Keep earlier choices for photos that didn't show up this time, in case it was a hiccup.
+        let earlier = (store.source(source.id)?.excludedKeys ?? []).subtracting(inAlbum)
+        let keys = unticked.union(earlier)
+        guard keys != (store.source(source.id)?.excludedKeys ?? []) else { return }
+        store.setExcludedKeys(keys, for: source.id)
+        refresh([source.id])
+    }
+
     private func albumsConnected(_ sources: [PhotoSource]) {
         guard !sources.isEmpty else { return }
         scheduler.scheduleChanged()
-        // Put the new albums on the TV right away rather than waiting for the schedule.
+        // Put the chosen photos on the TV right away rather than waiting for the schedule.
         refresh(sources.map(\.id))
     }
 
@@ -169,6 +234,7 @@ private struct SourceRow: View {
     let isBusy: Bool
     let onRefresh: () -> Void
     let onPreview: () -> Void
+    let onChoose: () -> Void
     let onShow: () -> Void
     let onDisconnect: () -> Void
 
@@ -219,6 +285,7 @@ private struct SourceRow: View {
             .help("Preview this album's photos")
             Menu {
                 Button("Preview Photos…", action: onPreview)
+                Button("Choose Which Photos Go to the TV…", action: onChoose)
                 Button("Show Photos in Window", action: onShow)
                 if case .googleAlbum(let link) = source.kind, let url = URL(string: link) {
                     Link("Open in Browser", destination: url)
@@ -241,6 +308,7 @@ private struct SourceRow: View {
             parts.append(DaySchedule.describe(source.days ?? DaySchedule.allDays))
         }
         if let count = source.photoCount { parts.append("\(count) photo\(count == 1 ? "" : "s")") }
+        if let left = source.excludedKeys?.count, left > 0 { parts.append("\(left) left out") }
         if let date = source.lastRefreshed {
             parts.append("refreshed \(date.formatted(.relative(presentation: .named)))")
         } else {
@@ -254,7 +322,7 @@ private struct SourceRow: View {
 private struct ScheduleSettings: View {
     @EnvironmentObject private var scheduler: RefreshScheduler
     @ObservedObject private var store = SourceStore.shared
-    @AppStorage(SettingsKey.autoRefreshEnabled) private var enabled = AppSettings.defaultAutoRefreshEnabled
+    @AppStorage(SettingsKey.autoRefreshEnabled, store: .standard) private var enabled = AppSettings.defaultAutoRefreshEnabled
     @AppStorage(SettingsKey.refreshFrequency) private var frequency = AppSettings.defaultRefreshFrequency
     @AppStorage(SettingsKey.refreshMinuteOfDay) private var minuteOfDay = AppSettings.defaultRefreshMinuteOfDay
     @AppStorage(SettingsKey.refreshWeekday) private var weekday = AppSettings.defaultRefreshWeekday
@@ -304,10 +372,12 @@ private struct ScheduleSettings: View {
                     Text("No album has Auto refresh turned on.")
                 } else if scheduler.isRefreshing {
                     Text("Refreshing now…")
-                } else if let next = scheduler.nextRun {
-                    Text("Next refresh: \(next.formatted(date: .abbreviated, time: .shortened)) (\(RefreshSchedule.current().description)).")
+                } else if !TVStore.shared.isHere(TVStore.shared.activeTV) {
+                    Text("This TV is at \(TVStore.shared.location(TVStore.shared.activeTV.locationID)?.name ?? "another location"). Its albums refresh when this Mac is on that network.")
+                } else if let next = scheduler.nextRuns[TVStore.shared.activeTVID] {
+                    Text("Next refresh: \(next.formatted(date: .abbreviated, time: .shortened)) (\(RefreshSchedule.current(TVStore.shared.activeDefaults).description)).")
                 }
-                if enabled, let last = scheduler.lastRunSummary {
+                if enabled, let last = scheduler.lastRunSummaries[TVStore.shared.activeTVID] {
                     Text(last)
                 }
             }
@@ -468,7 +538,8 @@ private struct GoogleLinkSheet: View {
         defer { checking = false }
         do {
             let contents = try await GooglePhotosAlbum.fetch(link: url)
-            let source = store.connect(.googleAlbum(link: url.absoluteString), title: contents.title)
+            // Connected only once the user has chosen its photos.
+            let source = PhotoSource(kind: .googleAlbum(link: url.absoluteString), title: contents.title)
             dismiss()
             onConnect(source)
         } catch {

@@ -6,7 +6,8 @@ struct FrameUploaderApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var coordinator = UploadCoordinator()
     @StateObject private var scheduler = RefreshScheduler()
-    @AppStorage(SettingsKey.autoRefreshEnabled) private var autoRefreshEnabled = AppSettings.defaultAutoRefreshEnabled
+    @StateObject private var tvStore = TVStore.shared
+    @AppStorage(SettingsKey.autoRefreshEnabled, store: .standard) private var autoRefreshEnabled = AppSettings.defaultAutoRefreshEnabled
 
     init() {
         AppSettings.registerDefaults()
@@ -17,12 +18,19 @@ struct FrameUploaderApp: App {
             ContentView()
                 .environmentObject(coordinator)
                 .environmentObject(scheduler)
+                .environmentObject(tvStore)
+                // Per-TV settings (@AppStorage with SettingsKey) read and write the selected TV's store.
+                .defaultAppStorage(tvStore.activeDefaults)
+                .id(tvStore.activeTVID)
                 .frame(minWidth: 820, minHeight: 540)
         }
         .defaultSize(width: 1040, height: 700)
 
         Settings {
             SettingsView()
+                .environmentObject(tvStore)
+                .defaultAppStorage(tvStore.activeDefaults)
+                .id(tvStore.activeTVID)
         }
 
         // While automatic refresh is on, the app stays here after its window is closed.
@@ -30,6 +38,7 @@ struct FrameUploaderApp: App {
             MenuBarContent()
                 .environmentObject(coordinator)
                 .environmentObject(scheduler)
+                .environmentObject(tvStore)
         }
     }
 }
@@ -37,6 +46,7 @@ struct FrameUploaderApp: App {
 private struct MenuBarContent: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @EnvironmentObject private var scheduler: RefreshScheduler
+    @EnvironmentObject private var tvStore: TVStore
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -51,7 +61,10 @@ private struct MenuBarContent: View {
             Text(last)
         }
         Divider()
-        Button("Refresh Connected Albums Now") {
+        if tvStore.locations.count > 1, let here = tvStore.location(tvStore.currentLocationID) {
+            Text("At \(here.name)")
+        }
+        Button(tvStore.tvsHere.count > 1 ? "Refresh Connected Albums on All TVs Here" : "Refresh Connected Albums Now") {
             Task { await scheduler.refreshNow(showSummary: false) }
         }
         .disabled(coordinator.isWorking)

@@ -3,8 +3,15 @@ import SwiftUI
 
 /// Searches the network for Frame TVs and lets the user pick one, or type an IP address if none is found.
 struct TVFinderView: View {
+    /// The saved TV being set up. Other saved TVs that turn up are marked and can't be picked for it.
+    let tvID: UUID?
     /// Called with the chosen TV's address.
     let onChoose: (String) -> Void
+
+    init(forTV tvID: UUID? = nil, onChoose: @escaping (String) -> Void) {
+        self.tvID = tvID
+        self.onChoose = onChoose
+    }
 
     @State private var state: SearchState = .searching
     @State private var manualHost = ""
@@ -32,6 +39,7 @@ struct TVFinderView: View {
             case .found(let tvs):
                 Text(tvs.count == 1 ? "Found your Frame TV:" : "Found \(tvs.count) Frame TVs. Choose one:")
                 ForEach(tvs) { tv in
+                    let savedAs = TVStore.shared.savedTV(matching: tv.identity, excluding: tvID)
                     Button {
                         onChoose(tv.host)
                     } label: {
@@ -44,13 +52,19 @@ struct TVFinderView: View {
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text("Use This TV")
-                                .foregroundStyle(Color.accentColor)
+                            if let savedAs {
+                                Text("Already added as “\(savedAs.name)”")
+                                    .foregroundStyle(.secondary)
+                            } else {
+                                Text("Use This TV")
+                                    .foregroundStyle(Color.accentColor)
+                            }
                         }
                         .padding(10)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .disabled(savedAs != nil)
                     .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
                 }
                 Button("Search Again") { Task { await search() } }
@@ -127,17 +141,17 @@ struct TVFinderView: View {
     }
 }
 
-/// Shown at launch when no TV has been set up yet.
+/// Shown at launch, or on switching to a TV, when that TV hasn't been set up yet.
 struct TVSetupSheet: View {
-    @AppStorage(SettingsKey.tvHost) private var tvHost = ""
+    @EnvironmentObject private var tvStore: TVStore
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Set Up Your Frame TV")
+            Text(tvStore.hasSeveralTVs ? "Set Up “\(tvStore.activeTV.name)”" : "Set Up Your Frame TV")
                 .font(.title2.weight(.semibold))
-            TVFinderView { host in
-                tvHost = host
+            TVFinderView(forTV: tvStore.activeTVID) { host in
+                tvStore.setHost(host, for: tvStore.activeTVID)
                 dismiss()
             }
             HStack {

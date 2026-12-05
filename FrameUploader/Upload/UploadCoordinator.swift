@@ -80,18 +80,22 @@ struct UploadSummary: Identifiable {
 final class UploadCoordinator: ObservableObject {
     @Published private(set) var items: [PhotoItem] = []
     @Published private(set) var isWorking = false
-    @Published private(set) var isScanning = false
     @Published private(set) var progress: Double = 0
     @Published private(set) var statusText = ""
     @Published var summary: UploadSummary?
     /// Looking through the list for photos that resemble each other.
     @Published private(set) var isFindingSimilar = false
+    /// Photos found in folders or albums the user just added, waiting for them to pick which to keep.
+    @Published var pendingSelection: PendingSelection?
 
     let previews = PreviewLoader()
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "upload")
     private let registry = UploadRegistry.shared
     private let adjustments = AdjustmentStore.shared
     private let sourceStore = SourceStore.shared
+    private let tvStore = TVStore.shared
+    /// The TV of the last upload by hand, so "Retry Failed" goes to the same one.
+    private var lastUploadTVID: UUID?
     private var knownOrigins: Set<PhotoOrigin> = []
     private var uploadTask: Task<Void, Never>?
     private var similarTask: Task<Void, Never>?
@@ -105,6 +109,10 @@ final class UploadCoordinator: ObservableObject {
     private var similarOverrides: Set<PhotoItem.ID> = []
     /// Photos the user chose to keep over the others in their set.
     private var preferredKeepers: Set<PhotoItem.ID> = []
+    /// Public-domain works mixed into the list at random by the "Mix in public domain art" checkbox.
+    @Published private(set) var mixedInArt: Set<PhotoItem.ID> = []
+    @Published private(set) var isMixingInArt = false
+    private var mixInTask: Task<Void, Never>?
 
     var includedCount: Int { items.filter(\.isIncluded).count }
     /// Photos flagged as looking like another photo in the list.
@@ -117,31 +125,26 @@ final class UploadCoordinator: ObservableObject {
 
     func add(urls: [URL]) {
         guard !urls.isEmpty else { return }
-        isScanning = true
-        Task {
+        let title = urls.count == 1
+            ? "Choose Photos from “\(urls[0].lastPathComponent)”"
+            : "Choose Photos from \(urls.count) Folders"
+        pendingSelection = PendingSelection(title: title) { [weak self] in
             let scan = await Task.detached(priority: .userInitiated) {
                 FolderScanner.scan(urls)
             }.value
-            let newItems = scan.files.map { url in
+            if let skipped = scan.skippedSummary { self?.statusText = skipped }
+            let found = scan.files.map { url in
                 PhotoItem(origin: .file(url), name: url.lastPathComponent, group: url.deletingLastPathComponent().lastPathComponent)
             }
-            append(newItems)
-            isScanning = false
-            if scan.files.isEmpty {
-                statusText = "No photos found in what you added."
-            }
-            if let skipped = scan.skippedSummary {
-                statusText += " " + skipped
-            }
+            return self?.notInList(found) ?? []
         }
     }
 
     func addAlbums(_ albumIDs: [String]) {
         guard !albumIDs.isEmpty else { return }
-        isScanning = true
-        Task {
+        pendingSelection = PendingSelection(title: "Choose Photos from Your Albums") { [weak self] in
             // Reading file names from Photos is slow for big albums; keep it off the main thread.
-            let newItems = await Task.detached(priority: .userInitiated) {
+            let found = await Task.detached(priority: .userInitiated) {
                 albumIDs.flatMap { albumID -> [PhotoItem] in
                     let title = PhotoLibrary.albumTitle(albumID)
                     return PhotoLibrary.assets(inAlbum: albumID).map {
@@ -149,15 +152,33 @@ final class UploadCoordinator: ObservableObject {
                     }
                 }
             }.value
-            append(newItems)
-            isScanning = false
+            return self?.notInList(found) ?? []
         }
     }
 
-    private func append(_ newItems: [PhotoItem]) {
+    /// Adds the photos the user ticked in the selection sheet to the list.
+    func addSelected(_ result: PhotoSelectionResult) {
+        append(result.selected, featurePrints: result.featurePrints, keptByUser: result.similarKeptByUser)
+    }
+
+    /// Photos that aren't in the list yet, each once.
+    private func notInList(_ found: [PhotoItem]) -> [PhotoItem] {
+        var seen = knownOrigins
+        return found.filter { seen.insert($0.origin).inserted }
+    }
+
+    /// `featurePrints` were already worked out while choosing photos, so they needn't be redone.
+    /// `keptByUser` are photos flagged as similar that the user chose to upload anyway.
+    private func append(
+        _ newItems: [PhotoItem],
+        featurePrints prints: [PhotoItem.ID: FeaturePrint] = [:],
+        keptByUser: Set<PhotoItem.ID> = []
+    ) {
         var added = 0
         for var item in newItems where !knownOrigins.contains(item.origin) {
             knownOrigins.insert(item.origin)
+            if let print = prints[item.id] { featurePrints[item.id] = print }
+            if keptByUser.contains(item.id) { similarOverrides.insert(item.id) }
             // Bring back the crop chosen for this photo in an earlier session.
             item.adjustment = adjustments.adjustment(for: item.origin)
             items.append(item)
@@ -168,6 +189,68 @@ final class UploadCoordinator: ObservableObject {
             if UserDefaults.standard.bool(forKey: SettingsKey.skipSimilar) {
                 findSimilarPhotos()
             }
+        }
+    }
+
+    // MARK: - Public domain art
+
+    /// Adds works picked in the Public Domain Art window to the end of the list.
+    func addArt(_ works: [ArtWork]) {
+        append(works.map { $0.photoItem() })
+    }
+
+    /// Replaces any mixed-in art with `count` works picked at random from `source`
+    /// (see `ArtMixIn.Source`), placed at random spots in the list.
+    func mixInArt(count: Int, from source: String) {
+        guard !isWorking else { return }
+        mixInTask?.cancel()
+        removeMixedInArt()
+        isMixingInArt = true
+        mixInTask = Task {
+            defer { if !Task.isCancelled { isMixingInArt = false } }
+            do {
+                let works = try await ArtMixIn.pick(count, from: source)
+                guard !Task.isCancelled, !isWorking else { return }
+                insertRandomly(works)
+            } catch {
+                guard !Task.isCancelled else { return }
+                statusText = "Couldn't mix in art: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// Takes the mixed-in art back out of the list.
+    func removeMixedInArt() {
+        mixInTask?.cancel()
+        mixInTask = nil
+        isMixingInArt = false
+        guard !mixedInArt.isEmpty, !isWorking else { return }
+        let removing = mixedInArt
+        for item in items where removing.contains(item.id) {
+            knownOrigins.remove(item.origin)
+        }
+        let wasGrouped = items.contains { removing.contains($0.id) && $0.similarKeeper != nil }
+        items.removeAll { removing.contains($0.id) }
+        forgetSimilarity(of: Array(removing))
+        mixedInArt = []
+        if wasGrouped { regroupSimilar() }
+    }
+
+    private func insertRandomly(_ works: [ArtWork]) {
+        var added = 0
+        for work in works {
+            var item = work.photoItem(group: "Mixed in · \(work.institution)")
+            guard !knownOrigins.contains(item.origin) else { continue }
+            knownOrigins.insert(item.origin)
+            item.adjustment = adjustments.adjustment(for: item.origin)
+            items.insert(item, at: Int.random(in: 0...items.count))
+            mixedInArt.insert(item.id)
+            added += 1
+        }
+        guard added > 0 else { return }
+        statusText = "Mixed in \(added) public domain work\(added == 1 ? "" : "s")."
+        if UserDefaults.standard.bool(forKey: SettingsKey.skipSimilar) {
+            findSimilarPhotos()
         }
     }
 
@@ -199,6 +282,7 @@ final class UploadCoordinator: ObservableObject {
         knownOrigins.remove(items[index].origin)
         let wasGrouped = items[index].similarKeeper != nil
         items.remove(at: index)
+        mixedInArt.remove(id)
         forgetSimilarity(of: [id])
         // Removing the kept photo of a set promotes the next one.
         if wasGrouped { regroupSimilar() }
@@ -212,6 +296,10 @@ final class UploadCoordinator: ObservableObject {
         similarSkipped = []
         similarOverrides = []
         preferredKeepers = []
+        mixInTask?.cancel()
+        mixInTask = nil
+        isMixingInArt = false
+        mixedInArt = []
         items = []
         knownOrigins = []
         previews.removeAll()
@@ -361,13 +449,14 @@ final class UploadCoordinator: ObservableObject {
 
     // MARK: - Uploading
 
+    /// Uploads the ticked photos to the TV the window is working with.
     func startUpload() {
-        start(targets: items.filter(\.isIncluded), options: .current())
+        start(targets: items.filter(\.isIncluded), options: .current(for: tvStore.activeTV))
     }
 
     /// Uploads only the photos that failed last time.
     func retryFailed() {
-        var options = UploadOptions.current()
+        var options = UploadOptions.current(for: tvStore.tv(lastUploadTVID) ?? tvStore.activeTV)
         // A retry is a partial batch: "replace previous" would delete the photos that did upload.
         options.replacePrevious = false
         start(targets: items.filter { $0.isIncluded && $0.status.failureReason != nil }, options: options)
@@ -375,18 +464,15 @@ final class UploadCoordinator: ObservableObject {
 
     // MARK: - Connected albums
 
-    /// Adds a connected album's current photos to the window, to look at or upload by hand.
+    /// Offers a connected album's current photos for the window, to look at or upload by hand.
+    /// Photos left out of the album's uploads start unticked.
     func addSource(_ source: PhotoSource) {
-        isScanning = true
-        Task {
-            do {
-                let snapshot = try await SourceStore.currentPhotos(of: source)
-                append(snapshot.items)
-                if snapshot.items.isEmpty { statusText = "“\(snapshot.title)” has no photos." }
-            } catch {
-                statusText = error.localizedDescription
-            }
-            isScanning = false
+        pendingSelection = PendingSelection(
+            title: "Choose Photos from “\(source.title)”",
+            excludedKeys: source.excludedKeys ?? []
+        ) { [weak self] in
+            let snapshot = try await SourceStore.currentPhotos(of: source)
+            return self?.notInList(snapshot.items) ?? []
         }
     }
 
@@ -394,6 +480,7 @@ final class UploadCoordinator: ObservableObject {
     /// Albums in `clearing` (not scheduled for today) come off the TV instead, after the others are up,
     /// so a photo that's in both stays put. `slideshow` is the day schedule's slideshow, if it's on.
     /// Returns false if it couldn't start (another upload is running) or any album failed.
+    /// All the albums must be connected to the same TV; the day's slideshow is started on that TV.
     @discardableResult
     func refresh(
         _ sourceIDs: [UUID],
@@ -401,6 +488,7 @@ final class UploadCoordinator: ObservableObject {
         slideshow: DaySlideshow? = nil,
         showSummary: Bool
     ) async -> Bool {
+        let tvID = (sourceIDs + clearing).lazy.compactMap { self.sourceStore.source($0)?.tvID }.first ?? tvStore.activeTVID
         guard uploadTask == nil, !sourceIDs.isEmpty || !clearing.isEmpty else { return false }
         let task = Task { () -> Bool in
             var results: [(title: String, summary: UploadSummary)] = []
@@ -421,7 +509,7 @@ final class UploadCoordinator: ObservableObject {
                 if outcome.didNotFinish { allSucceeded = false }
             }
             if let slideshow, !Task.isCancelled, slideshow.isNewDay || removedForDay > 0 {
-                if let problem = await startDaySlideshow(shuffle: slideshow.shuffle) {
+                if let problem = await startDaySlideshow(shuffle: slideshow.shuffle, tvID: tvID) {
                     var note = UploadSummary()
                     note.stopReason = problem
                     results.append(("Slideshow", note))
@@ -467,22 +555,24 @@ final class UploadCoordinator: ObservableObject {
     private func removeAlbumPhotos(of source: PhotoSource) async throws -> Int {
         let owner = UploadOwner.source(source.id)
         // Nothing of this album's is on the TV (it's been off for days): no need to wake the TV.
-        let savedHost = UploadOptions.current().host
-        if !savedHost.isEmpty, registry.records(for: savedHost, ownedBy: owner).isEmpty { return 0 }
+        let tvID = source.tvID ?? tvStore.activeTVID
+        let tvKey = tvID.uuidString
+        if registry.records(for: tvKey, ownedBy: owner).isEmpty { return 0 }
         isWorking = true
         defer { isWorking = false }
-        statusText = "Connecting to your TV…"
-        let (connected, actualHost) = try await connectToTV()
+        statusText = "Connecting to \(tvStore.label(for: tvID))…"
+        let (connected, _) = try await connectToTV(tvID)
         do {
             let onTV = Set(try await connected.contentIDs())
-            let plan = registry.releasePlan(for: owner, keeping: [], host: actualHost)
+            let plan = registry.releasePlan(for: owner, keeping: [], host: tvKey)
             let toDelete = plan.delete.filter { onTV.contains($0) }
             if !toDelete.isEmpty {
                 statusText = "Removing \(toDelete.count) photo\(toDelete.count == 1 ? "" : "s") from “\(source.title)”…"
                 try await connected.delete(contentIDs: toDelete)
             }
             await connected.disconnect()
-            registry.release(plan.release, from: owner, host: actualHost)
+            registry.release(plan.release, from: owner, host: tvKey)
+            TVPhotoIndex.shared.update(tvID: tvID, removing: toDelete)
             return toDelete.count
         } catch {
             await connected.disconnect()
@@ -491,13 +581,14 @@ final class UploadCoordinator: ObservableObject {
     }
 
     /// Plays the day's photos: turns the slideshow on, shuffled or in order. Returns a problem, if any.
-    private func startDaySlideshow(shuffle: Bool) async -> String? {
+    private func startDaySlideshow(shuffle: Bool, tvID: UUID) async -> String? {
+        guard let tv = tvStore.tv(tvID) else { return nil }
         isWorking = true
         defer { isWorking = false }
-        let minutes = UploadOptions.current().slideshowMinutes
+        let minutes = UploadOptions.current(for: tv).slideshowMinutes
         do {
             statusText = "Updating Art Mode…"
-            let (connected, _) = try await connectToTV()
+            let (connected, _) = try await connectToTV(tvID)
             do {
                 try await connected.setSlideshow(minutes: minutes, shuffle: shuffle)
                 await connected.disconnect()
@@ -530,7 +621,30 @@ final class UploadCoordinator: ObservableObject {
             return summary
         }
 
-        var options = UploadOptions.current()
+        // Photos the user unticked for this album stay off the TV; if that's all of them, clear it.
+        let excluded = source.excludedKeys ?? []
+        let wanted = snapshot.items.filter { item in
+            guard let key = item.origin.stableKey else { return true }
+            return !excluded.contains(key)
+        }
+        guard !wanted.isEmpty else {
+            var summary = UploadSummary()
+            do {
+                summary.removed = try await removeAlbumPhotos(of: source)
+            } catch {
+                summary.stopReason = "Couldn't update the TV: \(error.localizedDescription)"
+            }
+            let result = summary.stopReason ?? "Every photo is unticked, so none are on the TV."
+            sourceStore.recordRefresh(source.id, title: snapshot.title, photoCount: snapshot.items.count, result: result, failed: summary.stopReason != nil)
+            return summary
+        }
+
+        guard let tv = tvStore.tv(source.tvID) else {
+            var summary = UploadSummary()
+            summary.stopReason = "This album's TV has been removed."
+            return summary
+        }
+        var options = UploadOptions.current(for: tv)
         options.owner = .source(source.id)
         options.skipDuplicates = true
         options.replacePrevious = true
@@ -541,7 +655,7 @@ final class UploadCoordinator: ObservableObject {
             options.slideshowEnabled = true
             options.slideshowShuffle = slideshow.shuffle
         }
-        let summary = await runUpload(targets: snapshot.items, options: options)
+        let summary = await runUpload(targets: wanted, options: options)
         sourceStore.recordRefresh(
             source.id,
             title: snapshot.title,
@@ -591,6 +705,7 @@ final class UploadCoordinator: ObservableObject {
         guard uploadTask == nil, !targets.isEmpty else { return }
         // The similarity check changes which photos are included, so it can't run alongside an upload.
         stopFindingSimilar()
+        lastUploadTVID = options.tvID
         uploadTask = Task {
             summary = await runUpload(targets: targets, options: options)
             uploadTask = nil
@@ -619,7 +734,9 @@ final class UploadCoordinator: ObservableObject {
         let clock = ContinuousClock()
         let started = clock.now
         let data = try await PhotoLoader.data(for: item.origin)
-        let sourceFingerprint = await Task.detached(priority: .userInitiated) {
+        // Utility, not user-initiated: ImageIO decodes on its own default-QoS threads, and a
+        // higher-priority thread waiting on them is a priority inversion.
+        let sourceFingerprint = await Task.detached(priority: .utility) {
             PhotoLoader.fingerprint(of: data)
         }.value
         let adjustment = item.adjustment
@@ -630,7 +747,7 @@ final class UploadCoordinator: ObservableObject {
             return .alreadyOnTV(existing)
         }
 
-        let jpeg = try await Task.detached(priority: .userInitiated) {
+        let jpeg = try await Task.detached(priority: .utility) {
             try PhotoProcessor.shared.makeTVImage(from: data, adjustment: adjustment).jpeg
         }.value
         let original = data.count / 1024
@@ -642,8 +759,8 @@ final class UploadCoordinator: ObservableObject {
 
     /// Connects to the saved TV. If it doesn't answer at its saved address (routers often hand out a
     /// new one), finds it on the network and switches to it, keeping the pairing and history.
-    private func connectToTV() async throws -> (client: FrameArtClient, host: String) {
-        try await TVLocator.connect { [weak self] text in self?.statusText = text }
+    private func connectToTV(_ tvID: UUID) async throws -> (client: FrameArtClient, host: String) {
+        try await TVLocator.connect(tvID: tvID) { [weak self] text in self?.statusText = text }
     }
 
     private func runUpload(targets: [PhotoItem], options: UploadOptions) async -> UploadSummary {
@@ -661,14 +778,16 @@ final class UploadCoordinator: ObservableObject {
         var bytesSent = 0
 
         do {
-            statusText = "Connecting to your TV… The first time, select Allow on the TV with your remote."
-            let (firstConnection, host) = try await connectToTV()
+            statusText = "Connecting to \(tvStore.label(for: options.tvID))… The first time, select Allow on the TV with your remote."
+            let (firstConnection, host) = try await connectToTV(options.tvID)
+            // Upload history is filed under the TV, not its address.
+            let tvKey = options.tvKey
             var connected = firstConnection
             client = connected
 
             statusText = "Checking what's already on the TV…"
             var onTV = Set(try await connected.contentIDs())
-            registry.prune(host: host, keepingOnly: onTV)
+            registry.prune(host: tvKey, keepingOnly: onTV)
 
             // Everything in this batch, whether uploaded now or already there.
             var batchIDs: [String] = []
@@ -684,7 +803,7 @@ final class UploadCoordinator: ObservableObject {
                 let previousStatus = statusText
                 statusText = "Lost the connection to the TV. Reconnecting…"
                 await connected.disconnect()
-                connected = try await FrameArtClient.connected(to: host)
+                connected = try await FrameArtClient.connected(to: host, tvID: options.tvID)
                 client = connected
                 summary.reconnects += 1
                 statusText = previousStatus
@@ -730,7 +849,7 @@ final class UploadCoordinator: ObservableObject {
                 let snapshot = onTV
                 setStatus(item.id, .preparing)
                 return Task {
-                    try await self.prepare(item, host: host, options: options, onTV: snapshot)
+                    try await self.prepare(item, host: tvKey, options: options, onTV: snapshot)
                 }
             }
 
@@ -754,7 +873,7 @@ final class UploadCoordinator: ObservableObject {
 
                     // The same photo twice in one batch is only recognizable once the first has uploaded.
                     if case .ready(let fingerprint, _, _) = prepared, options.skipDuplicates,
-                       let existing = registry.record(for: host, fingerprint: fingerprint),
+                       let existing = registry.record(for: tvKey, fingerprint: fingerprint),
                        onTV.contains(existing.contentID) {
                         prepared = .alreadyOnTV(existing)
                     }
@@ -764,9 +883,9 @@ final class UploadCoordinator: ObservableObject {
                         if existing.matteID != matteID {
                             let mat = matteID
                             try await withReconnect { try await $0.changeMatte(contentID: existing.contentID, matteID: mat) }
-                            registry.updateMatte(contentID: existing.contentID, matteID: matteID, for: host)
+                            registry.updateMatte(contentID: existing.contentID, matteID: matteID, for: tvKey)
                         }
-                        registry.claim(contentID: existing.contentID, by: options.owner, stableKey: item.origin.stableKey, for: host)
+                        registry.claim(contentID: existing.contentID, by: options.owner, stableKey: item.origin.stableKey, for: tvKey)
                         batchIDs.append(existing.contentID)
                         summary.alreadyOnTV += 1
                         setStatus(item.id, .alreadyOnTV)
@@ -779,7 +898,7 @@ final class UploadCoordinator: ObservableObject {
                         // An earlier version of this photo (e.g. the old crop) is replaced by this one, unless
                         // another album or a manual upload still wants that version.
                         supersededIDs += registry
-                            .otherVersions(for: host, sourceFingerprint: sourceFingerprint, excluding: fingerprint)
+                            .otherVersions(for: tvKey, sourceFingerprint: sourceFingerprint, excluding: fingerprint)
                             .filter { $0.isOwned(by: options.owner) && $0.ownerCount == 1 }
                             .map(\.contentID)
                         var record = UploadRecord(
@@ -793,7 +912,7 @@ final class UploadCoordinator: ObservableObject {
                             isManual: false
                         )
                         record.addOwner(options.owner)
-                        registry.add(record, for: host)
+                        registry.add(record, for: tvKey)
                         onTV.insert(contentID)
                         batchIDs.append(contentID)
                         summary.uploaded += 1
@@ -816,23 +935,28 @@ final class UploadCoordinator: ObservableObject {
             if !replacedVersions.isEmpty, !options.replacePrevious {
                 statusText = "Replacing earlier versions of re-cropped photos…"
                 try await withReconnect { try await $0.delete(contentIDs: replacedVersions) }
-                registry.remove(contentIDs: replacedVersions, for: host)
+                registry.remove(contentIDs: replacedVersions, for: tvKey)
+                onTV.subtract(replacedVersions)
                 summary.notes.append("Replaced \(replacedVersions.count) earlier version\(replacedVersions.count == 1 ? "" : "s") of photos you re-cropped.")
             }
 
             // Only after a batch that put something on the TV, so a failed read can never empty it.
             // Photos that another album or a manual upload still wants stay on the TV.
             if options.replacePrevious, !batchIDs.isEmpty {
-                let plan = registry.releasePlan(for: options.owner, keeping: Set(batchIDs), host: host)
+                let plan = registry.releasePlan(for: options.owner, keeping: Set(batchIDs), host: tvKey)
                 let previous = plan.delete.filter { onTV.contains($0) }
                 if !previous.isEmpty {
                     let what = options.isRefresh ? "that left the album" : "from your previous upload"
                     statusText = "Removing \(previous.count) photo\(previous.count == 1 ? "" : "s") \(what)…"
                     try await withReconnect { try await $0.delete(contentIDs: previous) }
                     summary.removed = previous.count
+                    onTV.subtract(previous)
                 }
-                registry.release(plan.release, from: options.owner, host: host)
+                registry.release(plan.release, from: options.owner, host: tvKey)
             }
+
+            // Keep the local index of what's on this TV current, for browsing it from elsewhere.
+            TVPhotoIndex.shared.update(tvID: options.tvID, contentIDsOnTV: onTV)
 
             let changedTV = summary.uploaded > 0 || summary.removed > 0
             if !batchIDs.isEmpty, !options.isRefresh || changedTV {

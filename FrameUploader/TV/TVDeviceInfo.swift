@@ -57,15 +57,15 @@ struct TVDeviceInfo: Decodable {
 }
 
 extension FrameArtClient {
-    /// Opens a connection, saving any new pairing token the TV hands out.
-    static func connected(to host: String) async throws -> FrameArtClient {
+    /// Opens a connection to the TV at `host`, saving any new pairing token it hands out under `tvID`.
+    static func connected(to host: String, tvID: UUID) async throws -> FrameArtClient {
         let client = FrameArtClient(host: host)
         do {
-            if let token = try await client.connect(token: TokenStore.token(for: host)) {
-                TokenStore.save(token, for: host)
+            if let token = try await client.connect(token: TokenStore.token(forTV: tvID)) {
+                TokenStore.save(token, forTV: tvID)
             }
         } catch FrameTVError.unauthorized {
-            TokenStore.remove(for: host)
+            TokenStore.remove(forTV: tvID)
             throw FrameTVError.unauthorized
         }
         return client
