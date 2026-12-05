@@ -10,6 +10,7 @@ struct ConnectedAlbumsView: View {
     @State private var showingApplePicker = false
     @State private var showingGoogleLink = false
     @State private var disconnecting: PhotoSource?
+    @State private var previewing: PhotoSource?
     @State private var errorMessage: String?
 
     var body: some View {
@@ -83,6 +84,9 @@ struct ConnectedAlbumsView: View {
                 albumsConnected(connected)
             }
         }
+        .sheet(item: $previewing) { source in
+            AlbumPreviewView(source: source)
+        }
         .sheet(isPresented: $showingGoogleLink) {
             GoogleLinkSheet { source in
                 albumsConnected([source])
@@ -130,6 +134,7 @@ struct ConnectedAlbumsView: View {
                         source: source,
                         isBusy: coordinator.isWorking,
                         onRefresh: { refresh([source.id]) },
+                        onPreview: { previewing = source },
                         onShow: {
                             coordinator.addSource(source)
                             dismiss()
@@ -163,6 +168,7 @@ private struct SourceRow: View {
     let source: PhotoSource
     let isBusy: Bool
     let onRefresh: () -> Void
+    let onPreview: () -> Void
     let onShow: () -> Void
     let onDisconnect: () -> Void
 
@@ -190,6 +196,9 @@ private struct SourceRow: View {
                         .textSelection(.enabled)
                 }
             }
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2, perform: onPreview)
+            .help("Double-click to preview this album's photos")
             Spacer(minLength: 8)
             Toggle("Auto refresh", isOn: Binding(
                 get: { source.autoRefresh },
@@ -203,7 +212,13 @@ private struct SourceRow: View {
             .buttonStyle(.borderless)
             .disabled(isBusy)
             .help("Refresh this album on the TV now")
+            Button(action: onPreview) {
+                Image(systemName: "square.grid.2x2")
+            }
+            .buttonStyle(.borderless)
+            .help("Preview this album's photos")
             Menu {
+                Button("Preview Photos…", action: onPreview)
                 Button("Show Photos in Window", action: onShow)
                 if case .googleAlbum(let link) = source.kind, let url = URL(string: link) {
                     Link("Open in Browser", destination: url)
