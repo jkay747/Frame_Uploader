@@ -194,6 +194,8 @@ private struct UploadSettingsView: View {
     @AppStorage(SettingsKey.tvHost) private var tvHost = ""
     @AppStorage(SettingsKey.skipDuplicates) private var skipDuplicates = AppSettings.defaultSkipDuplicates
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
+    @AppStorage(SettingsKey.skipSimilar) private var skipSimilar = AppSettings.defaultSkipSimilar
+    @AppStorage(SettingsKey.similarityLevel) private var similarityLevel = AppSettings.defaultSimilarityLevel
     @ObservedObject private var registry = UploadRegistry.shared
     @ObservedObject private var adjustments = AdjustmentStore.shared
     @State private var confirmingForget = false
@@ -209,6 +211,20 @@ private struct UploadSettingsView: View {
                     .foregroundStyle(.secondary)
                 Toggle("Replace my previous upload", isOn: $replacePrevious)
                 Text("After uploading, removes photos you uploaded earlier with this app that aren't part of the new batch. Photos from connected albums, and photos you added any other way, are never removed.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section("Similar photos") {
+                Toggle("Skip similar photos", isOn: $skipSimilar)
+                Picker("Count photos as similar when they are", selection: $similarityLevel) {
+                    ForEach(SimilarityLevel.allCases) { level in
+                        Text(level.label).tag(level.rawValue)
+                    }
+                }
+                .disabled(!skipSimilar)
+                Text("Photos are compared by what's in them, using the Mac's built-in image analysis, so resized copies, bursts and shots taken seconds apart are caught even with different file names. In each set the first photo in the list is uploaded and the rest are skipped. Click a skipped photo to upload it anyway, or right-click it to upload it instead of the first.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
