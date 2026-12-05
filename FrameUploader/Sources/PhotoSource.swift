@@ -21,6 +21,9 @@ struct PhotoSource: Codable, Identifiable, Hashable {
     var photoCount: Int?
     /// Weekdays (1 = Sunday … 7) this album is on the TV when the day schedule is on. Nil means every day.
     var days: Set<Int>?
+    /// Photos the user unticked, by `PhotoOrigin.stableKey`; they're never sent to the TV.
+    /// Photos added to the album later aren't in here, so they're sent like any other.
+    var excludedKeys: Set<String>?
 
     func isScheduled(on weekday: Int) -> Bool {
         days?.contains(weekday) ?? true
@@ -75,10 +78,15 @@ final class SourceStore: ObservableObject {
     }
 
     /// Adds the album unless it's already connected; returns the connected source either way.
+    /// `excludedKeys`, when given, replaces the photos left out of its uploads.
     @discardableResult
-    func connect(_ kind: PhotoSource.Kind, title: String) -> PhotoSource {
-        if let existing = sources.first(where: { $0.kind == kind }) { return existing }
-        let source = PhotoSource(kind: kind, title: title)
+    func connect(_ kind: PhotoSource.Kind, title: String, excludedKeys: Set<String>? = nil) -> PhotoSource {
+        if let existing = sources.first(where: { $0.kind == kind }) {
+            if let excludedKeys { setExcludedKeys(excludedKeys, for: existing.id) }
+            return self.source(existing.id) ?? existing
+        }
+        var source = PhotoSource(kind: kind, title: title)
+        if let excludedKeys, !excludedKeys.isEmpty { source.excludedKeys = excludedKeys }
         sources.append(source)
         save()
         return source
@@ -86,6 +94,10 @@ final class SourceStore: ObservableObject {
 
     func setAutoRefresh(_ enabled: Bool, for id: UUID) {
         update(id) { $0.autoRefresh = enabled }
+    }
+
+    func setExcludedKeys(_ keys: Set<String>, for id: UUID) {
+        update(id) { $0.excludedKeys = keys.isEmpty ? nil : keys }
     }
 
     func setDays(_ days: Set<Int>, for id: UUID) {
