@@ -15,6 +15,11 @@ struct ContentView: View {
     @State private var showingTVSetup = false
     @State private var showingConnectedAlbums = false
     @State private var showingTVPhotos = false
+    @State private var showingArtBrowser = false
+    @State private var showingMixInOptions = false
+    @AppStorage(SettingsKey.artMixInEnabled) private var artMixIn = AppSettings.defaultArtMixInEnabled
+    @AppStorage(SettingsKey.artMixInCount) private var artMixInCount = AppSettings.defaultArtMixInCount
+    @AppStorage(SettingsKey.artMixInSource) private var artMixInSource = AppSettings.defaultArtMixInSource
 
     var body: some View {
         VStack(spacing: 0) {
@@ -61,6 +66,12 @@ struct ContentView: View {
                 }
                 .help("Connect shared albums from Apple Photos or Google Photos and refresh them on a schedule")
                 Button {
+                    showingArtBrowser = true
+                } label: {
+                    Label("Public Domain Art", systemImage: "building.columns")
+                }
+                .help("Browse copyright-free art and photos from museums, the Library of Congress and NASA")
+                Button {
                     showingTVPhotos = true
                 } label: {
                     Label("Photos on TV", systemImage: "tv")
@@ -88,6 +99,26 @@ struct ContentView: View {
         }
         .onChange(of: similarityLevel) { _, _ in
             if skipSimilar { coordinator.findSimilarPhotos() }
+        }
+        .onChange(of: artMixIn) { _, isOn in
+            if isOn {
+                coordinator.mixInArt(count: artMixInCount, from: artMixInSource)
+            } else {
+                coordinator.removeMixedInArt()
+            }
+        }
+        .onChange(of: artMixInCount) { _, _ in remix() }
+        .onChange(of: artMixInSource) { _, _ in remix() }
+        .onChange(of: coordinator.items.isEmpty) { _, isEmpty in
+            // Photos were added to an empty list: mix the art in with them.
+            if !isEmpty, artMixIn, coordinator.mixedInArt.isEmpty, !coordinator.isMixingInArt {
+                coordinator.mixInArt(count: artMixInCount, from: artMixInSource)
+            }
+        }
+        .sheet(isPresented: $showingArtBrowser) {
+            ArtBrowserView { works in
+                coordinator.addArt(works)
+            }
         }
         .sheet(isPresented: $showingTVSetup) {
             TVSetupSheet()
@@ -161,6 +192,7 @@ struct ContentView: View {
                 Button("Choose Folders…", action: chooseFolders)
                 Button("Choose Photos Albums…") { showingAlbumPicker = true }
                 Button("Connect Shared Albums…") { showingConnectedAlbums = true }
+                Button("Browse Public Domain Art…") { showingArtBrowser = true }
             }
             .controlSize(.large)
         }
@@ -198,6 +230,25 @@ struct ContentView: View {
                     .help("Finds photos that look alike, such as bursts or near-identical shots, and uploads only one of each set. Click a skipped photo to upload it anyway. How alike they must be is in Settings › Uploads.")
                 Toggle("Replace my previous upload", isOn: $replacePrevious)
                     .help("Removes photos you uploaded earlier with this app that aren't in this batch. Photos from connected albums, and photos added to the TV any other way, are never touched.")
+                HStack(spacing: 4) {
+                    Toggle(artMixInTitle, isOn: $artMixIn)
+                        .help("Mixes copyright-free artworks, picked at random, in among your photos. They show in the list first, so you can skip any you don't want.")
+                    Button("Choose…") { showingMixInOptions = true }
+                        .buttonStyle(.link)
+                        .font(.caption)
+                        .popover(isPresented: $showingMixInOptions, arrowEdge: .top) {
+                            ArtMixInOptionsView(
+                                count: $artMixInCount,
+                                source: $artMixInSource,
+                                onMixAgain: { coordinator.mixInArt(count: artMixInCount, from: artMixInSource) },
+                                onBrowse: {
+                                    showingMixInOptions = false
+                                    showingArtBrowser = true
+                                }
+                            )
+                            .disabled(coordinator.isWorking)
+                        }
+                }
             }
             .toggleStyle(.checkbox)
             .disabled(coordinator.isWorking)
@@ -233,6 +284,18 @@ struct ContentView: View {
         return count == 0 || !skipSimilar ? "Skip similar photos" : "Skip similar photos (\(count) found)"
     }
 
+    private var artMixInTitle: String {
+        if coordinator.isMixingInArt { return "Mix in public domain art (finding…)" }
+        let count = coordinator.mixedInArt.count
+        return count == 0 || !artMixIn ? "Mix in public domain art" : "Mix in public domain art (\(count))"
+    }
+
+    private func remix() {
+        if artMixIn, !coordinator.items.isEmpty || !coordinator.mixedInArt.isEmpty {
+            coordinator.mixInArt(count: artMixInCount, from: artMixInSource)
+        }
+    }
+
     private var uploadButtonTitle: String {
         let count = coordinator.includedCount
         return count == 0 ? "Upload to TV" : "Upload \(count) Photo\(count == 1 ? "" : "s")"
@@ -255,6 +318,8 @@ struct ContentView: View {
 private struct PhotoGrid: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @State private var editingItem: PhotoItem?
+    @State private var artDetail: ArtWork?
+    @State private var artLoader = AlbumThumbnailLoader()
 
     var body: some View {
         ScrollView {
@@ -279,6 +344,12 @@ private struct PhotoGrid: View {
                                     NSWorkspace.shared.activateFileViewerSelecting([url])
                                 }
                             }
+                            if let work = item.origin.artWork {
+                                Button("About This Artwork…") { artDetail = work }
+                                if let page = work.pageURL.flatMap(URL.init(string:)) {
+                                    Link("Open on \(work.institution) Website", destination: page)
+                                }
+                            }
                             Divider()
                             Button("Remove from List", role: .destructive) {
                                 coordinator.remove(item.id)
@@ -297,6 +368,19 @@ private struct PhotoGrid: View {
             CropEditorView(item: item) { adjustment in
                 coordinator.setAdjustment(adjustment, for: item.id)
             }
+        }
+        .sheet(item: $artDetail) { work in
+            ArtWorkDetailView(
+                work: work,
+                isPicked: coordinator.items.contains { $0.origin.artWork == work && $0.isIncluded },
+                loader: artLoader,
+                pickLabels: ("Don't Upload", "Upload"),
+                onTogglePick: {
+                    if let item = coordinator.items.first(where: { $0.origin.artWork == work }) {
+                        coordinator.toggleIncluded(item.id)
+                    }
+                }
+            )
         }
     }
 }
@@ -378,6 +462,7 @@ private struct PhotoCell: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                            .help(item.origin.artWork?.attribution ?? item.group)
                     }
                 }
                 Spacer(minLength: 4)

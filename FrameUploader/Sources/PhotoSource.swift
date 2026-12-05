@@ -7,6 +7,8 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case appleAlbum(id: String)
         /// A Google Photos album with link sharing turned on.
         case googleAlbum(link: String)
+        /// A local album of public-domain works (see `ArtAlbumStore`).
+        case artAlbum(id: UUID)
     }
 
     var id = UUID()
@@ -33,6 +35,7 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         switch kind {
         case .appleAlbum: return "Apple Photos"
         case .googleAlbum: return "Google Photos"
+        case .artAlbum: return "Public Domain Art"
         }
     }
 
@@ -40,6 +43,7 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         switch kind {
         case .appleAlbum: return "photo.on.rectangle.angled"
         case .googleAlbum: return "link"
+        case .artAlbum: return "building.columns"
         }
     }
 }
@@ -47,6 +51,7 @@ struct PhotoSource: Codable, Identifiable, Hashable {
 enum PhotoSourceError: LocalizedError {
     case appleAlbumMissing
     case photosAccessDenied
+    case artAlbumMissing
 
     var errorDescription: String? {
         switch self {
@@ -54,6 +59,8 @@ enum PhotoSourceError: LocalizedError {
             return "This album is no longer in Apple Photos. It may have been deleted, or you left the shared album."
         case .photosAccessDenied:
             return PhotoLibraryError.accessDenied.localizedDescription
+        case .artAlbumMissing:
+            return "This art album no longer exists."
         }
     }
 }
@@ -157,6 +164,11 @@ final class SourceStore: ObservableObject {
                 )
             }
             return Snapshot(title: contents.title, items: items)
+
+        case .artAlbum(let albumID):
+            guard let album = ArtAlbumStore.readAlbum(albumID) else { throw PhotoSourceError.artAlbumMissing }
+            let items = album.works.map { $0.photoItem(sourceID: source.id, group: album.name) }
+            return Snapshot(title: album.name, items: items)
         }
     }
 

@@ -106,6 +106,10 @@ final class UploadCoordinator: ObservableObject {
     private var similarOverrides: Set<PhotoItem.ID> = []
     /// Photos the user chose to keep over the others in their set.
     private var preferredKeepers: Set<PhotoItem.ID> = []
+    /// Public-domain works mixed into the list at random by the "Mix in public domain art" checkbox.
+    @Published private(set) var mixedInArt: Set<PhotoItem.ID> = []
+    @Published private(set) var isMixingInArt = false
+    private var mixInTask: Task<Void, Never>?
 
     var includedCount: Int { items.filter(\.isIncluded).count }
     /// Photos flagged as looking like another photo in the list.
@@ -185,6 +189,68 @@ final class UploadCoordinator: ObservableObject {
         }
     }
 
+    // MARK: - Public domain art
+
+    /// Adds works picked in the Public Domain Art window to the end of the list.
+    func addArt(_ works: [ArtWork]) {
+        append(works.map { $0.photoItem() })
+    }
+
+    /// Replaces any mixed-in art with `count` works picked at random from `source`
+    /// (see `ArtMixIn.Source`), placed at random spots in the list.
+    func mixInArt(count: Int, from source: String) {
+        guard !isWorking else { return }
+        mixInTask?.cancel()
+        removeMixedInArt()
+        isMixingInArt = true
+        mixInTask = Task {
+            defer { if !Task.isCancelled { isMixingInArt = false } }
+            do {
+                let works = try await ArtMixIn.pick(count, from: source)
+                guard !Task.isCancelled, !isWorking else { return }
+                insertRandomly(works)
+            } catch {
+                guard !Task.isCancelled else { return }
+                statusText = "Couldn't mix in art: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// Takes the mixed-in art back out of the list.
+    func removeMixedInArt() {
+        mixInTask?.cancel()
+        mixInTask = nil
+        isMixingInArt = false
+        guard !mixedInArt.isEmpty, !isWorking else { return }
+        let removing = mixedInArt
+        for item in items where removing.contains(item.id) {
+            knownOrigins.remove(item.origin)
+        }
+        let wasGrouped = items.contains { removing.contains($0.id) && $0.similarKeeper != nil }
+        items.removeAll { removing.contains($0.id) }
+        forgetSimilarity(of: Array(removing))
+        mixedInArt = []
+        if wasGrouped { regroupSimilar() }
+    }
+
+    private func insertRandomly(_ works: [ArtWork]) {
+        var added = 0
+        for work in works {
+            var item = work.photoItem(group: "Mixed in · \(work.institution)")
+            guard !knownOrigins.contains(item.origin) else { continue }
+            knownOrigins.insert(item.origin)
+            item.adjustment = adjustments.adjustment(for: item.origin)
+            items.insert(item, at: Int.random(in: 0...items.count))
+            mixedInArt.insert(item.id)
+            added += 1
+        }
+        guard added > 0 else { return }
+        statusText = "Mixed in \(added) public domain work\(added == 1 ? "" : "s")."
+        if UserDefaults.standard.bool(forKey: SettingsKey.skipSimilar) {
+            findSimilarPhotos()
+        }
+    }
+
     /// Changes how one photo fills the screen; its preview refreshes on its own.
     func setAdjustment(_ adjustment: PhotoAdjustment, for id: PhotoItem.ID) {
         guard !isWorking, let index = items.firstIndex(where: { $0.id == id }) else { return }
@@ -213,6 +279,7 @@ final class UploadCoordinator: ObservableObject {
         knownOrigins.remove(items[index].origin)
         let wasGrouped = items[index].similarKeeper != nil
         items.remove(at: index)
+        mixedInArt.remove(id)
         forgetSimilarity(of: [id])
         // Removing the kept photo of a set promotes the next one.
         if wasGrouped { regroupSimilar() }
@@ -226,6 +293,10 @@ final class UploadCoordinator: ObservableObject {
         similarSkipped = []
         similarOverrides = []
         preferredKeepers = []
+        mixInTask?.cancel()
+        mixInTask = nil
+        isMixingInArt = false
+        mixedInArt = []
         items = []
         knownOrigins = []
         previews.removeAll()

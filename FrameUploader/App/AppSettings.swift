@@ -32,6 +32,14 @@ enum SettingsKey {
     static let skipSimilar = "skipSimilar"
     /// A `SimilarityLevel` raw value.
     static let similarityLevel = "similarityLevel"
+    /// A free Flickr API key, needed to search Flickr Commons.
+    static let flickrAPIKey = "flickrAPIKey"
+    /// Mix a few public-domain artworks into the upload list.
+    static let artMixInEnabled = "artMixInEnabled"
+    /// How many artworks to mix in.
+    static let artMixInCount = "artMixInCount"
+    /// Where they come from: "preset:<id>" (see `ArtPreset`) or "album:<uuid>" (see `ArtAlbumStore`).
+    static let artMixInSource = "artMixInSource"
 }
 
 enum AppSettings {
@@ -52,6 +60,9 @@ enum AppSettings {
     static let defaultDayChangeMinuteOfDay = 5 * 60
     static let defaultSkipSimilar = true
     static let defaultSimilarityLevel = SimilarityLevel.balanced.rawValue
+    static let defaultArtMixInEnabled = false
+    static let defaultArtMixInCount = 10
+    static let defaultArtMixInSource = "preset:hokusai"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -73,6 +84,10 @@ enum AppSettings {
             SettingsKey.shuffledDays: Array(1...7),
             SettingsKey.skipSimilar: defaultSkipSimilar,
             SettingsKey.similarityLevel: defaultSimilarityLevel,
+            SettingsKey.flickrAPIKey: "",
+            SettingsKey.artMixInEnabled: defaultArtMixInEnabled,
+            SettingsKey.artMixInCount: defaultArtMixInCount,
+            SettingsKey.artMixInSource: defaultArtMixInSource,
         ])
     }
 
