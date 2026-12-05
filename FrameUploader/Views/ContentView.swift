@@ -5,21 +5,24 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @EnvironmentObject private var scheduler: RefreshScheduler
+    @EnvironmentObject private var tvStore: TVStore
+    /// The selected TV's address (per-TV settings come from its store; see FrameUploaderApp).
     @AppStorage(SettingsKey.tvHost) private var tvHost = ""
     @AppStorage(SettingsKey.skipDuplicates) private var skipDuplicates = AppSettings.defaultSkipDuplicates
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
-    @AppStorage(SettingsKey.skipSimilar) private var skipSimilar = AppSettings.defaultSkipSimilar
-    @AppStorage(SettingsKey.similarityLevel) private var similarityLevel = AppSettings.defaultSimilarityLevel
+    @AppStorage(SettingsKey.skipSimilar, store: .standard) private var skipSimilar = AppSettings.defaultSkipSimilar
+    @AppStorage(SettingsKey.similarityLevel, store: .standard) private var similarityLevel = AppSettings.defaultSimilarityLevel
     @State private var showingAlbumPicker = false
     @State private var isDropTargeted = false
     @State private var showingTVSetup = false
+    @State private var showingTVManager = false
     @State private var showingConnectedAlbums = false
     @State private var showingTVPhotos = false
     @State private var showingArtBrowser = false
     @State private var showingMixInOptions = false
-    @AppStorage(SettingsKey.artMixInEnabled) private var artMixIn = AppSettings.defaultArtMixInEnabled
-    @AppStorage(SettingsKey.artMixInCount) private var artMixInCount = AppSettings.defaultArtMixInCount
-    @AppStorage(SettingsKey.artMixInSource) private var artMixInSource = AppSettings.defaultArtMixInSource
+    @AppStorage(SettingsKey.artMixInEnabled, store: .standard) private var artMixIn = AppSettings.defaultArtMixInEnabled
+    @AppStorage(SettingsKey.artMixInCount, store: .standard) private var artMixInCount = AppSettings.defaultArtMixInCount
+    @AppStorage(SettingsKey.artMixInSource, store: .standard) private var artMixInSource = AppSettings.defaultArtMixInSource
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,6 +51,9 @@ struct ContentView: View {
             bottomBar
         }
         .toolbar {
+            ToolbarItem(placement: .navigation) {
+                TVMenu { showingTVManager = true }
+            }
             ToolbarItemGroup {
                 Button(action: chooseFolders) {
                     Label("Add Folder", systemImage: "folder.badge.plus")
@@ -123,8 +129,13 @@ struct ContentView: View {
         .sheet(isPresented: $showingTVSetup) {
             TVSetupSheet()
         }
+        .sheet(isPresented: $showingTVManager) {
+            TVManagerView { showingTVManager = false }
+                .frame(width: 640, height: 520)
+        }
         .task {
             scheduler.start(with: coordinator)
+            tvStore.startWatchingNetwork()
             // First launch: look for the TV before asking the user for anything.
             if tvHost.isEmpty { showingTVSetup = true }
         }
@@ -175,7 +186,7 @@ struct ContentView: View {
     }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingTVSetup || showingConnectedAlbums || showingTVPhotos
+        showingAlbumPicker || showingTVSetup || showingTVManager || showingConnectedAlbums || showingTVPhotos
     }
 
     private var emptyState: some View {
@@ -206,12 +217,12 @@ struct ContentView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundStyle(.orange)
-                        Text("No TV set up yet.")
+                        Text(tvStore.hasSeveralTVs ? "“\(tvStore.activeTV.name)” isn't set up yet." : "No TV set up yet.")
                         Button("Find My TV…") { showingTVSetup = true }
                             .buttonStyle(.link)
                     }
                 } else {
-                    Text(coordinator.statusText.isEmpty ? "TV: \(tvHost)" : coordinator.statusText)
+                    Text(coordinator.statusText.isEmpty ? "\(tvStore.activeTV.name): \(tvHost)" : coordinator.statusText)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .foregroundStyle(.secondary)

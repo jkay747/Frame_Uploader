@@ -93,6 +93,9 @@ final class UploadCoordinator: ObservableObject {
     private let registry = UploadRegistry.shared
     private let adjustments = AdjustmentStore.shared
     private let sourceStore = SourceStore.shared
+    private let tvStore = TVStore.shared
+    /// The TV of the last upload by hand, so "Retry Failed" goes to the same one.
+    private var lastUploadTVID: UUID?
     private var knownOrigins: Set<PhotoOrigin> = []
     private var uploadTask: Task<Void, Never>?
     private var similarTask: Task<Void, Never>?
@@ -446,13 +449,14 @@ final class UploadCoordinator: ObservableObject {
 
     // MARK: - Uploading
 
+    /// Uploads the ticked photos to the TV the window is working with.
     func startUpload() {
-        start(targets: items.filter(\.isIncluded), options: .current())
+        start(targets: items.filter(\.isIncluded), options: .current(for: tvStore.activeTV))
     }
 
     /// Uploads only the photos that failed last time.
     func retryFailed() {
-        var options = UploadOptions.current()
+        var options = UploadOptions.current(for: tvStore.tv(lastUploadTVID) ?? tvStore.activeTV)
         // A retry is a partial batch: "replace previous" would delete the photos that did upload.
         options.replacePrevious = false
         start(targets: items.filter { $0.isIncluded && $0.status.failureReason != nil }, options: options)
@@ -476,6 +480,7 @@ final class UploadCoordinator: ObservableObject {
     /// Albums in `clearing` (not scheduled for today) come off the TV instead, after the others are up,
     /// so a photo that's in both stays put. `slideshow` is the day schedule's slideshow, if it's on.
     /// Returns false if it couldn't start (another upload is running) or any album failed.
+    /// All the albums must be connected to the same TV; the day's slideshow is started on that TV.
     @discardableResult
     func refresh(
         _ sourceIDs: [UUID],
@@ -483,6 +488,7 @@ final class UploadCoordinator: ObservableObject {
         slideshow: DaySlideshow? = nil,
         showSummary: Bool
     ) async -> Bool {
+        let tvID = (sourceIDs + clearing).lazy.compactMap { self.sourceStore.source($0)?.tvID }.first ?? tvStore.activeTVID
         guard uploadTask == nil, !sourceIDs.isEmpty || !clearing.isEmpty else { return false }
         let task = Task { () -> Bool in
             var results: [(title: String, summary: UploadSummary)] = []
@@ -503,7 +509,7 @@ final class UploadCoordinator: ObservableObject {
                 if outcome.didNotFinish { allSucceeded = false }
             }
             if let slideshow, !Task.isCancelled, slideshow.isNewDay || removedForDay > 0 {
-                if let problem = await startDaySlideshow(shuffle: slideshow.shuffle) {
+                if let problem = await startDaySlideshow(shuffle: slideshow.shuffle, tvID: tvID) {
                     var note = UploadSummary()
                     note.stopReason = problem
                     results.append(("Slideshow", note))
@@ -549,22 +555,24 @@ final class UploadCoordinator: ObservableObject {
     private func removeAlbumPhotos(of source: PhotoSource) async throws -> Int {
         let owner = UploadOwner.source(source.id)
         // Nothing of this album's is on the TV (it's been off for days): no need to wake the TV.
-        let savedHost = UploadOptions.current().host
-        if !savedHost.isEmpty, registry.records(for: savedHost, ownedBy: owner).isEmpty { return 0 }
+        let tvID = source.tvID ?? tvStore.activeTVID
+        let tvKey = tvID.uuidString
+        if registry.records(for: tvKey, ownedBy: owner).isEmpty { return 0 }
         isWorking = true
         defer { isWorking = false }
-        statusText = "Connecting to your TV…"
-        let (connected, actualHost) = try await connectToTV()
+        statusText = "Connecting to \(tvStore.label(for: tvID))…"
+        let (connected, _) = try await connectToTV(tvID)
         do {
             let onTV = Set(try await connected.contentIDs())
-            let plan = registry.releasePlan(for: owner, keeping: [], host: actualHost)
+            let plan = registry.releasePlan(for: owner, keeping: [], host: tvKey)
             let toDelete = plan.delete.filter { onTV.contains($0) }
             if !toDelete.isEmpty {
                 statusText = "Removing \(toDelete.count) photo\(toDelete.count == 1 ? "" : "s") from “\(source.title)”…"
                 try await connected.delete(contentIDs: toDelete)
             }
             await connected.disconnect()
-            registry.release(plan.release, from: owner, host: actualHost)
+            registry.release(plan.release, from: owner, host: tvKey)
+            TVPhotoIndex.shared.update(tvID: tvID, removing: toDelete)
             return toDelete.count
         } catch {
             await connected.disconnect()
@@ -573,13 +581,14 @@ final class UploadCoordinator: ObservableObject {
     }
 
     /// Plays the day's photos: turns the slideshow on, shuffled or in order. Returns a problem, if any.
-    private func startDaySlideshow(shuffle: Bool) async -> String? {
+    private func startDaySlideshow(shuffle: Bool, tvID: UUID) async -> String? {
+        guard let tv = tvStore.tv(tvID) else { return nil }
         isWorking = true
         defer { isWorking = false }
-        let minutes = UploadOptions.current().slideshowMinutes
+        let minutes = UploadOptions.current(for: tv).slideshowMinutes
         do {
             statusText = "Updating Art Mode…"
-            let (connected, _) = try await connectToTV()
+            let (connected, _) = try await connectToTV(tvID)
             do {
                 try await connected.setSlideshow(minutes: minutes, shuffle: shuffle)
                 await connected.disconnect()
@@ -630,7 +639,12 @@ final class UploadCoordinator: ObservableObject {
             return summary
         }
 
-        var options = UploadOptions.current()
+        guard let tv = tvStore.tv(source.tvID) else {
+            var summary = UploadSummary()
+            summary.stopReason = "This album's TV has been removed."
+            return summary
+        }
+        var options = UploadOptions.current(for: tv)
         options.owner = .source(source.id)
         options.skipDuplicates = true
         options.replacePrevious = true
@@ -691,6 +705,7 @@ final class UploadCoordinator: ObservableObject {
         guard uploadTask == nil, !targets.isEmpty else { return }
         // The similarity check changes which photos are included, so it can't run alongside an upload.
         stopFindingSimilar()
+        lastUploadTVID = options.tvID
         uploadTask = Task {
             summary = await runUpload(targets: targets, options: options)
             uploadTask = nil
@@ -744,8 +759,8 @@ final class UploadCoordinator: ObservableObject {
 
     /// Connects to the saved TV. If it doesn't answer at its saved address (routers often hand out a
     /// new one), finds it on the network and switches to it, keeping the pairing and history.
-    private func connectToTV() async throws -> (client: FrameArtClient, host: String) {
-        try await TVLocator.connect { [weak self] text in self?.statusText = text }
+    private func connectToTV(_ tvID: UUID) async throws -> (client: FrameArtClient, host: String) {
+        try await TVLocator.connect(tvID: tvID) { [weak self] text in self?.statusText = text }
     }
 
     private func runUpload(targets: [PhotoItem], options: UploadOptions) async -> UploadSummary {
@@ -763,14 +778,16 @@ final class UploadCoordinator: ObservableObject {
         var bytesSent = 0
 
         do {
-            statusText = "Connecting to your TV… The first time, select Allow on the TV with your remote."
-            let (firstConnection, host) = try await connectToTV()
+            statusText = "Connecting to \(tvStore.label(for: options.tvID))… The first time, select Allow on the TV with your remote."
+            let (firstConnection, host) = try await connectToTV(options.tvID)
+            // Upload history is filed under the TV, not its address.
+            let tvKey = options.tvKey
             var connected = firstConnection
             client = connected
 
             statusText = "Checking what's already on the TV…"
             var onTV = Set(try await connected.contentIDs())
-            registry.prune(host: host, keepingOnly: onTV)
+            registry.prune(host: tvKey, keepingOnly: onTV)
 
             // Everything in this batch, whether uploaded now or already there.
             var batchIDs: [String] = []
@@ -786,7 +803,7 @@ final class UploadCoordinator: ObservableObject {
                 let previousStatus = statusText
                 statusText = "Lost the connection to the TV. Reconnecting…"
                 await connected.disconnect()
-                connected = try await FrameArtClient.connected(to: host)
+                connected = try await FrameArtClient.connected(to: host, tvID: options.tvID)
                 client = connected
                 summary.reconnects += 1
                 statusText = previousStatus
@@ -832,7 +849,7 @@ final class UploadCoordinator: ObservableObject {
                 let snapshot = onTV
                 setStatus(item.id, .preparing)
                 return Task {
-                    try await self.prepare(item, host: host, options: options, onTV: snapshot)
+                    try await self.prepare(item, host: tvKey, options: options, onTV: snapshot)
                 }
             }
 
@@ -856,7 +873,7 @@ final class UploadCoordinator: ObservableObject {
 
                     // The same photo twice in one batch is only recognizable once the first has uploaded.
                     if case .ready(let fingerprint, _, _) = prepared, options.skipDuplicates,
-                       let existing = registry.record(for: host, fingerprint: fingerprint),
+                       let existing = registry.record(for: tvKey, fingerprint: fingerprint),
                        onTV.contains(existing.contentID) {
                         prepared = .alreadyOnTV(existing)
                     }
@@ -866,9 +883,9 @@ final class UploadCoordinator: ObservableObject {
                         if existing.matteID != matteID {
                             let mat = matteID
                             try await withReconnect { try await $0.changeMatte(contentID: existing.contentID, matteID: mat) }
-                            registry.updateMatte(contentID: existing.contentID, matteID: matteID, for: host)
+                            registry.updateMatte(contentID: existing.contentID, matteID: matteID, for: tvKey)
                         }
-                        registry.claim(contentID: existing.contentID, by: options.owner, stableKey: item.origin.stableKey, for: host)
+                        registry.claim(contentID: existing.contentID, by: options.owner, stableKey: item.origin.stableKey, for: tvKey)
                         batchIDs.append(existing.contentID)
                         summary.alreadyOnTV += 1
                         setStatus(item.id, .alreadyOnTV)
@@ -881,7 +898,7 @@ final class UploadCoordinator: ObservableObject {
                         // An earlier version of this photo (e.g. the old crop) is replaced by this one, unless
                         // another album or a manual upload still wants that version.
                         supersededIDs += registry
-                            .otherVersions(for: host, sourceFingerprint: sourceFingerprint, excluding: fingerprint)
+                            .otherVersions(for: tvKey, sourceFingerprint: sourceFingerprint, excluding: fingerprint)
                             .filter { $0.isOwned(by: options.owner) && $0.ownerCount == 1 }
                             .map(\.contentID)
                         var record = UploadRecord(
@@ -895,7 +912,7 @@ final class UploadCoordinator: ObservableObject {
                             isManual: false
                         )
                         record.addOwner(options.owner)
-                        registry.add(record, for: host)
+                        registry.add(record, for: tvKey)
                         onTV.insert(contentID)
                         batchIDs.append(contentID)
                         summary.uploaded += 1
@@ -918,23 +935,28 @@ final class UploadCoordinator: ObservableObject {
             if !replacedVersions.isEmpty, !options.replacePrevious {
                 statusText = "Replacing earlier versions of re-cropped photos…"
                 try await withReconnect { try await $0.delete(contentIDs: replacedVersions) }
-                registry.remove(contentIDs: replacedVersions, for: host)
+                registry.remove(contentIDs: replacedVersions, for: tvKey)
+                onTV.subtract(replacedVersions)
                 summary.notes.append("Replaced \(replacedVersions.count) earlier version\(replacedVersions.count == 1 ? "" : "s") of photos you re-cropped.")
             }
 
             // Only after a batch that put something on the TV, so a failed read can never empty it.
             // Photos that another album or a manual upload still wants stay on the TV.
             if options.replacePrevious, !batchIDs.isEmpty {
-                let plan = registry.releasePlan(for: options.owner, keeping: Set(batchIDs), host: host)
+                let plan = registry.releasePlan(for: options.owner, keeping: Set(batchIDs), host: tvKey)
                 let previous = plan.delete.filter { onTV.contains($0) }
                 if !previous.isEmpty {
                     let what = options.isRefresh ? "that left the album" : "from your previous upload"
                     statusText = "Removing \(previous.count) photo\(previous.count == 1 ? "" : "s") \(what)…"
                     try await withReconnect { try await $0.delete(contentIDs: previous) }
                     summary.removed = previous.count
+                    onTV.subtract(previous)
                 }
-                registry.release(plan.release, from: options.owner, host: host)
+                registry.release(plan.release, from: options.owner, host: tvKey)
             }
+
+            // Keep the local index of what's on this TV current, for browsing it from elsewhere.
+            TVPhotoIndex.shared.update(tvID: options.tvID, contentIDsOnTV: onTV)
 
             let changedTV = summary.uploaded > 0 || summary.removed > 0
             if !batchIDs.isEmpty, !options.isRefresh || changedTV {

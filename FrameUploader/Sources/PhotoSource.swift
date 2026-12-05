@@ -26,6 +26,8 @@ struct PhotoSource: Codable, Identifiable, Hashable {
     /// Photos the user unticked, by `PhotoOrigin.stableKey`; they're never sent to the TV.
     /// Photos added to the album later aren't in here, so they're sent like any other.
     var excludedKeys: Set<String>?
+    /// The TV this album is shown on (see `TVStore`). Saved before several TVs: nil, then set to the first TV on load.
+    var tvID: UUID?
 
     func isScheduled(on weekday: Int) -> Bool {
         days?.contains(weekday) ?? true
@@ -78,21 +80,41 @@ final class SourceStore: ObservableObject {
         load()
     }
 
-    var autoRefreshSources: [PhotoSource] { sources.filter(\.autoRefresh) }
+    /// The albums of the TV the window is working with.
+    var activeSources: [PhotoSource] { sources(for: TVStore.shared.activeTVID) }
+    /// The active TV's albums that refresh on the schedule.
+    var autoRefreshSources: [PhotoSource] { activeSources.filter(\.autoRefresh) }
+
+    func sources(for tvID: UUID) -> [PhotoSource] {
+        sources.filter { $0.tvID == tvID }
+    }
+
+    func autoRefreshSources(for tvID: UUID) -> [PhotoSource] {
+        sources(for: tvID).filter(\.autoRefresh)
+    }
+
+    /// When a TV is removed, its albums go too.
+    func removeAll(forTV tvID: UUID) {
+        sources.removeAll { $0.tvID == tvID }
+        save()
+    }
 
     func source(_ id: UUID) -> PhotoSource? {
         sources.first { $0.id == id }
     }
 
     /// Adds the album unless it's already connected; returns the connected source either way.
-    /// `excludedKeys`, when given, replaces the photos left out of its uploads.
+    /// `excludedKeys`, when given, replaces the photos left out of its uploads. The same album can be
+    /// connected to several TVs, each with its own choices; `tvID` defaults to the active TV.
     @discardableResult
-    func connect(_ kind: PhotoSource.Kind, title: String, excludedKeys: Set<String>? = nil) -> PhotoSource {
-        if let existing = sources.first(where: { $0.kind == kind }) {
+    func connect(_ kind: PhotoSource.Kind, title: String, excludedKeys: Set<String>? = nil, tvID: UUID? = nil) -> PhotoSource {
+        let tvID = tvID ?? TVStore.shared.activeTVID
+        if let existing = sources.first(where: { $0.kind == kind && $0.tvID == tvID }) {
             if let excludedKeys { setExcludedKeys(excludedKeys, for: existing.id) }
             return self.source(existing.id) ?? existing
         }
         var source = PhotoSource(kind: kind, title: title)
+        source.tvID = tvID
         if let excludedKeys, !excludedKeys.isEmpty { source.excludedKeys = excludedKeys }
         sources.append(source)
         save()
@@ -179,6 +201,14 @@ final class SourceStore: ObservableObject {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         sources = (try? decoder.decode([PhotoSource].self, from: data)) ?? []
+        // Albums connected before several TVs belong to the TV that was set up then.
+        if sources.contains(where: { $0.tvID == nil }) {
+            let first = TVStore.shared.tvs[0].id
+            for index in sources.indices where sources[index].tvID == nil {
+                sources[index].tvID = first
+            }
+            save()
+        }
     }
 
     private func save() {
@@ -228,7 +258,8 @@ struct RefreshSchedule: Equatable {
         min(max(minutes, intervalRange.lowerBound), intervalRange.upperBound)
     }
 
-    static func current(_ defaults: UserDefaults = .standard) -> RefreshSchedule {
+    /// A TV's refresh schedule, from its settings store.
+    static func current(_ defaults: UserDefaults) -> RefreshSchedule {
         RefreshSchedule(
             frequency: RefreshFrequency(rawValue: defaults.string(forKey: SettingsKey.refreshFrequency) ?? "") ?? .daily,
             minuteOfDay: defaults.integer(forKey: SettingsKey.refreshMinuteOfDay),

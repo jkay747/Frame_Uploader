@@ -73,11 +73,15 @@ extension UploadRecord {
 
 /// Remembers which photos on each TV this app uploaded, so it can skip duplicates and
 /// remove earlier uploads without touching anything else in the TV's My Photos.
+///
+/// Records are filed by TV: the `host` parameters below take the TV's ID string (`FrameTV.registryKey`),
+/// since two houses can have TVs at the same address. Files from before several TVs were filed by
+/// IP address; `TVStore` moves those under the first TV's ID once, with `moveHost`.
 @MainActor
 final class UploadRegistry: ObservableObject {
     static let shared = UploadRegistry()
 
-    /// host → content ID → record
+    /// TV ID → content ID → record
     @Published private(set) var recordsByHost: [String: [String: UploadRecord]] = [:]
 
     private let fileURL: URL

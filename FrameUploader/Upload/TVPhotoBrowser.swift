@@ -38,10 +38,15 @@ final class TVPhotoBrowser: ObservableObject {
     @Published private(set) var statusText = ""
     @Published private(set) var errorMessage: String?
     @Published var selection: Set<String> = []
+    /// The TV being shown. Changes when the window switches TVs.
+    @Published private(set) var tvID: UUID?
+    /// Set while showing the saved copy of the TV's list because the TV couldn't be reached.
+    @Published private(set) var savedListDate: Date?
 
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "tv-photos")
     private let registry = UploadRegistry.shared
     private let sourceStore = SourceStore.shared
+    private let index = TVPhotoIndex.shared
     private var loadTask: Task<Void, Never>?
 
     var selectedPhotos: [Photo] { photos.filter { selection.contains($0.id) } }
@@ -51,6 +56,7 @@ final class TVPhotoBrowser: ObservableObject {
     /// Reads My Photos from the TV, then fetches previews it doesn't have yet.
     func reload() {
         guard phase == .idle else { return }
+        showSaved(for: TVStore.shared.activeTVID)
         phase = .loading
         errorMessage = nil
         loadTask = Task {
@@ -64,21 +70,50 @@ final class TVPhotoBrowser: ObservableObject {
         loadTask?.cancel()
     }
 
+    /// Shows the active TV's saved list without connecting, e.g. while an upload is running.
+    func showSavedList() {
+        showSaved(for: TVStore.shared.activeTVID)
+    }
+
+    /// Switching TVs: shows what was on the new one last time, until the TV answers.
+    private func showSaved(for id: UUID) {
+        guard id != tvID else { return }
+        tvID = id
+        selection = []
+        thumbnails = [:]
+        photos = []
+        hasLoaded = false
+        savedListDate = nil
+        guard let saved = index.snapshot(for: id) else { return }
+        photos = describe(saved.photos.map(\.artwork), tvID: id)
+        for photo in photos {
+            if let image = index.thumbnail(photo.id, tvID: id) { thumbnails[photo.id] = image }
+        }
+        savedListDate = saved.updatedAt
+        hasLoaded = true
+    }
+
     private func load() async {
-        statusText = "Connecting to your TV…"
+        guard let tvID else { return }
+        let label = TVStore.shared.label(for: tvID)
+        statusText = "Connecting to \(label)…"
         let client: FrameArtClient
-        let host: String
         do {
-            (client, host) = try await TVLocator.connect { [weak self] text in self?.statusText = text }
+            (client, _) = try await TVLocator.connect(tvID: tvID) { [weak self] text in self?.statusText = text }
         } catch {
             fail(error)
+            if let savedListDate, !photos.isEmpty {
+                errorMessage = "Couldn't reach \(label), so this is what was on it \(savedListDate.formatted(.relative(presentation: .named))). \(error.localizedDescription)"
+            }
             return
         }
 
         do {
             statusText = "Reading My Photos…"
             let artworks = try await client.artworks()
-            photos = describe(artworks, host: host)
+            index.replace(tvID: tvID, with: artworks)
+            savedListDate = nil
+            photos = describe(artworks, tvID: tvID)
             selection.formIntersection(photos.map(\.id))
             let ids = Set(photos.map(\.id))
             thumbnails = thumbnails.filter { ids.contains($0.key) }
@@ -89,6 +124,7 @@ final class TVPhotoBrowser: ObservableObject {
             return
         }
 
+        // Previews saved earlier are already showing; only fetch the rest.
         let missing = photos.map(\.id).filter { thumbnails[$0] == nil }
         var done = 0
         do {
@@ -97,7 +133,10 @@ final class TVPhotoBrowser: ObservableObject {
                 statusText = "Loading previews… \(done) of \(missing.count)"
                 let chunk = Array(missing[start..<min(start + 12, missing.count)])
                 for (id, data) in try await client.thumbnails(contentIDs: chunk) {
-                    if let image = NSImage(data: data) { thumbnails[id] = image }
+                    if let image = NSImage(data: data) {
+                        thumbnails[id] = image
+                        index.saveThumbnail(data, for: id, tvID: tvID)
+                    }
                 }
                 done += chunk.count
             }
@@ -117,9 +156,9 @@ final class TVPhotoBrowser: ObservableObject {
         "\(photos.count) photo\(photos.count == 1 ? "" : "s") in My Photos on the TV."
     }
 
-    private func describe(_ artworks: [TVArtwork], host: String) -> [Photo] {
+    private func describe(_ artworks: [TVArtwork], tvID: UUID) -> [Photo] {
         var records: [String: UploadRecord] = [:]
-        for record in registry.records(for: host) { records[record.contentID] = record }
+        for record in registry.records(for: tvID.uuidString) { records[record.contentID] = record }
         return artworks.map { artwork in
             var photo = Photo(artwork: artwork)
             if let record = records[artwork.id] {
@@ -152,9 +191,10 @@ final class TVPhotoBrowser: ObservableObject {
 
         let targets = photos.map(\.id).filter(ids.contains)
         let count = "\(targets.count) photo\(targets.count == 1 ? "" : "s")"
-        statusText = "Connecting to your TV…"
+        guard let tvID else { return }
+        statusText = "Connecting to \(TVStore.shared.label(for: tvID))…"
         do {
-            let (client, host) = try await TVLocator.connect { [weak self] text in self?.statusText = text }
+            let (client, _) = try await TVLocator.connect(tvID: tvID) { [weak self] text in self?.statusText = text }
             let remaining: Set<String>
             do {
                 statusText = "Deleting \(count) from the TV…"
@@ -168,7 +208,8 @@ final class TVPhotoBrowser: ObservableObject {
 
             let deleted = targets.filter { !remaining.contains($0) }
             // Forget them, so the app doesn't think they're still on the TV.
-            registry.remove(contentIDs: deleted, for: host)
+            registry.remove(contentIDs: deleted, for: tvID.uuidString)
+            index.update(tvID: tvID, removing: deleted)
             photos.removeAll { !remaining.contains($0.id) }
             for id in deleted { thumbnails[id] = nil }
             selection.subtract(deleted)
