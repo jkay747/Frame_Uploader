@@ -130,12 +130,17 @@ enum ArtCatalog {
     private static func searchArtInstitute(_ query: ArtQuery, page: Int) async throws -> ArtPage {
         let fields = "id,title,artist_title,date_display,artwork_type_title,classification_title,department_title,"
             + "subject_titles,medium_display,credit_line,image_id,thumbnail,is_public_domain"
+        // The museum's documented way to send an Elasticsearch query with GET: the whole request as JSON in `params`.
+        var request: JSON = [
+            "query": ["bool": ["filter": [["term": ["is_public_domain": true]]]]],
+            "fields": fields,
+            "limit": pageSize,
+            "page": page,
+        ]
+        if let q = nonEmpty(query.combined) { request["q"] = q }
+        let params = String(decoding: try JSONSerialization.data(withJSONObject: request), as: UTF8.self)
         let json = try await getJSON(url("https://api.artic.edu/api/v1/artworks/search", [
-            ("q", nonEmpty(query.combined)),
-            ("query[term][is_public_domain]", "true"),
-            ("fields", fields),
-            ("limit", String(pageSize)),
-            ("page", String(page)),
+            ("params", params),
         ]), provider: .artInstitute)
 
         let iiif = ((json["config"] as? JSON)?["iiif_url"] as? String) ?? "https://www.artic.edu/iiif/2"
@@ -216,7 +221,8 @@ enum ArtCatalog {
             id: "met:\(id)",
             provider: .met,
             title: record.string("title") ?? "Untitled",
-            artist: record.string("artistDisplayName"),
+            artist: record.string("artistDisplayName")
+                ?? (record["constituents"] as? [JSON])?.first?.string("name"),
             date: record.string("objectDate"),
             type: record.string("classification") ?? record.string("objectName"),
             category: record.string("department"),
@@ -293,12 +299,21 @@ enum ArtCatalog {
         let records = json["results"] as? [JSON] ?? []
         var works: [ArtWork] = []
         for record in records {
-            // Only items the Library itself marks free to use; access-restricted items are skipped too.
-            let rights = (record.strings("rights_advisory") + record.strings("rights_information") + record.strings("rights"))
+            // Only items the Library itself marks free to use. The rights statement is usually inside "item".
+            let item = record["item"] as? JSON ?? [:]
+            let rights = [record, item]
+                .flatMap { $0.strings("rights_advisory") + $0.strings("rights_information") + $0.strings("rights") }
                 .joined(separator: " ").lowercased()
+            let formats = record.strings("original_format").joined(separator: " ").lowercased()
+            // Groups and collections only have a placeholder drawing, not a photo.
+            let photos = record.strings("image_url").filter { address in
+                let path = address.split(separator: "#").first.map(String.init)?.lowercased() ?? ""
+                return path.hasSuffix(".jpg") || path.hasSuffix(".jpeg") || path.hasSuffix(".png")
+            }
             guard rights.contains("no known restrictions"),
+                  !formats.contains("collection"), !formats.contains("web page"),
                   let id = record.string("id"),
-                  let images = Self.locImages(record.strings("image_url")),
+                  let images = Self.locImages(photos),
                   images.largestWidth >= 1000
             else { continue }
             let key = id.split(separator: "/").last.map(String.init) ?? id
