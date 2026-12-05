@@ -84,6 +84,8 @@ final class UploadCoordinator: ObservableObject {
     @Published private(set) var progress: Double = 0
     @Published private(set) var statusText = ""
     @Published var summary: UploadSummary?
+    /// Looking through the list for photos that resemble each other.
+    @Published private(set) var isFindingSimilar = false
 
     let previews = PreviewLoader()
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "upload")
@@ -92,8 +94,21 @@ final class UploadCoordinator: ObservableObject {
     private let sourceStore = SourceStore.shared
     private var knownOrigins: Set<PhotoOrigin> = []
     private var uploadTask: Task<Void, Never>?
+    private var similarTask: Task<Void, Never>?
+    /// Feature prints already worked out, so a re-check only looks at new photos.
+    private var featurePrints: [PhotoItem.ID: FeaturePrint] = [:]
+    /// Photos whose feature print couldn't be made; they're never flagged.
+    private var unprintable: Set<PhotoItem.ID> = []
+    /// Photos this app left out because they looked like another; brought back if that stops being true.
+    private var similarSkipped: Set<PhotoItem.ID> = []
+    /// Similar photos the user chose to upload anyway; a re-check leaves them included.
+    private var similarOverrides: Set<PhotoItem.ID> = []
+    /// Photos the user chose to keep over the others in their set.
+    private var preferredKeepers: Set<PhotoItem.ID> = []
 
     var includedCount: Int { items.filter(\.isIncluded).count }
+    /// Photos flagged as looking like another photo in the list.
+    var similarCount: Int { items.filter(\.isSimilarDuplicate).count }
     /// An upload or refresh is running.
     var isBusy: Bool { uploadTask != nil || isWorking }
     var failedCount: Int { items.filter { $0.isIncluded && $0.status.failureReason != nil }.count }
@@ -150,6 +165,9 @@ final class UploadCoordinator: ObservableObject {
         }
         if added > 0 {
             statusText = "\(items.count) photo\(items.count == 1 ? "" : "s") ready."
+            if UserDefaults.standard.bool(forKey: SettingsKey.skipSimilar) {
+                findSimilarPhotos()
+            }
         }
     }
 
@@ -167,21 +185,178 @@ final class UploadCoordinator: ObservableObject {
     func toggleIncluded(_ id: PhotoItem.ID) {
         guard !isWorking, let index = items.firstIndex(where: { $0.id == id }) else { return }
         items[index].isIncluded.toggle()
+        // Remember the user's choice so the next similarity check doesn't undo it.
+        similarSkipped.remove(id)
+        if items[index].isSimilarDuplicate, items[index].isIncluded {
+            similarOverrides.insert(id)
+        } else {
+            similarOverrides.remove(id)
+        }
     }
 
     func remove(_ id: PhotoItem.ID) {
         guard !isWorking, let index = items.firstIndex(where: { $0.id == id }) else { return }
         knownOrigins.remove(items[index].origin)
+        let wasGrouped = items[index].similarKeeper != nil
         items.remove(at: index)
+        forgetSimilarity(of: [id])
+        // Removing the kept photo of a set promotes the next one.
+        if wasGrouped { regroupSimilar() }
     }
 
     func clear() {
         guard !isWorking else { return }
+        stopFindingSimilar()
+        featurePrints = [:]
+        unprintable = []
+        similarSkipped = []
+        similarOverrides = []
+        preferredKeepers = []
         items = []
         knownOrigins = []
         previews.removeAll()
         statusText = ""
         progress = 0
+    }
+
+    // MARK: - Similar photos
+
+    /// Looks for photos that resemble each other (bursts, re-saved copies, near-identical shots) and
+    /// leaves out all but one of each set. Only new photos need their contents analyzed.
+    func findSimilarPhotos() {
+        guard !isWorking else { return }
+        stopFindingSimilar()
+        let pending = items
+            .filter { featurePrints[$0.id] == nil && !unprintable.contains($0.id) }
+            .map { (id: $0.id, origin: $0.origin) }
+        guard !pending.isEmpty else {
+            regroupSimilar(announce: true)
+            return
+        }
+        isFindingSimilar = true
+        let total = pending.count
+        similarTask = Task {
+            await withTaskGroup(of: (PhotoItem.ID, FeaturePrint?).self) { group in
+                var queue = pending[...]
+                func addNext() {
+                    guard let next = queue.popFirst() else { return }
+                    group.addTask {
+                        guard !Task.isCancelled else { return (next.id, nil) }
+                        do {
+                            let image = try await PhotoLoader.previewImage(for: next.origin, maxPixelSize: SimilarPhotoFinder.previewSize)
+                            let print = try await Task.detached(priority: .utility) {
+                                try SimilarPhotoFinder.featurePrint(of: image)
+                            }.value
+                            return (next.id, print)
+                        } catch {
+                            return (next.id, nil)
+                        }
+                    }
+                }
+                for _ in 0..<4 { addNext() }
+                var done = 0
+                while let (id, print) = await group.next() {
+                    guard !Task.isCancelled else { continue }
+                    done += 1
+                    await self.recordFeaturePrint(print, for: id, done: done, of: total)
+                    addNext()
+                }
+            }
+            guard !Task.isCancelled else { return }
+            isFindingSimilar = false
+            similarTask = nil
+            regroupSimilar(announce: true)
+        }
+    }
+
+    private func recordFeaturePrint(_ print: FeaturePrint?, for id: PhotoItem.ID, done: Int, of total: Int) {
+        // The photo may have been removed while it was being analyzed.
+        guard items.contains(where: { $0.id == id }) else { return }
+        if let print {
+            featurePrints[id] = print
+        } else {
+            unprintable.insert(id)
+        }
+        if !isWorking {
+            statusText = "Looking for similar photos… \(done) of \(total)"
+        }
+    }
+
+    private func stopFindingSimilar() {
+        similarTask?.cancel()
+        similarTask = nil
+        isFindingSimilar = false
+    }
+
+    /// Takes away every similarity flag and puts back the photos that were left out because of one.
+    func clearSimilarFlags() {
+        guard !isWorking else { return }
+        stopFindingSimilar()
+        for index in items.indices {
+            if similarSkipped.contains(items[index].id) {
+                items[index].isIncluded = true
+            }
+            items[index].similarKeeper = nil
+        }
+        similarSkipped = []
+        similarOverrides = []
+        statusText = "\(items.count) photo\(items.count == 1 ? "" : "s") ready."
+    }
+
+    /// Uploads this photo instead of the one kept from its set of similar photos.
+    func keepInstead(_ id: PhotoItem.ID) {
+        guard !isWorking, let item = items.first(where: { $0.id == id }), let oldKeeper = item.similarKeeper else { return }
+        preferredKeepers.remove(oldKeeper)
+        preferredKeepers.insert(id)
+        similarOverrides.remove(id)
+        regroupSimilar()
+    }
+
+    /// The other photos in a photo's set of similar photos.
+    func similarPhotos(to id: PhotoItem.ID) -> [PhotoItem] {
+        guard let keeper = items.first(where: { $0.id == id })?.similarKeeper else { return [] }
+        return items.filter { $0.similarKeeper == keeper && $0.id != id }
+    }
+
+    /// Groups the photos from their feature prints and updates which ones are left out.
+    private func regroupSimilar(announce: Bool = false) {
+        guard !isWorking, UserDefaults.standard.bool(forKey: SettingsKey.skipSimilar) else { return }
+        // Photos the user picked to keep go first, so they lead their sets; the rest keep list order.
+        let ordered = items.filter { preferredKeepers.contains($0.id) } + items.filter { !preferredKeepers.contains($0.id) }
+        let prints = ordered.compactMap { item in featurePrints[item.id].map { (id: item.id, print: $0) } }
+        let keeperOf = SimilarPhotoFinder.groups(prints, threshold: SimilarityLevel.current.threshold)
+
+        for index in items.indices {
+            let id = items[index].id
+            items[index].similarKeeper = keeperOf[id]
+            if items[index].isSimilarDuplicate {
+                if items[index].isIncluded, !similarOverrides.contains(id) {
+                    items[index].isIncluded = false
+                    similarSkipped.insert(id)
+                }
+            } else if similarSkipped.contains(id) {
+                items[index].isIncluded = true
+                similarSkipped.remove(id)
+            }
+        }
+
+        if announce {
+            let flagged = similarCount
+            let sets = Set(items.compactMap { $0.isSimilarDuplicate ? $0.similarKeeper : nil }).count
+            statusText = flagged == 0
+                ? "No similar photos found."
+                : "Found \(flagged) photo\(flagged == 1 ? "" : "s") that look like others (\(sets) set\(sets == 1 ? "" : "s")); skipping \(flagged == 1 ? "it" : "them") unless you choose otherwise."
+        }
+    }
+
+    private func forgetSimilarity(of ids: [PhotoItem.ID]) {
+        for id in ids {
+            featurePrints[id] = nil
+            unprintable.remove(id)
+            similarSkipped.remove(id)
+            similarOverrides.remove(id)
+            preferredKeepers.remove(id)
+        }
     }
 
     // MARK: - Uploading
@@ -414,6 +589,8 @@ final class UploadCoordinator: ObservableObject {
 
     private func start(targets: [PhotoItem], options: UploadOptions) {
         guard uploadTask == nil, !targets.isEmpty else { return }
+        // The similarity check changes which photos are included, so it can't run alongside an upload.
+        stopFindingSimilar()
         uploadTask = Task {
             summary = await runUpload(targets: targets, options: options)
             uploadTask = nil

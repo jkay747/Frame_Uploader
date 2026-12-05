@@ -69,6 +69,13 @@ struct PhotoItem: Identifiable, Sendable {
     var status: UploadStatus = .pending
     /// How the photo fills the screen, if the user changed it.
     var adjustment = PhotoAdjustment()
+    /// When this photo looks like others in the list, the one kept from that set (possibly itself).
+    var similarKeeper: PhotoItem.ID?
+
+    /// Looks like another photo in the list that is being kept instead.
+    var isSimilarDuplicate: Bool { similarKeeper != nil && similarKeeper != id }
+    /// The photo kept from a set of similar photos.
+    var isSimilarKeeper: Bool { similarKeeper == id }
 }
 
 enum PhotoLoader {

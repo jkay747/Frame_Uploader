@@ -8,6 +8,8 @@ struct ContentView: View {
     @AppStorage(SettingsKey.tvHost) private var tvHost = ""
     @AppStorage(SettingsKey.skipDuplicates) private var skipDuplicates = AppSettings.defaultSkipDuplicates
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
+    @AppStorage(SettingsKey.skipSimilar) private var skipSimilar = AppSettings.defaultSkipSimilar
+    @AppStorage(SettingsKey.similarityLevel) private var similarityLevel = AppSettings.defaultSimilarityLevel
     @State private var showingAlbumPicker = false
     @State private var isDropTargeted = false
     @State private var showingTVSetup = false
@@ -76,6 +78,16 @@ struct ContentView: View {
                 }
                 .help("TV, mat and slideshow settings")
             }
+        }
+        .onChange(of: skipSimilar) { _, isOn in
+            if isOn {
+                coordinator.findSimilarPhotos()
+            } else {
+                coordinator.clearSimilarFlags()
+            }
+        }
+        .onChange(of: similarityLevel) { _, _ in
+            if skipSimilar { coordinator.findSimilarPhotos() }
         }
         .sheet(isPresented: $showingTVSetup) {
             TVSetupSheet()
@@ -166,6 +178,8 @@ struct ContentView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Toggle("Skip photos already on the TV", isOn: $skipDuplicates)
+                Toggle(similarToggleTitle, isOn: $skipSimilar)
+                    .help("Finds photos that look alike, such as bursts or near-identical shots, and uploads only one of each set. Click a skipped photo to upload it anyway. How alike they must be is in Settings › Uploads.")
                 Toggle("Replace my previous upload", isOn: $replacePrevious)
                     .help("Removes photos you uploaded earlier with this app that aren't in this batch. Photos from connected albums, and photos added to the TV any other way, are never touched.")
             }
@@ -195,6 +209,12 @@ struct ContentView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(.bar)
+    }
+
+    private var similarToggleTitle: String {
+        let count = coordinator.similarCount
+        if coordinator.isFindingSimilar { return "Skip similar photos (checking…)" }
+        return count == 0 || !skipSimilar ? "Skip similar photos" : "Skip similar photos (\(count) found)"
     }
 
     private var uploadButtonTitle: String {
@@ -232,6 +252,12 @@ private struct PhotoGrid: View {
                             Button(item.isIncluded ? "Don't Upload This Photo" : "Upload This Photo") {
                                 coordinator.toggleIncluded(item.id)
                             }
+                            if item.isSimilarDuplicate {
+                                Button("Upload This One Instead of the Similar Photo") {
+                                    coordinator.keepInstead(item.id)
+                                }
+                                .disabled(coordinator.isWorking)
+                            }
                             if case .file(let url) = item.origin {
                                 Button("Show in Finder") {
                                     NSWorkspace.shared.activateFileViewerSelecting([url])
@@ -246,7 +272,7 @@ private struct PhotoGrid: View {
             }
             .padding(16)
 
-            Text("Previews show exactly what the TV will display. Click a photo to leave it out, or use the menu under it to change how it fits.")
+            Text("Previews show exactly what the TV will display. Click a photo to leave it out (or put back one that was skipped), or use the menu under it to change how it fits.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 16)
@@ -290,14 +316,25 @@ private struct PhotoCell: View {
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(.black.opacity(0.55))
                                 .overlay {
-                                    Label("Skipped", systemImage: "eye.slash")
-                                        .foregroundStyle(.white)
+                                    if item.isSimilarDuplicate {
+                                        Label("Similar photo skipped", systemImage: "square.on.square")
+                                            .foregroundStyle(.white)
+                                    } else {
+                                        Label("Skipped", systemImage: "eye.slash")
+                                            .foregroundStyle(.white)
+                                    }
                                 }
                         }
                     }
 
                 StatusBadge(status: item.status)
                     .padding(6)
+            }
+            .overlay(alignment: .topLeading) {
+                if item.similarKeeper != nil {
+                    SimilarBadge(item: item, others: coordinator.similarPhotos(to: item.id))
+                        .padding(6)
+                }
             }
 
             HStack(spacing: 6) {
@@ -313,6 +350,13 @@ private struct PhotoCell: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .help(reason)
                             .textSelection(.enabled)
+                    } else if item.isSimilarDuplicate,
+                              let keeper = coordinator.items.first(where: { $0.id == item.similarKeeper }) {
+                        Text("Looks like \(keeper.name)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                     } else {
                         Text(item.group)
                             .font(.caption)
@@ -407,5 +451,35 @@ private struct StatusBadge: View {
             .padding(3)
             .background(.thinMaterial, in: Circle())
             .help(help)
+    }
+}
+
+/// Marks a photo that belongs to a set of similar photos: the one being uploaded, or one skipped in its favor.
+private struct SimilarBadge: View {
+    let item: PhotoItem
+    let others: [PhotoItem]
+
+    var body: some View {
+        Label(title, systemImage: "square.on.square")
+            .labelStyle(.titleAndIcon)
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(.thinMaterial, in: Capsule())
+            .foregroundStyle(item.isSimilarKeeper ? Color.primary : Color.orange)
+            .help(help)
+    }
+
+    private var title: String {
+        item.isSimilarKeeper ? "Keeping 1 of \(others.count + 1)" : "Similar"
+    }
+
+    private var help: String {
+        let names = others.prefix(4).map(\.name).joined(separator: ", ")
+        let more = others.count > 4 ? " and \(others.count - 4) more" : ""
+        if item.isSimilarKeeper {
+            return "Looks like \(names)\(more). This one is uploaded and the others are skipped unless you click them."
+        }
+        return "Looks like \(names)\(more). Click to upload it anyway, or right-click to upload it instead."
     }
 }

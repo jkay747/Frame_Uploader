@@ -28,6 +28,10 @@ enum SettingsKey {
     static let shuffledDays = "shuffledDays"
     /// The day (see `DaySchedule.dayKey`) whose albums were last put on the TV.
     static let appliedScheduleDay = "appliedScheduleDay"
+    /// Look for photos that resemble each other and skip all but one of each set.
+    static let skipSimilar = "skipSimilar"
+    /// A `SimilarityLevel` raw value.
+    static let similarityLevel = "similarityLevel"
 }
 
 enum AppSettings {
@@ -46,6 +50,8 @@ enum AppSettings {
     static let defaultRefreshIntervalMinutes = 15
     static let defaultDayScheduleEnabled = false
     static let defaultDayChangeMinuteOfDay = 5 * 60
+    static let defaultSkipSimilar = true
+    static let defaultSimilarityLevel = SimilarityLevel.balanced.rawValue
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
@@ -65,6 +71,8 @@ enum AppSettings {
             SettingsKey.dayScheduleEnabled: defaultDayScheduleEnabled,
             SettingsKey.dayChangeMinuteOfDay: defaultDayChangeMinuteOfDay,
             SettingsKey.shuffledDays: Array(1...7),
+            SettingsKey.skipSimilar: defaultSkipSimilar,
+            SettingsKey.similarityLevel: defaultSimilarityLevel,
         ])
     }
 
