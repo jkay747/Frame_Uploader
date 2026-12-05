@@ -137,7 +137,19 @@ enum ArtCatalog {
             "limit": pageSize,
             "page": page,
         ]
-        if let q = nonEmpty(query.combined) { request["q"] = q }
+        if let q = nonEmpty(query.combined) {
+            // With a query in the request, "q" only ranks the results; this clause is what narrows them.
+            request["q"] = q
+            request["query"] = ["bool": [
+                "filter": [["term": ["is_public_domain": true]]],
+                "must": [["simple_query_string": [
+                    "query": q,
+                    "fields": ["title", "artist_title", "artist_display", "term_titles", "subject_titles",
+                               "classification_title", "style_titles", "place_of_origin"],
+                    "default_operator": "and",
+                ]]],
+            ]]
+        }
         let params = String(decoding: try JSONSerialization.data(withJSONObject: request), as: UTF8.self)
         let json = try await getJSON(url("https://api.artic.edu/api/v1/artworks/search", [
             ("params", params),
