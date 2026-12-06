@@ -59,8 +59,9 @@ If the TV later gets a new IP address from your router, the app finds it again o
 ## Using it
 
 1. Drop folders onto the window, or click **Add Folder** / **Add Photos Album** in the toolbar.
-2. Check the previews. Click a photo to leave it out, use the pull-down under it to change how it fits, or right-click for more options.
-3. Click **Upload**. Each photo shows a check mark when it's done. A summary appears at the end.
+2. A **Choose Photos** sheet shows every photo found, grouped by folder or album. Click photos to untick the ones you don't want (or use **Select All** / **Select None**, per folder too), and hover a photo to see it larger. Photos that look like another one start unticked, with a **Similar** tag. Only ticked photos join the list, and nothing is sent yet. The same sheet has the **Replace my previous upload** checkbox, so you can see which way the upload will go.
+3. Check the previews. Click a photo to leave it out, use the pull-down under it to change how it fits, or right-click for more options.
+4. Click **Upload**. Each photo shows a check mark when it's done. A summary appears at the end.
 
 The mat style, mat color and slideshow options are under **Settings › Art Mode**. The upload history is under **Settings › Uploads**.
 
@@ -71,7 +72,7 @@ Click **Connected Albums** in the toolbar.
 - **Apple Photos:** click **Connect Apple Photos Album…**. Shared albums (yours, and ones people shared with you) are listed first. Any album works.
 - **Google Photos:** in Google Photos, open the album, click **Share › Create link** (or **Copy link**), then click **Connect Google Photos Link…** and paste it. The link has to have link sharing turned on. No Google sign-in is needed.
 
-A newly connected album goes to the TV right away. After that, a **refresh** makes the TV match the album: new photos are sent, photos taken out of the album are removed, and photos already there are left alone (and aren't downloaded again). Click the ↻ button on an album to refresh it now.
+When you connect an album, a **Choose Photos** sheet shows its photos first (similar ones start unticked). Click **Connect and Upload** to connect it and send the ticked photos. Unticked photos stay off the TV on every refresh, while photos added to the album later are sent as usual. To change your picks later, use **Choose Which Photos Go to the TV…** in the album's ••• menu. After that, a **refresh** makes the TV match the album: new photos are sent, photos taken out of the album are removed, and photos already there are left alone (and aren't downloaded again). Click the ↻ button on an album to refresh it now.
 
 Each album keeps its own set of photos on the TV. A refresh only removes photos that came from that album, and a photo stays as long as any connected album, or one of your own uploads, still includes it. "Replace my previous upload" doesn't touch connected-album photos. When you disconnect an album, you choose whether to remove its photos from the TV or keep them as if you'd uploaded them yourself.
 

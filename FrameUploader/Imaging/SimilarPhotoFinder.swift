@@ -103,3 +103,37 @@ enum SimilarPhotoFinder {
         return keeperOf
     }
 }
+
+extension SimilarPhotoFinder {
+    /// Works out feature prints for photos, four at a time, and hands each one back as it's ready
+    /// (nil if the photo couldn't be read). Stops early when the calling task is cancelled.
+    static func featurePrints(
+        of photos: [(id: UUID, origin: PhotoOrigin)],
+        onEach: @escaping @MainActor (UUID, FeaturePrint?) -> Void
+    ) async {
+        await withTaskGroup(of: (UUID, FeaturePrint?).self) { group in
+            var queue = photos[...]
+            func addNext() {
+                guard let next = queue.popFirst() else { return }
+                group.addTask {
+                    guard !Task.isCancelled else { return (next.id, nil) }
+                    do {
+                        let image = try await PhotoLoader.previewImage(for: next.origin, maxPixelSize: previewSize)
+                        let print = try await Task.detached(priority: .utility) {
+                            try featurePrint(of: image)
+                        }.value
+                        return (next.id, print)
+                    } catch {
+                        return (next.id, nil)
+                    }
+                }
+            }
+            for _ in 0..<4 { addNext() }
+            while let (id, print) = await group.next() {
+                guard !Task.isCancelled else { continue }
+                await onEach(id, print)
+                addNext()
+            }
+        }
+    }
+}

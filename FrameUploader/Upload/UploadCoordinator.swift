@@ -80,12 +80,13 @@ struct UploadSummary: Identifiable {
 final class UploadCoordinator: ObservableObject {
     @Published private(set) var items: [PhotoItem] = []
     @Published private(set) var isWorking = false
-    @Published private(set) var isScanning = false
     @Published private(set) var progress: Double = 0
     @Published private(set) var statusText = ""
     @Published var summary: UploadSummary?
     /// Looking through the list for photos that resemble each other.
     @Published private(set) var isFindingSimilar = false
+    /// Photos found in folders or albums the user just added, waiting for them to pick which to keep.
+    @Published var pendingSelection: PendingSelection?
 
     let previews = PreviewLoader()
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "upload")
@@ -117,31 +118,26 @@ final class UploadCoordinator: ObservableObject {
 
     func add(urls: [URL]) {
         guard !urls.isEmpty else { return }
-        isScanning = true
-        Task {
+        let title = urls.count == 1
+            ? "Choose Photos from “\(urls[0].lastPathComponent)”"
+            : "Choose Photos from \(urls.count) Folders"
+        pendingSelection = PendingSelection(title: title) { [weak self] in
             let scan = await Task.detached(priority: .userInitiated) {
                 FolderScanner.scan(urls)
             }.value
-            let newItems = scan.files.map { url in
+            if let skipped = scan.skippedSummary { self?.statusText = skipped }
+            let found = scan.files.map { url in
                 PhotoItem(origin: .file(url), name: url.lastPathComponent, group: url.deletingLastPathComponent().lastPathComponent)
             }
-            append(newItems)
-            isScanning = false
-            if scan.files.isEmpty {
-                statusText = "No photos found in what you added."
-            }
-            if let skipped = scan.skippedSummary {
-                statusText += " " + skipped
-            }
+            return self?.notInList(found) ?? []
         }
     }
 
     func addAlbums(_ albumIDs: [String]) {
         guard !albumIDs.isEmpty else { return }
-        isScanning = true
-        Task {
+        pendingSelection = PendingSelection(title: "Choose Photos from Your Albums") { [weak self] in
             // Reading file names from Photos is slow for big albums; keep it off the main thread.
-            let newItems = await Task.detached(priority: .userInitiated) {
+            let found = await Task.detached(priority: .userInitiated) {
                 albumIDs.flatMap { albumID -> [PhotoItem] in
                     let title = PhotoLibrary.albumTitle(albumID)
                     return PhotoLibrary.assets(inAlbum: albumID).map {
@@ -149,15 +145,33 @@ final class UploadCoordinator: ObservableObject {
                     }
                 }
             }.value
-            append(newItems)
-            isScanning = false
+            return self?.notInList(found) ?? []
         }
     }
 
-    private func append(_ newItems: [PhotoItem]) {
+    /// Adds the photos the user ticked in the selection sheet to the list.
+    func addSelected(_ result: PhotoSelectionResult) {
+        append(result.selected, featurePrints: result.featurePrints, keptByUser: result.similarKeptByUser)
+    }
+
+    /// Photos that aren't in the list yet, each once.
+    private func notInList(_ found: [PhotoItem]) -> [PhotoItem] {
+        var seen = knownOrigins
+        return found.filter { seen.insert($0.origin).inserted }
+    }
+
+    /// `featurePrints` were already worked out while choosing photos, so they needn't be redone.
+    /// `keptByUser` are photos flagged as similar that the user chose to upload anyway.
+    private func append(
+        _ newItems: [PhotoItem],
+        featurePrints prints: [PhotoItem.ID: FeaturePrint] = [:],
+        keptByUser: Set<PhotoItem.ID> = []
+    ) {
         var added = 0
         for var item in newItems where !knownOrigins.contains(item.origin) {
             knownOrigins.insert(item.origin)
+            if let print = prints[item.id] { featurePrints[item.id] = print }
+            if keptByUser.contains(item.id) { similarOverrides.insert(item.id) }
             // Bring back the crop chosen for this photo in an earlier session.
             item.adjustment = adjustments.adjustment(for: item.origin)
             items.append(item)
@@ -375,18 +389,15 @@ final class UploadCoordinator: ObservableObject {
 
     // MARK: - Connected albums
 
-    /// Adds a connected album's current photos to the window, to look at or upload by hand.
+    /// Offers a connected album's current photos for the window, to look at or upload by hand.
+    /// Photos left out of the album's uploads start unticked.
     func addSource(_ source: PhotoSource) {
-        isScanning = true
-        Task {
-            do {
-                let snapshot = try await SourceStore.currentPhotos(of: source)
-                append(snapshot.items)
-                if snapshot.items.isEmpty { statusText = "“\(snapshot.title)” has no photos." }
-            } catch {
-                statusText = error.localizedDescription
-            }
-            isScanning = false
+        pendingSelection = PendingSelection(
+            title: "Choose Photos from “\(source.title)”",
+            excludedKeys: source.excludedKeys ?? []
+        ) { [weak self] in
+            let snapshot = try await SourceStore.currentPhotos(of: source)
+            return self?.notInList(snapshot.items) ?? []
         }
     }
 
@@ -530,6 +541,24 @@ final class UploadCoordinator: ObservableObject {
             return summary
         }
 
+        // Photos the user unticked for this album stay off the TV; if that's all of them, clear it.
+        let excluded = source.excludedKeys ?? []
+        let wanted = snapshot.items.filter { item in
+            guard let key = item.origin.stableKey else { return true }
+            return !excluded.contains(key)
+        }
+        guard !wanted.isEmpty else {
+            var summary = UploadSummary()
+            do {
+                summary.removed = try await removeAlbumPhotos(of: source)
+            } catch {
+                summary.stopReason = "Couldn't update the TV: \(error.localizedDescription)"
+            }
+            let result = summary.stopReason ?? "Every photo is unticked, so none are on the TV."
+            sourceStore.recordRefresh(source.id, title: snapshot.title, photoCount: snapshot.items.count, result: result, failed: summary.stopReason != nil)
+            return summary
+        }
+
         var options = UploadOptions.current()
         options.owner = .source(source.id)
         options.skipDuplicates = true
@@ -541,7 +570,7 @@ final class UploadCoordinator: ObservableObject {
             options.slideshowEnabled = true
             options.slideshowShuffle = slideshow.shuffle
         }
-        let summary = await runUpload(targets: snapshot.items, options: options)
+        let summary = await runUpload(targets: wanted, options: options)
         sourceStore.recordRefresh(
             source.id,
             title: snapshot.title,
@@ -619,7 +648,9 @@ final class UploadCoordinator: ObservableObject {
         let clock = ContinuousClock()
         let started = clock.now
         let data = try await PhotoLoader.data(for: item.origin)
-        let sourceFingerprint = await Task.detached(priority: .userInitiated) {
+        // Utility, not user-initiated: ImageIO decodes on its own default-QoS threads, and a
+        // higher-priority thread waiting on them is a priority inversion.
+        let sourceFingerprint = await Task.detached(priority: .utility) {
             PhotoLoader.fingerprint(of: data)
         }.value
         let adjustment = item.adjustment
@@ -630,7 +661,7 @@ final class UploadCoordinator: ObservableObject {
             return .alreadyOnTV(existing)
         }
 
-        let jpeg = try await Task.detached(priority: .userInitiated) {
+        let jpeg = try await Task.detached(priority: .utility) {
             try PhotoProcessor.shared.makeTVImage(from: data, adjustment: adjustment).jpeg
         }.value
         let original = data.count / 1024

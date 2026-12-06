@@ -102,6 +102,22 @@ struct ContentView: View {
                 coordinator.addAlbums(albums.map(\.id))
             }
         }
+        // Waits for any other sheet (the album picker, Connected Albums) to close first.
+        .sheet(item: Binding(
+            get: { otherSheetShowing ? nil : coordinator.pendingSelection },
+            set: { if $0 == nil { coordinator.pendingSelection = nil } }
+        )) { pending in
+            PhotoSelectionView(
+                title: pending.title,
+                mode: .addToList,
+                load: pending.load,
+                isInitiallyExcluded: { item in
+                    guard let key = item.origin.stableKey else { return false }
+                    return pending.excludedKeys.contains(key)
+                },
+                onConfirm: { coordinator.addSelected($0) }
+            )
+        }
         .sheet(isPresented: $showingConnectedAlbums) {
             ConnectedAlbumsView()
                 .environmentObject(coordinator)
@@ -127,6 +143,10 @@ struct ContentView: View {
         }
     }
 
+    private var otherSheetShowing: Bool {
+        showingAlbumPicker || showingTVSetup || showingConnectedAlbums || showingTVPhotos
+    }
+
     private var emptyState: some View {
         VStack(spacing: 16) {
             Image(systemName: "photo.stack")
@@ -143,10 +163,6 @@ struct ContentView: View {
                 Button("Connect Shared Albums…") { showingConnectedAlbums = true }
             }
             .controlSize(.large)
-            if coordinator.isScanning {
-                ProgressView("Finding photos…")
-                    .controlSize(.small)
-            }
         }
         .padding(40)
     }
