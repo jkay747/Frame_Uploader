@@ -38,7 +38,7 @@ final class RefreshScheduler: ObservableObject {
         var left = RefreshScheduler.maxRetries
     }
 
-    private static let maxRetries = 3
+    nonisolated private static let maxRetries = 3
     private static let retryDelay: TimeInterval = 30 * 60
 
     /// The app-wide switch for automatic refreshes.
