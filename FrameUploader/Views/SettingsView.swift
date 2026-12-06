@@ -9,6 +9,8 @@ struct SettingsView: View {
                 .tabItem { Label("Art Mode", systemImage: "photo.artframe") }
             UploadSettingsView()
                 .tabItem { Label("Uploads", systemImage: "arrow.up.circle") }
+            ArtSettingsView()
+                .tabItem { Label("Art", systemImage: "building.columns") }
         }
         .frame(width: 520)
         .padding(.vertical, 8)
@@ -254,5 +256,41 @@ private struct UploadSettingsView: View {
         .confirmationDialog("Forget the upload history for this TV?", isPresented: $confirmingForget) {
             Button("Forget History", role: .destructive) { registry.forget(host: host) }
         }
+    }
+}
+
+private struct ArtSettingsView: View {
+    @AppStorage(SettingsKey.flickrAPIKey) private var flickrAPIKey = ""
+
+    var body: some View {
+        Form {
+            Section("Flickr Commons") {
+                TextField("Flickr API key", text: $flickrAPIKey, prompt: Text("Paste your key"))
+                    .textContentType(.password)
+                    .autocorrectionDisabled()
+                Text("Flickr Commons (including the Library of Congress and NASA on the Commons) needs a free API key. Sign in to Flickr, create a non-commercial key, and paste the Key here (not the Secret).")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Link("Get a Flickr API key", destination: URL(string: "https://www.flickr.com/services/apps/create/apply/")!)
+            }
+
+            Section("Collections") {
+                ForEach(ArtProvider.allCases) { provider in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label(provider.name, systemImage: provider.systemImage)
+                        Text(provider.blurb)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Text("Only works each collection marks as public domain, CC0 or with no known restrictions are shown. Each work keeps its title, artist, date, credit line and a link to its page; right-click a work in the upload list to see them.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .formStyle(.grouped)
     }
 }

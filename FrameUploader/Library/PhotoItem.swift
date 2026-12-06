@@ -9,6 +9,8 @@ enum PhotoOrigin: Hashable, Sendable {
     case library(String)
     /// A photo in a Google Photos shared album, downloaded over the internet.
     case remote(RemotePhoto)
+    /// A copyright-free work from a museum, library or NASA collection.
+    case art(ArtWork)
 
     /// Identifies the same photo across refreshes of a connected album, so a refresh can skip
     /// photos it already sent without downloading them again. Files have no stable key.
@@ -17,7 +19,14 @@ enum PhotoOrigin: Hashable, Sendable {
         case .file: return nil
         case .library(let identifier): return "apple:" + identifier
         case .remote(let photo): return "google:" + photo.key
+        case .art(let work): return "art:" + work.id
         }
+    }
+
+    /// The public-domain work this photo is, if it is one.
+    var artWork: ArtWork? {
+        if case .art(let work) = self { return work }
+        return nil
     }
 }
 
@@ -95,6 +104,8 @@ enum PhotoLoader {
         case .remote(let photo):
             guard let url = photo.fullSizeURL else { throw GooglePhotosError.badPhotoAddress }
             return try await GooglePhotosAlbum.download(url)
+        case .art(let work):
+            return try await ArtCatalog.downloadImage(from: work.imageURLs)
         }
     }
 
@@ -109,6 +120,14 @@ enum PhotoLoader {
         case .remote(let photo):
             guard let url = photo.previewURL(maxPixelSize: maxPixelSize) else { throw GooglePhotosError.badPhotoAddress }
             let data = try await GooglePhotosAlbum.download(url)
+            return try await Task.detached(priority: .utility) {
+                try ImageLoader.image(from: data, maxPixelSize: maxPixelSize)
+            }.value
+        case .art(let work):
+            // Smaller copies the collection already makes, so browsing doesn't pull full-size scans.
+            let sized = maxPixelSize <= 500 ? [work.thumbnailURL, work.previewURL] : [work.previewURL]
+            let addresses = sized.compactMap { $0 } + work.imageURLs
+            let data = try await ArtCatalog.downloadImage(from: addresses)
             return try await Task.detached(priority: .utility) {
                 try ImageLoader.image(from: data, maxPixelSize: maxPixelSize)
             }.value
