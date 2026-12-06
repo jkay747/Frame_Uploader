@@ -4,7 +4,7 @@ import SwiftUI
 struct DayScheduleSection: View {
     @EnvironmentObject private var scheduler: RefreshScheduler
     @ObservedObject private var store = SourceStore.shared
-    @AppStorage(SettingsKey.autoRefreshEnabled) private var autoRefreshEnabled = AppSettings.defaultAutoRefreshEnabled
+    @AppStorage(SettingsKey.autoRefreshEnabled, store: .standard) private var autoRefreshEnabled = AppSettings.defaultAutoRefreshEnabled
     @AppStorage(SettingsKey.dayScheduleEnabled) private var enabled = AppSettings.defaultDayScheduleEnabled
     @AppStorage(SettingsKey.dayChangeMinuteOfDay) private var changeMinute = AppSettings.defaultDayChangeMinuteOfDay
     @State private var showingDays = false
@@ -56,7 +56,7 @@ struct DayScheduleSheet: View {
     @ObservedObject private var store = SourceStore.shared
     @AppStorage(SettingsKey.dayChangeMinuteOfDay) private var changeMinute = AppSettings.defaultDayChangeMinuteOfDay
     @AppStorage(SettingsKey.slideshowMinutes) private var slideshowMinutes = AppSettings.defaultSlideshowMinutes
-    @State private var shuffled = DaySchedule.current().shuffledDays
+    @State private var shuffled = DaySchedule.current(TVStore.shared.activeDefaults).shuffledDays
     @State private var changed = false
 
     private let days = DaySchedule.orderedDays
@@ -185,8 +185,9 @@ struct DayScheduleSheet: View {
         Binding(
             get: { shuffled.contains(day) },
             set: { isOn in
-                DaySchedule.setShuffle(isOn, on: day)
-                shuffled = DaySchedule.current().shuffledDays
+                let defaults = TVStore.shared.activeDefaults
+                DaySchedule.setShuffle(isOn, on: day, defaults)
+                shuffled = DaySchedule.current(defaults).shuffledDays
                 changed = true
             }
         )

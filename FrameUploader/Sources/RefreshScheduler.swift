@@ -3,34 +3,56 @@ import Foundation
 import os
 import ServiceManagement
 
-/// Refreshes connected albums on the user's schedule while the app is running.
+/// Refreshes connected albums on each TV's schedule while the app is running.
 ///
 /// The check runs once a minute and again shortly after the Mac wakes, so a refresh that came due
 /// while the Mac was asleep (or the app was closed) runs at the next opportunity, once.
-/// If a refresh can't reach the TV, it's retried every 30 minutes, up to three times.
+/// If a refresh can't reach a TV, it's retried every 30 minutes, up to three times.
+///
+/// Every TV has its own schedule, day plan and albums. Only TVs at the location the Mac is at now
+/// (see `TVStore`) are refreshed; the others wait until the Mac is back on their network.
 ///
 /// With the day schedule on, each refresh puts only today's albums on the TV, and the day's change
 /// time is a refresh of its own: today's albums go up, the others come off, and the slideshow starts.
 @MainActor
 final class RefreshScheduler: ObservableObject {
+    /// The soonest refresh of any TV here.
     @Published private(set) var nextRun: Date?
+    @Published private(set) var nextRuns: [UUID: Date] = [:]
     @Published private(set) var isRefreshing = false
+    /// The most recent result, for the menu bar.
     @Published private(set) var lastRunSummary: String?
+    @Published private(set) var lastRunSummaries: [UUID: String] = [:]
 
     private weak var coordinator: UploadCoordinator?
     private let store = SourceStore.shared
+    private let tvStore = TVStore.shared
     private let defaults = UserDefaults.standard
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "refresh")
     private var loop: Task<Void, Never>?
     private var wakeObserver: NSObjectProtocol?
-    private var retryAt: Date?
-    private var retriesLeft = RefreshScheduler.maxRetries
+    private var retries: [UUID: Retry] = [:]
+
+    private struct Retry {
+        var at: Date?
+        var left = RefreshScheduler.maxRetries
+    }
 
     private static let maxRetries = 3
     private static let retryDelay: TimeInterval = 30 * 60
 
+    /// The app-wide switch for automatic refreshes.
     var isEnabled: Bool {
-        defaults.bool(forKey: SettingsKey.autoRefreshEnabled) && !store.autoRefreshSources.isEmpty
+        defaults.bool(forKey: SettingsKey.autoRefreshEnabled)
+    }
+
+    func isEnabled(for tv: FrameTV) -> Bool {
+        isEnabled && !tv.host.isEmpty && !store.autoRefreshSources(for: tv.id).isEmpty
+    }
+
+    /// TVs whose albums refresh on a schedule from where the Mac is now.
+    var scheduledTVs: [FrameTV] {
+        tvStore.tvsHere.filter(isEnabled(for:))
     }
 
     func start(with coordinator: UploadCoordinator) {
@@ -45,104 +67,126 @@ final class RefreshScheduler: ObservableObject {
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            // Give Wi-Fi a moment to reconnect before talking to the TV.
+            // Give Wi-Fi a moment to reconnect, then see where we are before talking to a TV.
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(45))
+                await TVStore.shared.checkNetwork()
                 await self?.tick()
             }
         }
     }
 
-    /// Call when the schedule, the on/off switch or the list of albums changes.
+    /// Call when a TV's schedule or albums change, or the on/off switch does (nil: the active TV).
     /// Counting restarts from now, so "every hour" means an hour from this change.
-    func scheduleChanged() {
-        setAnchor(Date())
-        retryAt = nil
-        retriesLeft = Self.maxRetries
+    func scheduleChanged(for tvID: UUID? = nil) {
+        let tv = tvStore.tv(tvID) ?? tvStore.activeTV
+        setAnchor(Date(), for: tv)
+        retries[tv.id] = nil
         updateNextRun()
     }
 
-    /// Call when the day schedule or an album's days change. Today's albums go on the TV at the next check.
-    func dayPlanChanged() {
-        defaults.removeObject(forKey: SettingsKey.appliedScheduleDay)
-        retryAt = nil
-        retriesLeft = Self.maxRetries
+    /// Call when a TV's day schedule or an album's days change (nil: the active TV).
+    /// Today's albums go on the TV at the next check.
+    func dayPlanChanged(for tvID: UUID? = nil) {
+        let tv = tvStore.tv(tvID) ?? tvStore.activeTV
+        tv.defaults.removeObject(forKey: SettingsKey.appliedScheduleDay)
+        retries[tv.id] = nil
         updateNextRun()
         Task { await tick() }
     }
 
-    /// The albums on the TV today under the day schedule, or nil if the schedule is off.
+    /// The active TV's albums on the TV today under its day schedule, or nil if that's off.
     var todaysAlbums: (weekday: Int, sources: [PhotoSource], shuffled: Bool)? {
-        let day = DaySchedule.current(defaults)
-        guard day.enabled else { return nil }
-        let weekday = day.activeWeekday(at: Date())
-        return (weekday, store.autoRefreshSources.filter { $0.isScheduled(on: weekday) }, day.shuffles(on: weekday))
+        todaysAlbums(for: tvStore.activeTV)
     }
 
-    /// Refreshes every album marked for automatic refresh, right now.
-    func refreshNow(showSummary: Bool = true) async {
-        await run(showSummary: showSummary)
+    func todaysAlbums(for tv: FrameTV) -> (weekday: Int, sources: [PhotoSource], shuffled: Bool)? {
+        let day = DaySchedule.current(tv.defaults)
+        guard day.enabled else { return nil }
+        let weekday = day.activeWeekday(at: Date())
+        return (weekday, store.autoRefreshSources(for: tv.id).filter { $0.isScheduled(on: weekday) }, day.shuffles(on: weekday))
+    }
+
+    /// Refreshes every album marked for automatic refresh, right now: on these TVs, or on every TV
+    /// here that has some.
+    func refreshNow(showSummary: Bool = true, tvIDs: [UUID]? = nil) async {
+        let tvs = tvIDs.map { ids in ids.compactMap { tvStore.tv($0) } } ?? tvStore.tvsHere
+        for tv in tvs where !store.autoRefreshSources(for: tv.id).isEmpty {
+            await run(tv, showSummary: showSummary && tvs.count == 1)
+        }
     }
 
     // MARK: - Internals
 
-    private var anchor: Date? {
-        let seconds = defaults.double(forKey: SettingsKey.lastScheduledRefresh)
+    private func anchor(for tv: FrameTV) -> Date? {
+        let seconds = tv.defaults.double(forKey: SettingsKey.lastScheduledRefresh)
         return seconds > 0 ? Date(timeIntervalSince1970: seconds) : nil
     }
 
-    private func setAnchor(_ date: Date) {
-        defaults.set(date.timeIntervalSince1970, forKey: SettingsKey.lastScheduledRefresh)
+    private func setAnchor(_ date: Date, for tv: FrameTV) {
+        tv.defaults.set(date.timeIntervalSince1970, forKey: SettingsKey.lastScheduledRefresh)
     }
 
     private func updateNextRun() {
-        guard isEnabled else {
-            nextRun = nil
-            return
+        var runs: [UUID: Date] = [:]
+        for tv in scheduledTVs {
+            runs[tv.id] = nextRun(for: tv)
         }
+        nextRuns = runs
+        nextRun = runs.values.min()
+    }
+
+    private func nextRun(for tv: FrameTV) -> Date {
+        let tvDefaults = tv.defaults
         let start: Date
-        if let saved = self.anchor {
+        if let saved = anchor(for: tv) {
             start = saved
         } else {
             start = Date()
-            setAnchor(start)
+            setAnchor(start, for: tv)
         }
-        var candidates = [RefreshSchedule.current(defaults).nextRun(after: start)]
+        var candidates = [RefreshSchedule.current(tvDefaults).nextRun(after: start)]
+        let retryAt = retries[tv.id]?.at
         if let retryAt { candidates.append(retryAt) }
-        let day = DaySchedule.current(defaults)
+        let day = DaySchedule.current(tvDefaults)
         if day.enabled {
-            if dayChangeDue(day), retryAt == nil {
+            if dayChangeDue(day, tv: tv), retryAt == nil {
                 candidates.append(Date())
             } else {
                 candidates.append(day.nextChange(after: Date()))
             }
         }
-        nextRun = candidates.min()
+        return candidates.min() ?? start
     }
 
-    /// Today's albums haven't been put on the TV yet.
-    private func dayChangeDue(_ day: DaySchedule) -> Bool {
-        defaults.string(forKey: SettingsKey.appliedScheduleDay) != day.dayKey(at: Date())
+    /// Today's albums haven't been put on this TV yet.
+    private func dayChangeDue(_ day: DaySchedule, tv: FrameTV) -> Bool {
+        tv.defaults.string(forKey: SettingsKey.appliedScheduleDay) != day.dayKey(at: Date())
     }
 
     private func tick() async {
         updateNextRun()
-        guard let nextRun, Date() >= nextRun else { return }
-        await run(showSummary: false)
+        let now = Date()
+        for tv in scheduledTVs {
+            guard let due = nextRuns[tv.id], now >= due else { continue }
+            await run(tv, showSummary: false)
+        }
     }
 
-    private func run(showSummary: Bool) async {
+    private func run(_ tv: FrameTV, showSummary: Bool) async {
         guard let coordinator, !isRefreshing else { return }
         // A manual upload is running: try again at the next check.
         guard !coordinator.isBusy else { return }
-        guard !UploadOptions.current(defaults).host.isEmpty else {
-            lastRunSummary = "No TV is set up yet."
+        let name = tvStore.hasSeveralTVs ? "\(tv.name): " : ""
+        guard !tv.host.isEmpty else {
+            record("\(name)This TV isn't set up yet.", for: tv)
             return
         }
-        let albums = store.autoRefreshSources
+        let albums = store.autoRefreshSources(for: tv.id)
         guard !albums.isEmpty else { return }
 
-        let day = DaySchedule.current(defaults)
+        let tvDefaults = tv.defaults
+        let day = DaySchedule.current(tvDefaults)
         let startedAt = Date()
         let refreshing: [PhotoSource]
         var clearing: [PhotoSource] = []
@@ -151,13 +195,13 @@ final class RefreshScheduler: ObservableObject {
             let weekday = day.activeWeekday(at: startedAt)
             refreshing = albums.filter { $0.isScheduled(on: weekday) }
             clearing = albums.filter { !$0.isScheduled(on: weekday) }
-            slideshow = DaySlideshow(shuffle: day.shuffles(on: weekday), isNewDay: dayChangeDue(day))
+            slideshow = DaySlideshow(shuffle: day.shuffles(on: weekday), isNewDay: dayChangeDue(day, tv: tv))
         } else {
             refreshing = albums
         }
 
         isRefreshing = true
-        log.info("Refreshing \(refreshing.count) connected album(s), taking \(clearing.count) off for the day")
+        log.info("Refreshing \(refreshing.count) connected album(s) on \(tv.name, privacy: .public), taking \(clearing.count) off for the day")
         let succeeded = await coordinator.refresh(
             refreshing.map(\.id),
             clearing: clearing.map(\.id),
@@ -165,32 +209,37 @@ final class RefreshScheduler: ObservableObject {
             showSummary: showSummary
         )
         isRefreshing = false
+        var retry = retries[tv.id] ?? Retry()
         // Today's albums are up. If the TV couldn't be reached, retries below keep trying,
         // and once they run out the day isn't tried again until the next refresh or change time.
-        if day.enabled, succeeded || retriesLeft == 0 {
-            defaults.set(day.dayKey(at: startedAt), forKey: SettingsKey.appliedScheduleDay)
+        if day.enabled, succeeded || retry.left == 0 {
+            tvDefaults.set(day.dayKey(at: startedAt), forKey: SettingsKey.appliedScheduleDay)
         }
 
-        setAnchor(Date())
+        setAnchor(Date(), for: tv)
         if succeeded {
-            retryAt = nil
-            retriesLeft = Self.maxRetries
-            lastRunSummary = "Last refresh: \(Date().formatted(date: .abbreviated, time: .shortened))"
-        } else if retriesLeft > 0 {
-            retriesLeft -= 1
-            retryAt = Date().addingTimeInterval(Self.retryDelay)
-            let schedule = RefreshSchedule.current(defaults)
-            if schedule.nextRun(after: Date()) < retryAt! {
-                lastRunSummary = "The last refresh had problems; trying again at the next refresh."
+            retries[tv.id] = nil
+            record("\(name)Last refresh: \(Date().formatted(date: .abbreviated, time: .shortened))", for: tv)
+        } else if retry.left > 0 {
+            retry.left -= 1
+            let retryAt = Date().addingTimeInterval(Self.retryDelay)
+            retry.at = retryAt
+            retries[tv.id] = retry
+            if RefreshSchedule.current(tvDefaults).nextRun(after: Date()) < retryAt {
+                record("\(name)The last refresh had problems; trying again at the next refresh.", for: tv)
             } else {
-                lastRunSummary = "The last refresh had problems; trying again in 30 minutes."
+                record("\(name)The last refresh had problems; trying again in 30 minutes.", for: tv)
             }
         } else {
-            retryAt = nil
-            retriesLeft = Self.maxRetries
-            lastRunSummary = "The last refresh had problems. See Connected Albums for details."
+            retries[tv.id] = nil
+            record("\(name)The last refresh had problems. See Connected Albums for details.", for: tv)
         }
         updateNextRun()
+    }
+
+    private func record(_ summary: String, for tv: FrameTV) {
+        lastRunSummaries[tv.id] = summary
+        lastRunSummary = summary
     }
 }
 

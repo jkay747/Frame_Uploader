@@ -41,7 +41,7 @@ struct PhotoSelectionView: View {
 
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
-    @AppStorage(SettingsKey.skipSimilar) private var skipSimilar = AppSettings.defaultSkipSimilar
+    @AppStorage(SettingsKey.skipSimilar, store: .standard) private var skipSimilar = AppSettings.defaultSkipSimilar
 
     @State private var items: [PhotoItem] = []
     @State private var excluded: Set<PhotoItem.ID> = []

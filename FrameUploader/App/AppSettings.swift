@@ -40,6 +40,19 @@ enum SettingsKey {
     static let artMixInCount = "artMixInCount"
     /// Where they come from: "preset:<id>" (see `ArtPreset`) or "album:<uuid>" (see `ArtAlbumStore`).
     static let artMixInSource = "artMixInSource"
+    /// What identifies the TV (see `TVIdentity`), and the address it was learned at.
+    static let tvIdentity = "tvIdentity"
+    static let tvIdentityHost = "tvIdentityHost"
+
+    /// Settings each TV has its own copy of, in its `TVSettings` store. The rest (similar photos,
+    /// art mix-in, the Flickr key, the automatic refresh switch) are the app's, in UserDefaults.standard.
+    static let perTV = [
+        tvHost, tvIdentity, tvIdentityHost, matteType, matteColor,
+        slideshowEnabled, slideshowMinutes, slideshowShuffle, replacePrevious, skipDuplicates,
+        tvMatteTypes, tvMatteColors, refreshFrequency, refreshMinuteOfDay, refreshWeekday,
+        refreshIntervalMinutes, lastScheduledRefresh, dayScheduleEnabled, dayChangeMinuteOfDay,
+        shuffledDays, appliedScheduleDay,
+    ]
 }
 
 enum AppSettings {
@@ -65,7 +78,21 @@ enum AppSettings {
     static let defaultArtMixInSource = "preset:hokusai"
 
     static func registerDefaults() {
+        registerTVDefaults(on: .standard)
         UserDefaults.standard.register(defaults: [
+            SettingsKey.autoRefreshEnabled: defaultAutoRefreshEnabled,
+            SettingsKey.skipSimilar: defaultSkipSimilar,
+            SettingsKey.similarityLevel: defaultSimilarityLevel,
+            SettingsKey.flickrAPIKey: "",
+            SettingsKey.artMixInEnabled: defaultArtMixInEnabled,
+            SettingsKey.artMixInCount: defaultArtMixInCount,
+            SettingsKey.artMixInSource: defaultArtMixInSource,
+        ])
+    }
+
+    /// Defaults for one TV's own settings.
+    static func registerTVDefaults(on defaults: UserDefaults) {
+        defaults.register(defaults: [
             SettingsKey.tvHost: "",
             SettingsKey.matteType: defaultMatteType,
             SettingsKey.matteColor: defaultMatteColor,
@@ -74,7 +101,6 @@ enum AppSettings {
             SettingsKey.slideshowShuffle: defaultSlideshowShuffle,
             SettingsKey.replacePrevious: defaultReplacePrevious,
             SettingsKey.skipDuplicates: defaultSkipDuplicates,
-            SettingsKey.autoRefreshEnabled: defaultAutoRefreshEnabled,
             SettingsKey.refreshFrequency: defaultRefreshFrequency,
             SettingsKey.refreshMinuteOfDay: defaultRefreshMinuteOfDay,
             SettingsKey.refreshWeekday: defaultRefreshWeekday,
@@ -82,12 +108,6 @@ enum AppSettings {
             SettingsKey.dayScheduleEnabled: defaultDayScheduleEnabled,
             SettingsKey.dayChangeMinuteOfDay: defaultDayChangeMinuteOfDay,
             SettingsKey.shuffledDays: Array(1...7),
-            SettingsKey.skipSimilar: defaultSkipSimilar,
-            SettingsKey.similarityLevel: defaultSimilarityLevel,
-            SettingsKey.flickrAPIKey: "",
-            SettingsKey.artMixInEnabled: defaultArtMixInEnabled,
-            SettingsKey.artMixInCount: defaultArtMixInCount,
-            SettingsKey.artMixInSource: defaultArtMixInSource,
         ])
     }
 
@@ -110,6 +130,9 @@ enum AppSettings {
 
 /// A snapshot of the settings that drive one upload run.
 struct UploadOptions {
+    /// The TV this run is for.
+    var tvID: UUID
+    /// The TV's saved address. The TV may turn out to be somewhere else; see `TVLocator`.
     var host: String
     var matteID: String
     var skipDuplicates: Bool
@@ -124,8 +147,14 @@ struct UploadOptions {
     /// A refresh: don't change which photo the TV shows unless something changed.
     var isRefresh = false
 
-    static func current(_ defaults: UserDefaults = .standard) -> UploadOptions {
-        UploadOptions(
+    /// Upload history and pairing for the TV are filed under this.
+    var tvKey: String { tvID.uuidString }
+
+    /// The TV's settings as they are now.
+    static func current(for tv: FrameTV) -> UploadOptions {
+        let defaults = tv.defaults
+        return UploadOptions(
+            tvID: tv.id,
             host: AppSettings.normalizedHost(defaults.string(forKey: SettingsKey.tvHost) ?? ""),
             matteID: Matte.id(
                 type: defaults.string(forKey: SettingsKey.matteType) ?? AppSettings.defaultMatteType,
@@ -175,13 +204,14 @@ enum Matte {
         return raw.prefix(1).uppercased() + String(raw.dropFirst())
     }
 
-    static var availableTypes: [String] {
-        let stored = UserDefaults.standard.stringArray(forKey: SettingsKey.tvMatteTypes) ?? []
+    /// The mats this TV offered when it was last connected, from its settings store.
+    static func availableTypes(in defaults: UserDefaults) -> [String] {
+        let stored = defaults.stringArray(forKey: SettingsKey.tvMatteTypes) ?? []
         return stored.isEmpty ? defaultTypes : stored
     }
 
-    static var availableColors: [String] {
-        let stored = UserDefaults.standard.stringArray(forKey: SettingsKey.tvMatteColors) ?? []
+    static func availableColors(in defaults: UserDefaults) -> [String] {
+        let stored = defaults.stringArray(forKey: SettingsKey.tvMatteColors) ?? []
         return stored.isEmpty ? defaultColors : stored
     }
 }
@@ -207,27 +237,26 @@ struct SlideshowInterval: Identifiable {
     }
 }
 
-/// Pairing tokens issued by the TV, one per host.
+/// Pairing tokens issued by each TV. They're filed under the TV's ID, because two houses can
+/// easily have TVs at the same address. (Before several TVs, they were filed under the address.)
 enum TokenStore {
-    private static func key(_ host: String) -> String { "tvToken.\(host)" }
+    private static func key(_ tvID: UUID) -> String { "tvToken.\(tvID.uuidString)" }
 
-    static func token(for host: String) -> String? {
-        UserDefaults.standard.string(forKey: key(host))
+    static func token(forTV tvID: UUID) -> String? {
+        UserDefaults.standard.string(forKey: key(tvID))
     }
 
-    static func save(_ token: String, for host: String) {
-        UserDefaults.standard.set(token, forKey: key(host))
+    static func save(_ token: String, forTV tvID: UUID) {
+        UserDefaults.standard.set(token, forKey: key(tvID))
     }
 
-    static func remove(for host: String) {
-        UserDefaults.standard.removeObject(forKey: key(host))
+    static func remove(forTV tvID: UUID) {
+        UserDefaults.standard.removeObject(forKey: key(tvID))
     }
 
-    /// Carries the pairing over when the TV turns up at a new address.
-    static func move(from oldHost: String, to newHost: String) {
-        guard let token = token(for: oldHost) else { return }
-        save(token, for: newHost)
-        remove(for: oldHost)
+    /// A token saved under an address by an older version of the app.
+    static func legacyToken(for host: String) -> String? {
+        UserDefaults.standard.string(forKey: "tvToken.\(host)")
     }
 }
 

@@ -5,6 +5,7 @@ struct ConnectedAlbumsView: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @EnvironmentObject private var scheduler: RefreshScheduler
     @ObservedObject private var store = SourceStore.shared
+    @ObservedObject private var tvStore = TVStore.shared
     @Environment(\.dismiss) private var dismiss
 
     @State private var showingApplePicker = false
@@ -26,7 +27,7 @@ struct ConnectedAlbumsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Connected Albums")
+                Text(tvStore.hasSeveralTVs ? "Connected Albums for \(tvStore.activeTV.name)" : "Connected Albums")
                     .font(.headline)
                 Text("Connect shared albums from Apple Photos or Google Photos. A refresh sends photos that were added to an album and removes ones that were taken out. Other photos on the TV are left alone.")
                     .font(.callout)
@@ -49,7 +50,7 @@ struct ConnectedAlbumsView: View {
                 }
                 Spacer()
                 Button {
-                    Task { await scheduler.refreshNow(showSummary: false) }
+                    Task { await scheduler.refreshNow(showSummary: false, tvIDs: [tvStore.activeTVID]) }
                 } label: {
                     Label("Refresh All Now", systemImage: "arrow.clockwise")
                 }
@@ -159,7 +160,7 @@ struct ConnectedAlbumsView: View {
 
     @ViewBuilder
     private var albumList: some View {
-        if store.sources.isEmpty {
+        if store.activeSources.isEmpty {
             VStack(spacing: 8) {
                 Image(systemName: "rectangle.stack.badge.person.crop")
                     .font(.system(size: 34, weight: .light))
@@ -171,7 +172,7 @@ struct ConnectedAlbumsView: View {
             .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
         } else {
             List {
-                ForEach(store.sources) { source in
+                ForEach(store.activeSources) { source in
                     SourceRow(
                         source: source,
                         isBusy: coordinator.isWorking,
@@ -321,7 +322,7 @@ private struct SourceRow: View {
 private struct ScheduleSettings: View {
     @EnvironmentObject private var scheduler: RefreshScheduler
     @ObservedObject private var store = SourceStore.shared
-    @AppStorage(SettingsKey.autoRefreshEnabled) private var enabled = AppSettings.defaultAutoRefreshEnabled
+    @AppStorage(SettingsKey.autoRefreshEnabled, store: .standard) private var enabled = AppSettings.defaultAutoRefreshEnabled
     @AppStorage(SettingsKey.refreshFrequency) private var frequency = AppSettings.defaultRefreshFrequency
     @AppStorage(SettingsKey.refreshMinuteOfDay) private var minuteOfDay = AppSettings.defaultRefreshMinuteOfDay
     @AppStorage(SettingsKey.refreshWeekday) private var weekday = AppSettings.defaultRefreshWeekday
@@ -371,10 +372,12 @@ private struct ScheduleSettings: View {
                     Text("No album has Auto refresh turned on.")
                 } else if scheduler.isRefreshing {
                     Text("Refreshing now…")
-                } else if let next = scheduler.nextRun {
-                    Text("Next refresh: \(next.formatted(date: .abbreviated, time: .shortened)) (\(RefreshSchedule.current().description)).")
+                } else if !TVStore.shared.isHere(TVStore.shared.activeTV) {
+                    Text("This TV is at \(TVStore.shared.location(TVStore.shared.activeTV.locationID)?.name ?? "another location"). Its albums refresh when this Mac is on that network.")
+                } else if let next = scheduler.nextRuns[TVStore.shared.activeTVID] {
+                    Text("Next refresh: \(next.formatted(date: .abbreviated, time: .shortened)) (\(RefreshSchedule.current(TVStore.shared.activeDefaults).description)).")
                 }
-                if enabled, let last = scheduler.lastRunSummary {
+                if enabled, let last = scheduler.lastRunSummaries[TVStore.shared.activeTVID] {
                     Text(last)
                 }
             }

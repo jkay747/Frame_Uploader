@@ -7,7 +7,6 @@ struct AlbumPreviewView: View {
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var registry = UploadRegistry.shared
-    @AppStorage(SettingsKey.tvHost) private var tvHost = ""
 
     @State private var items: [PhotoItem] = []
     @State private var albumTitle: String?
@@ -181,9 +180,8 @@ struct AlbumPreviewView: View {
 
     /// Album photos this app has on the current TV for this album, by their stable key.
     private var keysOnTV: Set<String> {
-        let host = AppSettings.normalizedHost(tvHost)
-        guard !host.isEmpty else { return [] }
-        return Set(registry.records(for: host, ownedBy: .source(source.id)).compactMap(\.stableKey))
+        guard let tvID = source.tvID else { return [] }
+        return Set(registry.records(for: tvID.uuidString, ownedBy: .source(source.id)).compactMap(\.stableKey))
     }
 
     /// Unticked in "Choose Which Photos Go to the TV", so refreshes leave it off.

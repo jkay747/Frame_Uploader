@@ -1,7 +1,20 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @EnvironmentObject private var tvStore: TVStore
+
     var body: some View {
+        VStack(spacing: 0) {
+            if tvStore.hasSeveralTVs {
+                TVPicker(title: "Settings for")
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+            }
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         TabView {
             TVSettingsView()
                 .tabItem { Label("TV", systemImage: "tv") }
@@ -11,6 +24,8 @@ struct SettingsView: View {
                 .tabItem { Label("Uploads", systemImage: "arrow.up.circle") }
             ArtSettingsView()
                 .tabItem { Label("Art", systemImage: "building.columns") }
+            TVManagerView()
+                .tabItem { Label("TVs & Locations", systemImage: "house") }
         }
         .frame(width: 520)
         .padding(.vertical, 8)
@@ -18,7 +33,9 @@ struct SettingsView: View {
 }
 
 private struct TVSettingsView: View {
+    @EnvironmentObject private var tvStore: TVStore
     @AppStorage(SettingsKey.tvHost) private var tvHost = ""
+    @State private var name = ""
     @State private var testState: TestState = .idle
     @State private var showingFinder = false
 
@@ -31,6 +48,21 @@ private struct TVSettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                TextField("Name", text: $name, prompt: Text("e.g. Living Room"))
+                    .onSubmit { tvStore.renameTV(tvStore.activeTVID, to: name) }
+                    .onAppear { name = tvStore.activeTV.name }
+                    .onDisappear { tvStore.renameTV(tvStore.activeTVID, to: name) }
+                Picker("Location", selection: Binding(
+                    get: { tvStore.activeTV.locationID },
+                    set: { tvStore.moveTV(tvStore.activeTVID, to: $0) }
+                )) {
+                    ForEach(tvStore.locations) { location in
+                        Text(location.name).tag(location.id)
+                    }
+                }
+            }
+
             Section {
                 HStack {
                     TextField("TV IP address", text: $tvHost, prompt: Text("e.g. 192.168.1.50"))
@@ -50,7 +82,7 @@ private struct TVSettingsView: View {
                     }
                     .disabled(tvHost.isEmpty || isTesting)
                     Button("Forget Pairing") {
-                        TokenStore.remove(for: AppSettings.normalizedHost(tvHost))
+                        TokenStore.remove(forTV: tvStore.activeTVID)
                         testState = .idle
                     }
                     .disabled(tvHost.isEmpty || isTesting)
@@ -65,8 +97,8 @@ private struct TVSettingsView: View {
         .formStyle(.grouped)
         .sheet(isPresented: $showingFinder) {
             VStack(alignment: .leading, spacing: 16) {
-                TVFinderView { host in
-                    tvHost = host
+                TVFinderView(forTV: tvStore.activeTVID) { host in
+                    tvStore.setHost(host, for: tvStore.activeTVID)
                     testState = .idle
                     showingFinder = false
                 }
@@ -112,7 +144,7 @@ private struct TVSettingsView: View {
         do {
             testState = .testing("Connecting… Check your TV and choose Allow if asked.")
             // Finds the TV again if its address changed, and saves the new one.
-            let (client, foundHost) = try await TVLocator.connect { text in
+            let (client, foundHost) = try await TVLocator.connect(tvID: tvStore.activeTVID) { text in
                 testState = .testing(text)
             }
             tvHost = foundHost
@@ -121,9 +153,9 @@ private struct TVSettingsView: View {
             if let mattes = try? await client.matteOptions(), !mattes.types.isEmpty {
                 // Only offer mats that suit a full-screen 16:9 photo.
                 let suitable = mattes.types.filter { !["panoramic", "triptych", "mix", "squares"].contains($0) }
-                UserDefaults.standard.set(suitable, forKey: SettingsKey.tvMatteTypes)
+                tvStore.activeDefaults.set(suitable, forKey: SettingsKey.tvMatteTypes)
                 if !mattes.colors.isEmpty {
-                    UserDefaults.standard.set(mattes.colors, forKey: SettingsKey.tvMatteColors)
+                    tvStore.activeDefaults.set(mattes.colors, forKey: SettingsKey.tvMatteColors)
                 }
             }
             await client.disconnect()
@@ -132,8 +164,9 @@ private struct TVSettingsView: View {
             if let modelName = info?.device?.modelName {
                 model = " (\(modelName))"
             }
-            let name = info?.displayName ?? "your TV"
-            testState = .success("Connected to \(name)\(model) at \(foundHost). Art Mode API \(version).")
+            let tvName = info?.displayName ?? "your TV"
+            name = tvStore.activeTV.name
+            testState = .success("Connected to \(tvName)\(model) at \(foundHost). Art Mode API \(version).")
         } catch {
             testState = .failure(error.localizedDescription)
         }
@@ -151,12 +184,12 @@ private struct DisplaySettingsView: View {
         Form {
             Section("Mat") {
                 Picker("Style", selection: $matteType) {
-                    ForEach(withCurrent(Matte.availableTypes, matteType), id: \.self) { type in
+                    ForEach(withCurrent(Matte.availableTypes(in: TVStore.shared.activeDefaults), matteType), id: \.self) { type in
                         Text(Matte.displayName(type)).tag(type)
                     }
                 }
                 Picker("Color", selection: $matteColor) {
-                    ForEach(withCurrent(Matte.availableColors, matteColor), id: \.self) { color in
+                    ForEach(withCurrent(Matte.availableColors(in: TVStore.shared.activeDefaults), matteColor), id: \.self) { color in
                         Text(Matte.displayName(color)).tag(color)
                     }
                 }
@@ -193,16 +226,16 @@ private struct DisplaySettingsView: View {
 }
 
 private struct UploadSettingsView: View {
-    @AppStorage(SettingsKey.tvHost) private var tvHost = ""
     @AppStorage(SettingsKey.skipDuplicates) private var skipDuplicates = AppSettings.defaultSkipDuplicates
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
-    @AppStorage(SettingsKey.skipSimilar) private var skipSimilar = AppSettings.defaultSkipSimilar
-    @AppStorage(SettingsKey.similarityLevel) private var similarityLevel = AppSettings.defaultSimilarityLevel
+    @AppStorage(SettingsKey.skipSimilar, store: .standard) private var skipSimilar = AppSettings.defaultSkipSimilar
+    @AppStorage(SettingsKey.similarityLevel, store: .standard) private var similarityLevel = AppSettings.defaultSimilarityLevel
     @ObservedObject private var registry = UploadRegistry.shared
     @ObservedObject private var adjustments = AdjustmentStore.shared
     @State private var confirmingForget = false
 
-    private var host: String { AppSettings.normalizedHost(tvHost) }
+    /// Upload history is filed under the TV, not its address.
+    private var host: String { TVStore.shared.activeTVID.uuidString }
 
     var body: some View {
         Form {
@@ -260,7 +293,7 @@ private struct UploadSettingsView: View {
 }
 
 private struct ArtSettingsView: View {
-    @AppStorage(SettingsKey.flickrAPIKey) private var flickrAPIKey = ""
+    @AppStorage(SettingsKey.flickrAPIKey, store: .standard) private var flickrAPIKey = ""
 
     var body: some View {
         Form {
