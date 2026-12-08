@@ -76,6 +76,16 @@ enum PhotoLibrary {
         return assets
     }
 
+    /// These photos as (local identifier, file name), in the order given. Ones no longer in the library are left out.
+    static func assets(withIDs identifiers: [String]) -> [(id: String, name: String)] {
+        guard !identifiers.isEmpty else { return [] }
+        var found: [String: String] = [:]
+        PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil).enumerateObjects { asset, _, _ in
+            found[asset.localIdentifier] = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "Photo"
+        }
+        return identifiers.compactMap { id in found[id].map { (id, $0) } }
+    }
+
     /// The album, if it's still in the library.
     static func album(withID albumID: String) -> PhotoAlbum? {
         guard let collection = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else {

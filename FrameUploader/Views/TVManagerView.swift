@@ -20,6 +20,7 @@ struct TVPicker: View {
 
 /// The toolbar menu: which TV the window is working with, and where the Mac is.
 struct TVMenu: View {
+    let onCheck: () -> Void
     let onManage: () -> Void
     @ObservedObject private var tvStore = TVStore.shared
 
@@ -41,9 +42,7 @@ struct TVMenu: View {
                 }
             }
             Divider()
-            Button("Check Which TVs Are Here") {
-                Task { await tvStore.checkNetwork() }
-            }
+            Button("Check Which TVs Are Here…", action: onCheck)
             Button("Manage TVs & Locations…", action: onManage)
         } label: {
             Label(tvStore.activeTV.name, systemImage: tvStore.reachable.contains(tvStore.activeTVID) ? "tv.fill" : "tv")
@@ -59,6 +58,129 @@ struct TVMenu: View {
     private func rowTitle(_ tv: FrameTV) -> String {
         if tv.host.isEmpty { return "\(tv.name) (not set up)" }
         return tvStore.reachable.contains(tv.id) ? "\(tv.name) ●" : tv.name
+    }
+}
+
+/// "Check Which TVs Are Here": runs the network check and lists what answered.
+struct TVCheckView: View {
+    let onManage: () -> Void
+    let onDone: () -> Void
+
+    @ObservedObject private var tvStore = TVStore.shared
+    @State private var hasChecked = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(title)
+                .font(.headline)
+
+            if !hasChecked || tvStore.isCheckingNetwork {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small)
+                    Text("Asking each TV whether it's on this network…")
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 120)
+            } else {
+                results
+            }
+
+            HStack {
+                Button("Manage TVs & Locations…", action: onManage)
+                Spacer()
+                Button("Check Again") { Task { await tvStore.checkNetwork() } }
+                    .disabled(tvStore.isCheckingNetwork)
+                Button("Done", action: onDone)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
+        .task {
+            await tvStore.checkNetwork()
+            hasChecked = true
+        }
+    }
+
+    private var hereLocation: TVLocation? { tvStore.location(tvStore.currentLocationID) }
+
+    private var title: String {
+        guard hasChecked, !tvStore.isCheckingNetwork else { return "Checking Which TVs Are Here" }
+        if let hereLocation, tvStore.locations.count > 1 { return "TVs at \(hereLocation.name)" }
+        return "TVs Here"
+    }
+
+    /// TVs at other locations that answered too (rare: two locations sharing a network).
+    private var alsoAnswered: [FrameTV] {
+        tvStore.tvs.filter { tvStore.reachable.contains($0.id) && !tvStore.isHere($0) }
+    }
+
+    @ViewBuilder
+    private var results: some View {
+        let here = tvStore.tvsHere
+        let found = here.filter { tvStore.reachable.contains($0.id) }.count + alsoAnswered.count
+
+        Text(summary(found: found, of: here.count))
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(here) { tv in row(tv) }
+            if !alsoAnswered.isEmpty {
+                Divider()
+                Text("Also answered")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ForEach(alsoAnswered) { tv in row(tv, showLocation: true) }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+
+        if found == 0 {
+            Text("If a TV should be here, make sure it's on (not unplugged or in deep sleep) and on the same Wi-Fi network as this Mac. If macOS asked whether Frame Uploader may find devices on your local network, allow it in System Settings › Privacy & Security › Local Network.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func summary(found: Int, of count: Int) -> String {
+        let time = tvStore.lastNetworkCheck.map { " Checked at \($0.formatted(date: .omitted, time: .shortened))." } ?? ""
+        if count == 0 && found == 0 { return "No TVs are saved for this location." + time }
+        if found == 0 { return "None of the TVs answered on this network." + time }
+        return "\(found) TV\(found == 1 ? "" : "s") answered on this network." + time
+    }
+
+    private func row(_ tv: FrameTV, showLocation: Bool = false) -> some View {
+        let answered = tvStore.reachable.contains(tv.id)
+        let status: String
+        if tv.host.isEmpty {
+            status = "Not set up yet"
+        } else if answered {
+            status = "Found at \(tv.host)"
+        } else {
+            status = "Didn't answer at \(tv.host)"
+        }
+        let location = showLocation ? tvStore.location(tv.locationID)?.name : nil
+        return HStack(spacing: 10) {
+            Image(systemName: answered ? "checkmark.circle.fill" : (tv.host.isEmpty ? "circle.dashed" : "xmark.circle"))
+                .foregroundStyle(answered ? Color.green : Color.secondary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(location.map { "\(tv.name) (\($0))" } ?? tv.name)
+                Text(status)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if tv.id == tvStore.activeTVID {
+                Text("Selected")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 }
 

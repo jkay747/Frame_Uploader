@@ -346,7 +346,7 @@ final class UploadCoordinator: ObservableObject {
                 while let (id, print) = await group.next() {
                     guard !Task.isCancelled else { continue }
                     done += 1
-                    self.recordFeaturePrint(print, for: id, done: done, of: total)
+                    recordFeaturePrint(print, for: id, done: done, of: total)
                     addNext()
                 }
             }

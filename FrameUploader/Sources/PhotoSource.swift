@@ -9,6 +9,8 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case googleAlbum(link: String)
         /// A local album of public-domain works (see `ArtAlbumStore`).
         case artAlbum(id: UUID)
+        /// Photos a Smart Folder found in Apple Photos (see `SmartFolderStore`).
+        case smartFolder(id: UUID)
     }
 
     var id = UUID()
@@ -38,6 +40,7 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case .appleAlbum: return "Apple Photos"
         case .googleAlbum: return "Google Photos"
         case .artAlbum: return "Public Domain Art"
+        case .smartFolder: return "Smart Folder"
         }
     }
 
@@ -46,6 +49,7 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case .appleAlbum: return "photo.on.rectangle.angled"
         case .googleAlbum: return "link"
         case .artAlbum: return "building.columns"
+        case .smartFolder: return "sparkles.rectangle.stack"
         }
     }
 }
@@ -191,6 +195,16 @@ final class SourceStore: ObservableObject {
             guard let album = ArtAlbumStore.readAlbum(albumID) else { throw PhotoSourceError.artAlbumMissing }
             let items = album.works.map { $0.photoItem(sourceID: source.id, group: album.name) }
             return Snapshot(title: album.name, items: items)
+
+        case .smartFolder(let folderID):
+            guard await PhotoLibrary.requestAccess() else { throw PhotoSourceError.photosAccessDenied }
+            let (title, photoIDs) = try await SmartFolderEngine.photosForTV(folderID)
+            let items = await Task.detached(priority: .userInitiated) {
+                PhotoLibrary.assets(withIDs: photoIDs).map {
+                    PhotoItem(origin: .library($0.id), name: $0.name, group: title, sourceID: source.id)
+                }
+            }.value
+            return Snapshot(title: title, items: items)
         }
     }
 
