@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var isDropTargeted = false
     @State private var showingTVSetup = false
     @State private var showingTVManager = false
+    @State private var showingTVCheck = false
     @State private var showingConnectedAlbums = false
     @State private var showingTVPhotos = false
     @State private var showingArtBrowser = false
@@ -52,7 +53,7 @@ struct ContentView: View {
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                TVMenu { showingTVManager = true }
+                TVMenu(onCheck: { showingTVCheck = true }, onManage: { showingTVManager = true })
             }
             ToolbarItemGroup {
                 Button(action: chooseFolders) {
@@ -129,6 +130,16 @@ struct ContentView: View {
         .sheet(isPresented: $showingTVSetup) {
             TVSetupSheet()
         }
+        .sheet(isPresented: $showingTVCheck) {
+            TVCheckView(
+                onManage: {
+                    showingTVCheck = false
+                    // Let this sheet close before the next one opens.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showingTVManager = true }
+                },
+                onDone: { showingTVCheck = false }
+            )
+        }
         .sheet(isPresented: $showingTVManager) {
             TVManagerView { showingTVManager = false }
                 .frame(width: 640, height: 520)
@@ -186,7 +197,7 @@ struct ContentView: View {
     }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingTVSetup || showingTVManager || showingConnectedAlbums || showingTVPhotos
+        showingAlbumPicker || showingTVSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingTVPhotos
     }
 
     private var emptyState: some View {

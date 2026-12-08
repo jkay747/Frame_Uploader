@@ -79,6 +79,7 @@ final class TVStore: ObservableObject {
     private let fileURL = AppSupport.directory.appendingPathComponent("tvs.json")
     private var pathMonitor: NWPathMonitor?
     private var pendingCheck: Task<Void, Never>?
+    private var runningCheck: Task<Void, Never>?
 
     private struct Saved: Codable {
         var locations: [TVLocation]
@@ -276,11 +277,21 @@ final class TVStore: ObservableObject {
     }
 
     /// Asks each set-up TV whether it's at its saved address, and moves to the location of those that are.
+    /// If a check is already running, waits for that one, so callers always see a finished result.
     func checkNetwork() async {
-        guard !isCheckingNetwork else { return }
+        if let runningCheck {
+            await runningCheck.value
+            return
+        }
+        let check = Task { await performNetworkCheck() }
+        runningCheck = check
         isCheckingNetwork = true
-        defer { isCheckingNetwork = false }
+        await check.value
+        runningCheck = nil
+        isCheckingNetwork = false
+    }
 
+    private func performNetworkCheck() async {
         let candidates: [(id: UUID, host: String, identity: TVIdentity)] = tvs.compactMap { tv in
             let host = tv.host
             guard !host.isEmpty, let identity = TVLocator.savedIdentity(in: tv.defaults) else { return nil }
