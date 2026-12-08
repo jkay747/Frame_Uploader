@@ -141,8 +141,8 @@ enum SmartFolderError: LocalizedError {
 final class SmartFolderStore: ObservableObject {
     static let shared = SmartFolderStore()
 
-    static let minimumSeeds = 5
-    static let maximumSeeds = 200
+    nonisolated static let minimumSeeds = 5
+    nonisolated static let maximumSeeds = 200
 
     @Published private(set) var folders: [SmartFolder] = []
     /// Smart Folders being searched right now, with a progress line.

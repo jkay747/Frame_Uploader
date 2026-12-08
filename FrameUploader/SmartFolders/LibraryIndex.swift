@@ -106,8 +106,9 @@ final class LibraryIndex: ObservableObject {
     func start() {
         guard task == nil else { return }
         task = Task(priority: .utility) { [weak self] in
-            await self?.run(limit: nil)
-            self?.task = nil
+            guard let self else { return }
+            await self.run(limit: nil)
+            self.task = nil
         }
     }
 
@@ -124,7 +125,8 @@ final class LibraryIndex: ObservableObject {
             return
         }
         let job = Task(priority: .utility) { [weak self] in
-            await self?.run(limit: limit)
+            guard let self else { return }
+            await self.run(limit: limit)
         }
         task = job
         await job.value
