@@ -19,6 +19,7 @@ struct ContentView: View {
     @State private var showingTVCheck = false
     @State private var showingConnectedAlbums = false
     @State private var showingTVPhotos = false
+    @State private var showingSmartFolders = false
     @State private var showingArtBrowser = false
     @State private var showingMixInOptions = false
     @AppStorage(SettingsKey.artMixInEnabled, store: .standard) private var artMixIn = AppSettings.defaultArtMixInEnabled
@@ -72,6 +73,12 @@ struct ContentView: View {
                     Label("Connected Albums", systemImage: "arrow.triangle.2.circlepath")
                 }
                 .help("Connect shared albums from Apple Photos or Google Photos and refresh them on a schedule")
+                Button {
+                    showingSmartFolders = true
+                } label: {
+                    Label("Smart Folders", systemImage: "sparkles.rectangle.stack")
+                }
+                .help("Find more photos like the ones you love in Apple Photos, on this Mac")
                 Button {
                     showingArtBrowser = true
                 } label: {
@@ -176,6 +183,10 @@ struct ContentView: View {
                 .environmentObject(coordinator)
                 .environmentObject(scheduler)
         }
+        .sheet(isPresented: $showingSmartFolders) {
+            SmartFoldersView()
+                .environmentObject(coordinator)
+        }
         .sheet(isPresented: $showingTVPhotos) {
             TVPhotosView()
                 .environmentObject(coordinator)
@@ -197,7 +208,7 @@ struct ContentView: View {
     }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingTVSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingTVPhotos
+        showingAlbumPicker || showingTVSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos
     }
 
     private var emptyState: some View {
