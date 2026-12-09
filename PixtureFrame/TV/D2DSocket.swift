@@ -3,7 +3,7 @@ import Network
 
 /// The raw TCP socket the TV opens for each image transfer ("device to device").
 enum D2DSocket {
-    fileprivate static let queue = DispatchQueue(label: "FrameUploader.D2DSocket")
+    fileprivate static let queue = DispatchQueue(label: "PixtureFrame.D2DSocket")
 
     static func open(host: String, port: Int, secured: Bool) async throws -> NWConnection {
         guard let nwPort = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else {

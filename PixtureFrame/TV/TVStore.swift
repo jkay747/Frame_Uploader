@@ -261,7 +261,7 @@ final class TVStore: ObservableObject {
             guard path.status == .satisfied else { return }
             Task { @MainActor [weak self] in self?.networkChanged() }
         }
-        monitor.start(queue: DispatchQueue(label: "FrameUploader.network"))
+        monitor.start(queue: DispatchQueue(label: "PixtureFrame.network"))
         pathMonitor = monitor
         Task { await checkNetwork() }
     }

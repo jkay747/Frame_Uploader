@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @main
-struct FrameUploaderApp: App {
+struct PixtureFrameApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var coordinator = UploadCoordinator()
     @StateObject private var scheduler = RefreshScheduler()
@@ -14,7 +14,7 @@ struct FrameUploaderApp: App {
     }
 
     var body: some Scene {
-        Window("Frame Uploader", id: "main") {
+        Window("PixtureFrame", id: "main") {
             ContentView()
                 .environmentObject(coordinator)
                 .environmentObject(scheduler)
@@ -34,7 +34,7 @@ struct FrameUploaderApp: App {
         }
 
         // While automatic refresh is on, the app stays here after its window is closed.
-        MenuBarExtra("Frame Uploader", systemImage: "photo.artframe", isInserted: $autoRefreshEnabled) {
+        MenuBarExtra("PixtureFrame", systemImage: "photo.artframe", isInserted: $autoRefreshEnabled) {
             MenuBarContent()
                 .environmentObject(coordinator)
                 .environmentObject(scheduler)
@@ -68,12 +68,12 @@ private struct MenuBarContent: View {
             Task { await scheduler.refreshNow(showSummary: false) }
         }
         .disabled(coordinator.isWorking)
-        Button("Open Frame Uploader") {
+        Button("Open PixtureFrame") {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
         }
         Divider()
-        Button("Quit Frame Uploader") {
+        Button("Quit PixtureFrame") {
             NSApp.terminate(nil)
         }
         .keyboardShortcut("q")

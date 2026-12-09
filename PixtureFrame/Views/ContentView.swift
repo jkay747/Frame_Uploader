@@ -6,7 +6,7 @@ struct ContentView: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @EnvironmentObject private var scheduler: RefreshScheduler
     @EnvironmentObject private var tvStore: TVStore
-    /// The selected TV's address (per-TV settings come from its store; see FrameUploaderApp).
+    /// The selected TV's address (per-TV settings come from its store; see PixtureFrameApp).
     @AppStorage(SettingsKey.tvHost) private var tvHost = ""
     @AppStorage(SettingsKey.skipDuplicates) private var skipDuplicates = AppSettings.defaultSkipDuplicates
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
