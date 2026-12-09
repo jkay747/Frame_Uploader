@@ -1,4 +1,4 @@
-# Frame Uploader
+# PixtureFrame
 
 A Mac app that sends folders of photos, or Apple Photos albums, to a Samsung Frame TV (2022 or newer). Every photo is reshaped to the TV's 16:9 screen (3840×2160) before it's uploaded:
 
@@ -13,6 +13,8 @@ The window shows a preview of exactly what the TV will display before you upload
 If you change a photo that's already on the TV, the next upload sends the new version and removes the old one.
 
 Fit and crop choices are remembered between sessions: add the same photo again and it comes back the way you left it. Finder photos are matched by file location, so a moved or renamed file starts fresh. Photos from the Photos app are matched by their library entry. **Settings › Uploads › Forget Crop Choices** clears them all.
+
+> **About the name:** the app was called Frame Uploader before it became PixtureFrame. A few internal identifiers keep the old name on purpose: the bundle ID `com.kay2ventures.FrameUploader` (it ties the app to its App Store Connect record), the data folder `~/Library/Application Support/FrameUploader/`, and the log subsystem, so existing settings, pairings and upload history carry over.
 
 ## Features
 
@@ -40,10 +42,10 @@ Fit and crop choices are remembered between sessions: add the same photo again a
 
 ## Build and run
 
-1. Open `FrameUploader.xcodeproj` in Xcode.
+1. Open `PixtureFrame.xcodeproj` in Xcode.
 2. Choose **Product › Run** (⌘R).
 
-No Apple developer account is needed. The app is signed to run on your own Mac. To keep a copy outside Xcode, choose **Product › Archive**, then **Distribute App › Copy App**, and drag `Frame Uploader.app` into Applications.
+No Apple developer account is needed. The app is signed to run on your own Mac. To keep a copy outside Xcode, choose **Product › Archive**, then **Distribute App › Copy App**, and drag `PixtureFrame.app` into Applications.
 
 ## First-time setup
 
@@ -56,7 +58,7 @@ No Apple developer account is needed. The app is signed to run on your own Mac. 
    > 2. Select General (or Connection / System depending on your Tizen year).
    > 3. Choose Network or Device Name.
 
-3. On your first upload, or when you click **Settings › TV › Connect & Pair**, the TV asks whether to allow "Frame Uploader". Choose **Allow** with the remote. The app remembers the pairing.
+3. On your first upload, or when you click **Settings › TV › Connect & Pair**, the TV asks whether to allow "PixtureFrame". Choose **Allow** with the remote. The app remembers the pairing.
 
 If the TV later gets a new IP address from your router, the app finds it again on its own and keeps the pairing and upload history.
 
@@ -85,7 +87,7 @@ Each album keeps its own set of photos on the TV. A refresh only removes photos 
 1. Turn on **Refresh connected albums automatically** at the bottom of the Connected Albums window.
 2. Choose how often: every few minutes (1 to 120; pick a common interval from the **minutes** menu or type your own), every hour, every 6 hours, every day at a time, or every week on a day and time.
 3. Tick **Auto refresh** next to each album that should follow the schedule. Albums without it only refresh when you click ↻.
-4. Optionally turn on **Open Frame Uploader at login**.
+4. Optionally turn on **Open PixtureFrame at login**.
 
 Refreshes run while the app is running. With automatic refresh on, closing the window leaves the app in the menu bar (the picture-frame icon), with **Refresh Connected Albums Now**, the next refresh time, and **Quit**. If the Mac was asleep or the app was closed at refresh time, the refresh runs soon after. If the TV can't be reached, the app tries again every 30 minutes, up to three times. Each album shows when it was last refreshed and what changed.
 
@@ -93,20 +95,20 @@ Refreshes use the mat and slideshow settings under **Settings › Art Mode**. Th
 
 ### Limits
 
-- **Google Photos** stopped letting apps read shared albums through its API in March 2025. Frame Uploader reads the album's public share page instead, the same page a browser shows. If Google changes that page, Google albums may stop refreshing until the app is updated; Apple Photos albums aren't affected. Very large Google albums may not list every photo. Videos in a Google album can show up as still frames.
+- **Google Photos** stopped letting apps read shared albums through its API in March 2025. PixtureFrame reads the album's public share page instead, the same page a browser shows. If Google changes that page, Google albums may stop refreshing until the app is updated; Apple Photos albums aren't affected. Very large Google albums may not list every photo. Videos in a Google album can show up as still frames.
 - An album that comes back empty leaves the TV unchanged, in case the read went wrong. To clear an album's photos off the TV, disconnect it and choose **Remove Its Photos from the TV**.
 - Connected albums and their settings are saved in `~/Library/Application Support/FrameUploader/sources.json`.
 
 ## Local network access
 
-macOS 15 and later ask before an app may talk to devices on your home network. If Frame Uploader can't reach the TV, the app now says so. In Xcode's log it shows up as `Local network prohibited`, often next to a misleading "The Internet connection appears to be offline".
+macOS 15 and later ask before an app may talk to devices on your home network. If PixtureFrame can't reach the TV, the app now says so. In Xcode's log it shows up as `Local network prohibited`, often next to a misleading "The Internet connection appears to be offline".
 
-1. Open **System Settings › Privacy & Security › Local Network** and turn on **Frame Uploader**.
+1. Open **System Settings › Privacy & Security › Local Network** and turn on **PixtureFrame**.
 2. Quit and reopen the app.
 
 If the switch is already on, or the app isn't listed, macOS may be confused by rebuilt copies of the app. By default the project is signed "to run locally", which gives every build a slightly different identity. Signing with your free Apple ID makes the identity stable:
 
-1. In Xcode, select the **FrameUploader** project, then the **FrameUploader** target, then **Signing & Capabilities**.
+1. In Xcode, select the **PixtureFrame** project, then the **PixtureFrame** target, then **Signing & Capabilities**.
 2. Turn on **Automatically manage signing**, and choose your **Personal Team** (add your Apple ID under Xcode › Settings › Accounts if it isn't listed).
 3. Build and run again. Allow the local network prompt when it appears.
 
@@ -116,14 +118,14 @@ As a last resort, turning the Local Network switch off and on, or restarting the
 
 | Problem | Try this |
 | --- | --- |
-| Xcode's log is full of messages | Most are harmless macOS noise: `linkd.autoShortcut`, `Accessibility: Not vending elements`, `ViewBridge`, `CMPhotoDecompressionContainer`, `fopen failed`, `com.apple.accounts`, and `tcp_input … [R]`, which is the TV closing a finished transfer. Lines worth reporting mention `Local network prohibited` or come from `FrameUploader` itself. |
+| Xcode's log is full of messages | Most are harmless macOS noise: `linkd.autoShortcut`, `Accessibility: Not vending elements`, `ViewBridge`, `CMPhotoDecompressionContainer`, `fopen failed`, `com.apple.accounts`, and `tcp_input … [R]`, which is the TV closing a finished transfer. Lines worth reporting mention `Local network prohibited` or come from `PixtureFrame` itself. |
 | "No TV answered" | Make sure the TV is on or in Art Mode (not fully off), and that the Mac is on the same Wi-Fi/network. Check the IP address. |
 | The TV refused the connection | Click **Forget Pairing**, then **Connect & Pair**, and choose **Allow** on the TV. On the TV you can also check **Settings › General › External Device Manager › Device Connection Manager**. |
 | The mat isn't accepted | Some mat/color combinations aren't available on every model. The app uploads without a mat and says so. |
 | Some photos didn't upload | Each one is marked with an orange warning and the reason under its name, and the end-of-upload summary lists them. Click **Retry Failed** to send just those (earlier uploads are left alone). If the connection drops mid-batch, the app reconnects on its own, up to five times. |
-| Uploads are slow | Open the **Console** app, search for `FrameUploader`, and upload a few photos. Each one logs how long preparing, the transfer, and the TV's own processing took. The summary at the end shows the average time per photo. |
+| Uploads are slow | Open the **Console** app, search for `PixtureFrame`, and upload a few photos. Each one logs how long preparing, the transfer, and the TV's own processing took. The summary at the end shows the average time per photo. |
 | "macOS is blocking access to your local network" | See **Local network access** above. |
-| Photos access was denied | **System Settings › Privacy & Security › Photos**, then turn on Frame Uploader. |
+| Photos access was denied | **System Settings › Privacy & Security › Photos**, then turn on PixtureFrame. |
 
 Because the app is signed locally, macOS may ask for Photos or local network permission again after you rebuild it in Xcode.
 
@@ -131,12 +133,12 @@ Because the app is signed locally, macOS may ask for Photos or local network per
 
 | Folder | What's there |
 | --- | --- |
-| `FrameUploader/TV` | Art Mode protocol: a websocket to `wss://<tv>:8002/api/v2/channels/com.samsung.art-app` for commands, plus the TCP socket the TV opens for each image transfer. |
-| `FrameUploader/Imaging` | Subject detection (Vision), crop geometry, blurred-fill rendering, JPEG encoding. |
-| `FrameUploader/Library` | Folder scanning and Apple Photos (PhotoKit) access. |
-| `FrameUploader/Sources` | Connected albums, reading Google Photos share links, and the refresh schedule. |
-| `FrameUploader/Upload` | Upload flow, duplicate/replace bookkeeping, preview generation. |
-| `FrameUploader/Views` | SwiftUI windows and settings. |
+| `PixtureFrame/TV` | Art Mode protocol: a websocket to `wss://<tv>:8002/api/v2/channels/com.samsung.art-app` for commands, plus the TCP socket the TV opens for each image transfer. |
+| `PixtureFrame/Imaging` | Subject detection (Vision), crop geometry, blurred-fill rendering, JPEG encoding. |
+| `PixtureFrame/Library` | Folder scanning and Apple Photos (PhotoKit) access. |
+| `PixtureFrame/Sources` | Connected albums, reading Google Photos share links, and the refresh schedule. |
+| `PixtureFrame/Upload` | Upload flow, duplicate/replace bookkeeping, preview generation. |
+| `PixtureFrame/Views` | SwiftUI windows and settings. |
 
 The upload history lives in `~/Library/Application Support/FrameUploader/uploads.json`, and crop choices in `adjustments.json` in the same folder.
 

@@ -1,4 +1,4 @@
-# Shipping Frame Uploader to testers with TestFlight
+# Shipping PixtureFrame to testers with TestFlight
 
 The project is already set up for an App Store Connect upload:
 
@@ -8,7 +8,7 @@ The project is already set up for an App Store Connect upload:
 | Team | Jason Kay (`Z23YAGB3MU`), automatic signing |
 | Version / build | 1.0 (1) |
 | Minimum macOS | 14.0 |
-| Entitlements | `Config/FrameUploader.entitlements`: App Sandbox, outgoing and incoming network (TV + SSDP discovery), Photos library, user-selected files (read-only) |
+| Entitlements | `Config/PixtureFrame.entitlements`: App Sandbox, outgoing and incoming network (TV + SSDP discovery), Photos library, user-selected files (read-only) |
 | Hardened Runtime | On |
 | Encryption | `ITSAppUsesNonExemptEncryption = NO` (only standard HTTPS/TLS), so no export compliance question on each build |
 | Category | Photography |
@@ -19,14 +19,14 @@ To sign with the Morgan Rose, LLC team instead, pick it under Signing & Capabili
 
 The app now runs in the App Sandbox, so it keeps its settings in a new place. Your own copy will start fresh once: you'll re-add your TV and accept the prompt on the TV again.
 
-1. Open `FrameUploader.xcodeproj` and press ⌘R.
+1. Open `PixtureFrame.xcodeproj` and press ⌘R.
 2. Check the three things the sandbox affects: **find the TV** (discovery), **pick an Apple Photos album**, and **Add a folder** of photos. Then upload one photo.
 3. If any of these fails, tell Claude what you saw before going on.
 
 ## 2. Create the app record in App Store Connect
 
 1. Go to [App Store Connect › Apps](https://appstoreconnect.apple.com/apps), click **+ › New App**.
-2. Platform **macOS**, Name **Frame Uploader** (must be unique on the store; add a word if it's taken), Primary language English (U.S.), Bundle ID **com.kay2ventures.FrameUploader**, SKU anything (e.g. `frameuploader`), Full Access.
+2. Platform **macOS**, Name **PixtureFrame** (must be unique on the store; add a word if it's taken), Primary language English (U.S.), Bundle ID **com.kay2ventures.FrameUploader**, SKU anything (e.g. `frameuploader`), Full Access.
    - If the bundle ID isn't in the list, register it at [Certificates, IDs & Profiles › Identifiers](https://developer.apple.com/account/resources/identifiers/list) (App ID, explicit, same ID), then come back.
 
 ## 3. Archive and upload

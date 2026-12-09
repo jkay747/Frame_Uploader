@@ -259,7 +259,7 @@ enum LoginItem {
             }
             return nil
         } catch {
-            return "macOS didn't allow this (\(error.localizedDescription)). Move Frame Uploader to your Applications folder and try again, or add it under System Settings › General › Login Items."
+            return "macOS didn't allow this (\(error.localizedDescription)). Move PixtureFrame to your Applications folder and try again, or add it under System Settings › General › Login Items."
         }
     }
 }

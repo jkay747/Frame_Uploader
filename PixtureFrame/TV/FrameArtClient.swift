@@ -40,7 +40,7 @@ enum FrameTVError: LocalizedError {
         case .badResponse(let what):
             return "Unexpected response from the TV (\(what))."
         case .localNetworkDenied:
-            return "macOS is blocking Frame Uploader from your local network, so it can't reach the TV. Turn on Frame Uploader in System Settings › Privacy & Security › Local Network, then try again."
+            return "macOS is blocking PixtureFrame from your local network, so it can't reach the TV. Turn on PixtureFrame in System Settings › Privacy & Security › Local Network, then try again."
         case .uploadNotConfirmed:
             return "The photo was sent, but the TV never confirmed it saved it. The TV may have gone to sleep or been busy. Try uploading it again."
         case .tvNotFound(let lastHost):
@@ -152,7 +152,7 @@ actor FrameArtClient {
     private static let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "tv")
 
     let host: String
-    private let clientName = "Frame Uploader"
+    private let clientName = "PixtureFrame"
     private var session: URLSession?
     private var socket: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
