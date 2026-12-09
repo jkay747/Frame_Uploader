@@ -20,6 +20,9 @@ struct SmartMatcher: Sendable {
     /// Each theme tag, with the Vision labels it stands for.
     private let tagLabels: [(tag: String, labels: Set<String>)]
 
+    /// The boring check's forgiveness when the matcher was made (read once, off the main thread is fine).
+    private let leniency = BoringPhotoCheck.leniency
+
     static let maxSeedPrints = 64
     /// The most photos one search sends to the on-device model.
     static let shortlistSize = 300
@@ -88,7 +91,9 @@ struct SmartMatcher: Sendable {
         var score = labels.map { 0.65 * visual + 0.35 * $0 } ?? visual
         let aspect = Double(photo.width) / Double(max(photo.height, 1))
         if aspect >= 1.3 { score += 0.04 }
-        return min(score, 1)
+        // The same check as "Suggest skipping boring photos": boring photos sink down the suggestions.
+        if BoringPhotoCheck.verdict(for: photo.analysis, leniency: leniency)?.isBoring == true { score -= 0.15 }
+        return min(max(score, 0), 1)
     }
 
     private func visualScore(_ vector: [Float]) -> Double {

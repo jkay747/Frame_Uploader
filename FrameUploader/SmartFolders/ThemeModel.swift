@@ -65,6 +65,23 @@ enum ThemeModel {
         return nil
     }
 
+    struct KeepOrSkip: Sendable {
+        var skip: Bool
+        /// A few lowercase words, e.g. "blurry shot of a wall".
+        var reason: String
+    }
+
+    /// Asks whether a borderline photo is worth hanging, for the "skip boring photos" check.
+    /// Returns nil if the model isn't available or declines.
+    static func judgeBoring(_ image: CGImage) async -> KeepOrSkip? {
+        #if canImport(FoundationModels)
+        if #available(macOS 27, *), isAvailable {
+            return await ModelCalls.judgeBoring(image)
+        }
+        #endif
+        return nil
+    }
+
     /// Asks whether one photo fits the theme. Returns nil if the model isn't available or declines.
     static func judge(_ image: CGImage, theme: ThemeCard) async -> Verdict? {
         #if canImport(FoundationModels)
@@ -101,6 +118,16 @@ private struct GeneratedVerdict {
 }
 
 @available(macOS 27, *)
+@Generable
+private struct GeneratedKeepOrSkip {
+    @Guide(description: "True if the photo is forgettable and not worth showing on a picture frame: an accidental shot, a blurry or very dark photo, a reminder photo of a receipt, label, screen or parking spot, or a picture with nothing in particular to look at. False for anything with real appeal, including empty but beautiful landscapes, art, and anything showing people or pets.")
+    var skip: Bool
+
+    @Guide(description: "Why, as 2 to 5 short lowercase words, for example \"blurry shot of a floor\" or \"calm misty lake\".")
+    var reason: String
+}
+
+@available(macOS 27, *)
 private enum ModelCalls {
     static let instructions = """
         You help choose photos to show on a picture-frame TV. You look at photos and describe, in plain \
@@ -126,6 +153,26 @@ private enum ModelCalls {
                 .filter { !$0.isEmpty }
             guard !name.isEmpty else { return nil }
             return ThemeModel.Theme(name: name, tags: tags)
+        } catch {
+            return nil
+        }
+    }
+
+    static func judgeBoring(_ image: CGImage) async -> ThemeModel.KeepOrSkip? {
+        let session = LanguageModelSession(instructions: instructions)
+        do {
+            let response = try await session.respond(
+                generating: GeneratedKeepOrSkip.self,
+                options: GenerationOptions(samplingMode: .greedy)
+            ) {
+                "Is this photo worth showing on a picture-frame TV, or should it be skipped? When in doubt, keep it."
+                Attachment(image)
+            }
+            let answer = response.content
+            return ThemeModel.KeepOrSkip(
+                skip: answer.skip,
+                reason: answer.reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            )
         } catch {
             return nil
         }

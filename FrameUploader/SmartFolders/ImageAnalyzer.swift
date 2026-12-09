@@ -13,6 +13,8 @@ struct ImageAnalysis: Codable, Hashable, Sendable {
     var faces: Int
     /// 0 for a black-and-white photo, rising with how colorful it is (about 0.3 for a vivid photo).
     var colorfulness: Float
+    /// What the "skip boring photos" check looks at. Nil for photos indexed before it existed.
+    var quality: PhotoQuality? = nil
 
     /// Labels that mean a photo shows people.
     static let peopleLabels: Set<String> = ["people", "adult", "child", "baby", "teen", "portrait", "selfie", "crowd", "wedding", "group"]
@@ -38,6 +40,29 @@ struct ImageAnalysis: Codable, Hashable, Sendable {
     }
 }
 
+/// Measurements behind the "skip boring photos" check (see `BoringPhotoCheck`), from the same preview.
+struct PhotoQuality: Codable, Hashable, Sendable {
+    /// Vision's overall aesthetics score, -1 … 1. Nil before macOS 15, which doesn't have it.
+    var appeal: Float?
+    /// Vision's "utility photo" flag: a receipt, screenshot, whiteboard or parking-spot reminder.
+    var isUtility: Bool
+    /// The share of the frame covered by the largest object Vision's objectness saliency finds (0 if none).
+    var largestObject: Float
+    /// Variance of the edge (Laplacian) response on a gray copy, 0 … 255 scale: low means blurry.
+    var sharpness: Float
+    /// Average brightness, 0 … 1.
+    var brightness: Float
+    /// Spread of brightness (standard deviation), 0 … 0.5: low means flat or washed out.
+    var contrast: Float
+    /// Share of pixels that are nearly black, and nearly white.
+    var darkShare: Float
+    var brightShare: Float
+    /// People Vision found from their bodies, so people facing away still count.
+    var bodies: Int
+    /// Cats and dogs Vision found.
+    var animals: Int
+}
+
 /// A feature print stored as signed bytes plus one scale factor.
 struct QuantizedVector: Codable, Hashable, Sendable {
     var bytes: Data
@@ -60,8 +85,9 @@ enum ImageAnalyzer {
     /// (or fetches a small copy from iCloud) rather than downloading the original.
     static let previewSize = 384
 
-    /// Runs Vision's feature print, scene labels and face finder on a preview. Slow-ish (tens of
-    /// milliseconds): call it off the main thread.
+    /// Runs Vision's feature print, scene labels, face, body and animal finders, objectness and
+    /// (on macOS 15 or later) aesthetics on a preview, and measures sharpness and exposure.
+    /// Slow-ish (tens of milliseconds): call it off the main thread.
     static func analyze(_ image: CGImage) throws -> ImageAnalysis {
         let print = VNGenerateImageFeaturePrintRequest()
         // The same revision as the similar-photo check, so prints mean the same thing on every Mac.
@@ -69,9 +95,20 @@ enum ImageAnalyzer {
         print.imageCropAndScaleOption = .scaleFit
         let classify = VNClassifyImageRequest()
         let faces = VNDetectFaceRectanglesRequest()
+        let bodies = VNDetectHumanRectanglesRequest()
+        bodies.upperBodyOnly = false
+        let animals = VNRecognizeAnimalsRequest()
+        let objects = VNGenerateObjectnessBasedSaliencyImageRequest()
+        var requests: [VNRequest] = [print, classify, faces, bodies, animals, objects]
+        var aesthetics: VNRequest?
+        if #available(macOS 15, *) {
+            let request = VNCalculateImageAestheticsScoresRequest()
+            aesthetics = request
+            requests.append(request)
+        }
 
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
-        try handler.perform([print, classify, faces])
+        try handler.perform(requests)
 
         guard let observation = print.results?.first else { throw CocoaError(.featureUnsupported) }
         var labels: [String: Float] = [:]
@@ -86,7 +123,14 @@ enum ImageAnalyzer {
             vector: QuantizedVector(floats(of: observation)),
             labels: labels,
             faces: faces.results?.count ?? 0,
-            colorfulness: colorfulness(of: image)
+            colorfulness: colorfulness(of: image),
+            quality: quality(
+                of: image,
+                aesthetics: aesthetics,
+                largestObject: largestArea(objects.results?.first?.salientObjects ?? []),
+                bodies: bodies.results?.filter { $0.confidence >= 0.5 }.count ?? 0,
+                animals: animals.results?.filter { $0.confidence >= 0.5 }.count ?? 0
+            )
         )
     }
 
@@ -111,6 +155,100 @@ enum ImageAnalyzer {
     }
 
     // MARK: - Internals
+
+    private static func quality(of image: CGImage, aesthetics: VNRequest?, largestObject: Float, bodies: Int, animals: Int) -> PhotoQuality {
+        var appeal: Float?
+        var isUtility = false
+        if #available(macOS 15, *), let scores = (aesthetics as? VNCalculateImageAestheticsScoresRequest)?.results?.first {
+            appeal = scores.overallScore
+            isUtility = scores.isUtility
+        }
+        let tones = tones(of: image)
+        return PhotoQuality(
+            appeal: appeal,
+            isUtility: isUtility,
+            largestObject: largestObject,
+            sharpness: tones.sharpness,
+            brightness: tones.brightness,
+            contrast: tones.contrast,
+            darkShare: tones.darkShare,
+            brightShare: tones.brightShare,
+            bodies: bodies,
+            animals: animals
+        )
+    }
+
+    /// vDSP.standardDeviation needs macOS 15; this works on 14.
+    private static func standardDeviation(_ values: [Float], mean: Float) -> Float {
+        guard !values.isEmpty else { return 0 }
+        return max(vDSP.meanSquare(values) - mean * mean, 0).squareRoot()
+    }
+
+    private static func largestArea(_ objects: [VNRectangleObservation]) -> Float {
+        objects.map { Float($0.boundingBox.width * $0.boundingBox.height) }.max() ?? 0
+    }
+
+    private struct Tones {
+        var sharpness: Float
+        var brightness: Float
+        var contrast: Float
+        var darkShare: Float
+        var brightShare: Float
+    }
+
+    /// Brightness statistics and edge sharpness from a gray copy at most 256 pixels on the long side.
+    private static func tones(of image: CGImage) -> Tones {
+        let scale = min(1, 256 / Double(max(image.width, image.height, 1)))
+        let width = max(Int(Double(image.width) * scale), 3)
+        let height = max(Int(Double(image.height) * scale), 3)
+        var gray = [UInt8](repeating: 0, count: width * height)
+        let drawn: Bool = gray.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(
+                data: buffer.baseAddress,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width,
+                space: CGColorSpaceCreateDeviceGray(),
+                bitmapInfo: CGImageAlphaInfo.none.rawValue
+            ) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        // Unreadable: report a sharp, well-exposed photo so it's never flagged for it.
+        guard drawn else { return Tones(sharpness: 1000, brightness: 0.5, contrast: 0.25, darkShare: 0, brightShare: 0) }
+
+        var levels = [Float](repeating: 0, count: gray.count)
+        vDSP.convertElements(of: gray, to: &levels)
+        vDSP.multiply(1 / 255, levels, result: &levels)
+        let mean = vDSP.mean(levels)
+        let spread = standardDeviation(levels, mean: mean)
+        let dark = levels.reduce(0) { $1 < 0.08 ? $0 + 1 : $0 }
+        let bright = levels.reduce(0) { $1 > 0.94 ? $0 + 1 : $0 }
+
+        // The 4-neighbour Laplacian over the inside pixels, then the variance of its response.
+        var edges = [Float]()
+        edges.reserveCapacity((width - 2) * (height - 2))
+        for y in 1..<(height - 1) {
+            let row = y * width
+            for x in 1..<(width - 1) {
+                let center = Float(gray[row + x]) * 4
+                let around = Float(gray[row + x - 1]) + Float(gray[row + x + 1])
+                    + Float(gray[row - width + x]) + Float(gray[row + width + x])
+                edges.append(around - center)
+            }
+        }
+        let edgeSpread = edges.isEmpty ? 0 : standardDeviation(edges, mean: vDSP.mean(edges))
+        let total = Float(levels.count)
+        return Tones(
+            sharpness: edgeSpread * edgeSpread,
+            brightness: mean,
+            contrast: spread,
+            darkShare: Float(dark) / total,
+            brightShare: Float(bright) / total
+        )
+    }
 
     private static func floats(of observation: VNFeaturePrintObservation) -> [Float] {
         let count = observation.elementCount

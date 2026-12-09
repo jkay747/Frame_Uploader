@@ -22,7 +22,8 @@ struct PhotoSelectionResult {
 }
 
 /// A grid of the photos just found, each with a tick, so the user picks what goes ahead before
-/// anything is added or uploaded. Photos that look like another one start unticked.
+/// anything is added or uploaded. Photos that look like another one, and (when the user asks)
+/// photos that look boring, start unticked.
 struct PhotoSelectionView: View {
     enum Mode {
         /// Folders or albums added to the main list.
@@ -42,6 +43,7 @@ struct PhotoSelectionView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
     @AppStorage(SettingsKey.skipSimilar, store: .standard) private var skipSimilar = AppSettings.defaultSkipSimilar
+    @AppStorage(SettingsKey.skipBoring, store: .standard) private var skipBoring = AppSettings.defaultSkipBoring
 
     @State private var items: [PhotoItem] = []
     @State private var excluded: Set<PhotoItem.ID> = []
@@ -56,8 +58,16 @@ struct PhotoSelectionView: View {
     @State private var keeperOf: [PhotoItem.ID: PhotoItem.ID] = [:]
     @State private var checkingSimilar = false
     @State private var similarChecked = 0
-    /// Photos the user ticked or unticked by hand; the similarity check leaves them alone.
+    /// Photos the user ticked or unticked by hand; the similarity and boring checks leave them alone.
     @State private var touched: Set<PhotoItem.ID> = []
+
+    // Boring photos
+    @State private var boring: [PhotoItem.ID: BoringVerdict] = [:]
+    @State private var checkingBoring = false
+    @State private var boringChecked = 0
+    @State private var boringTask: Task<Void, Never>?
+    /// Photos the boring check unticked itself, so turning it off can tick them again.
+    @State private var untickedAsBoring: Set<PhotoItem.ID> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -70,6 +80,10 @@ struct PhotoSelectionView: View {
         .padding(20)
         .frame(minWidth: 720, idealWidth: 860, minHeight: 560, idealHeight: 680)
         .task { await start() }
+        .onChange(of: skipBoring) { _, isOn in
+            if isOn { startBoringCheck() } else { stopBoringCheck() }
+        }
+        .onDisappear { boringTask?.cancel() }
         .sheet(item: $enlarged) { item in
             EnlargedPhoto(item: item, loader: loader)
         }
@@ -112,6 +126,18 @@ struct PhotoSelectionView: View {
         } else {
             let similar = items.filter { isSimilarDuplicate($0.id) }.count
             if similar > 0 { parts.append("\(similar) look like another photo and start unticked") }
+        }
+        if skipBoring {
+            if checkingBoring {
+                parts.append("looking for boring photos (\(boringChecked) of \(items.count))…")
+            } else {
+                let count = items.filter { boring[$0.id]?.isBoring == true }.count
+                if count > 0 {
+                    parts.append(mode == .editAlbum
+                                 ? "\(count) look boring"
+                                 : "\(count) look boring and start unticked")
+                }
+            }
         }
         return parts.joined(separator: " · ")
     }
@@ -159,6 +185,7 @@ struct PhotoSelectionView: View {
                                     item: item,
                                     isSelected: !excluded.contains(item.id),
                                     similarTo: similarKeeperName(of: item.id),
+                                    boringReason: skipBoring ? boring[item.id].flatMap { $0.isBoring ? $0.summary : nil } : nil,
                                     loader: loader,
                                     onToggle: { toggle(item.id) },
                                     onEnlarge: { enlarged = item }
@@ -210,6 +237,9 @@ struct PhotoSelectionView: View {
     private var bottomBar: some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
+                Toggle("Suggest skipping boring photos", isOn: $skipBoring)
+                    .toggleStyle(.checkbox)
+                    .help("Checks each photo on this Mac for no clear subject, blur, bad exposure and receipts or screenshots, and leaves those unticked with the reason. Photos with people or pets are never flagged. Click a photo to tick it back.")
                 switch mode {
                 case .addToList:
                     Toggle("Replace my previous upload", isOn: $replacePrevious)
@@ -269,6 +299,10 @@ struct PhotoSelectionView: View {
     private func setAll(included: Bool) { set(items, included: included) }
 
     private func confirm() {
+        if skipBoring, mode != .editAlbum {
+            let flagged = untickedAsBoring
+            BoringPhotoCheck.learn(flagged: flagged.count, tickedBack: flagged.filter { !excluded.contains($0) }.count)
+        }
         let result = PhotoSelectionResult(
             selected: items.filter { !excluded.contains($0.id) },
             deselected: items.filter { excluded.contains($0.id) },
@@ -294,7 +328,10 @@ struct PhotoSelectionView: View {
         touched = []
         prints = [:]
         keeperOf = [:]
+        boring = [:]
+        untickedAsBoring = []
         loading = false
+        if skipBoring { startBoringCheck() }
         // Editing an album keeps the user's own earlier picks rather than second-guessing them.
         if skipSimilar, mode != .editAlbum, items.count > 1 {
             await findSimilar()
@@ -319,6 +356,48 @@ struct PhotoSelectionView: View {
         }
     }
 
+    /// Checks every photo for being boring. Boring ones are unticked unless the user already chose;
+    /// when editing an album they're only marked, so the user's earlier picks stand.
+    private func startBoringCheck() {
+        boringTask?.cancel()
+        guard !items.isEmpty else { return }
+        boringTask = Task { await findBoring() }
+    }
+
+    private func findBoring() async {
+        checkingBoring = true
+        defer { checkingBoring = false }
+        let toCheck = items.filter { boring[$0.id] == nil }.map { (id: $0.id, origin: $0.origin) }
+        boringChecked = items.count - toCheck.count
+        let untick = mode != .editAlbum
+        if untick {
+            for (id, verdict) in boring where verdict.isBoring && !touched.contains(id) && !excluded.contains(id) {
+                excluded.insert(id)
+                untickedAsBoring.insert(id)
+            }
+        }
+        await BoringPhotoCheck.check(toCheck) { id, verdict in
+            boringChecked += 1
+            guard let verdict else { return }
+            boring[id] = verdict
+            if untick, verdict.isBoring, !touched.contains(id), !excluded.contains(id) {
+                excluded.insert(id)
+                untickedAsBoring.insert(id)
+            }
+        }
+    }
+
+    /// Turning the check off ticks again the photos it unticked (unless the user since chose).
+    private func stopBoringCheck() {
+        boringTask?.cancel()
+        boringTask = nil
+        checkingBoring = false
+        for id in untickedAsBoring where !touched.contains(id) && !isSimilarDuplicate(id) {
+            excluded.remove(id)
+        }
+        untickedAsBoring = []
+    }
+
     private func isSimilarDuplicate(_ id: PhotoItem.ID) -> Bool {
         guard let keeper = keeperOf[id] else { return false }
         return keeper != id
@@ -337,6 +416,8 @@ private struct SelectableThumbnail: View {
     let isSelected: Bool
     /// The name of the photo this one looks like, if it was flagged as similar.
     let similarTo: String?
+    /// Why it looks boring, if it was flagged as boring.
+    let boringReason: String?
     let loader: AlbumThumbnailLoader
     let onToggle: () -> Void
     let onEnlarge: () -> Void
@@ -393,15 +474,31 @@ private struct SelectableThumbnail: View {
                 }
             }
             .overlay(alignment: .bottomLeading) {
-                if similarTo != nil {
-                    Label("Similar", systemImage: "square.on.square")
-                        .font(.caption2.weight(.semibold))
+                VStack(alignment: .leading, spacing: 3) {
+                    if let boringReason {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Label("Boring?", systemImage: "moon.zzz")
+                                .font(.caption2.weight(.semibold))
+                            Text(boringReason)
+                                .font(.caption2)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
-                        .background(.thinMaterial, in: Capsule())
-                        .foregroundStyle(.orange)
-                        .padding(5)
+                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6))
+                        .foregroundStyle(.purple)
+                    }
+                    if similarTo != nil {
+                        Label("Similar", systemImage: "square.on.square")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(.thinMaterial, in: Capsule())
+                            .foregroundStyle(.orange)
+                    }
                 }
+                .padding(5)
             }
             .contentShape(Rectangle())
             .onHover { hovering = $0 }
@@ -416,6 +513,7 @@ private struct SelectableThumbnail: View {
     private var helpText: String {
         var text = item.name
         if let similarTo { text += "\nLooks like \(similarTo), so it starts unticked. Click to include it anyway." }
+        if let boringReason { text += "\nLooks boring (\(boringReason)). Click to include it anyway." }
         return text
     }
 }
