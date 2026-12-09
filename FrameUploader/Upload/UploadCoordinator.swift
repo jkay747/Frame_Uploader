@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import os
 import SwiftUI
 
@@ -11,6 +12,9 @@ struct UploadSummary: Identifiable {
     var notes: [String] = []
     var stopReason: String?
     var cancelled = false
+    /// The batch stopped because the TV couldn't be found or stopped answering. The details are
+    /// logged; the window only shows a short message.
+    var tvUnreachable = false
     var bytesSent = 0
     var elapsed: Duration = .zero
     var reconnects = 0
@@ -27,6 +31,7 @@ struct UploadSummary: Identifiable {
     /// One line for the Connected Albums list.
     var shortDescription: String {
         if cancelled { return "Stopped before it finished." }
+        if tvUnreachable { return "Couldn't reach the Frame. Check that it's on and connected to the network." }
         if let stopReason { return stopReason }
         var parts: [String] = []
         if uploaded > 0 { parts.append("\(uploaded) new") }
@@ -39,12 +44,14 @@ struct UploadSummary: Identifiable {
     var title: String {
         if let titleOverride { return titleOverride }
         if cancelled { return "Upload cancelled" }
+        if tvUnreachable { return "Couldn't reach your Frame" }
         if stopReason != nil { return "Upload stopped" }
         if failed > 0 { return "Upload finished with problems" }
         return "Upload complete"
     }
 
     var message: String {
+        if tvUnreachable { return unreachableMessage }
         var lines: [String] = []
         if let stopReason { lines.append(stopReason) }
         if uploaded > 0 { lines.append("Uploaded \(uploaded) photo\(uploaded == 1 ? "" : "s").") }
@@ -73,6 +80,24 @@ struct UploadSummary: Identifiable {
         lines += notes
         if lines.isEmpty { lines.append("Nothing was uploaded.") }
         return lines.joined(separator: "\n")
+    }
+
+    /// Short and non-technical: how many photos didn't make it, and what to check.
+    private var unreachableMessage: String {
+        func photos(_ count: Int) -> String { "\(count) photo\(count == 1 ? "" : "s")" }
+        let outcome: String
+        switch (uploaded, failed) {
+        case (0, 0): outcome = "Your photos weren't uploaded."
+        case (0, _): outcome = "Failed to upload \(photos(failed))."
+        default: outcome = "Uploaded \(photos(uploaded)), but failed to upload \(photos(failed))."
+        }
+        return """
+        \(outcome)
+
+        Please check that your Frame is turned on and connected to the same network as this Mac, then try again.
+
+        Tip: if the Frame drops off the network in Art Mode, turn on “Power On with Mobile” in the TV's Settings › General › Network › Expert Settings.
+        """
     }
 }
 
@@ -670,7 +695,7 @@ final class UploadCoordinator: ObservableObject {
         guard results.count > 1 else {
             var single = results.first?.summary ?? UploadSummary()
             if let title = results.first?.title { single.titleOverride = "Refreshed “\(title)”" }
-            if single.didNotFinish { single.titleOverride = "Refresh stopped" }
+            if single.tvUnreachable { single.titleOverride = nil } else if single.didNotFinish { single.titleOverride = "Refresh stopped" }
             return single
         }
         var combined = UploadSummary()
@@ -976,7 +1001,9 @@ final class UploadCoordinator: ObservableObject {
         } catch is CancellationError {
             summary.cancelled = true
         } catch {
+            log.error("Upload stopped: \(String(describing: error), privacy: .public) (\(error.localizedDescription, privacy: .public))")
             summary.stopReason = error.localizedDescription
+            summary.tvUnreachable = Self.meansTVUnreachable(error)
         }
 
         nextPhoto?.cancel()
@@ -990,7 +1017,9 @@ final class UploadCoordinator: ObservableObject {
             }
             if let stopReason = summary.stopReason {
                 summary.failures.append((item.name, "Not sent because the upload stopped."))
-                setStatus(item.id, .failed("Not sent because the upload stopped: \(stopReason)"))
+                setStatus(item.id, .failed(summary.tvUnreachable
+                    ? "Not sent: couldn't reach the Frame."
+                    : "Not sent because the upload stopped: \(stopReason)"))
             } else {
                 setStatus(item.id, .pending)
             }
@@ -1000,6 +1029,18 @@ final class UploadCoordinator: ObservableObject {
         log.info("Batch finished: \(summary.uploaded) uploaded, \(summary.alreadyOnTV) skipped, \(summary.failed) failed, \(bytesSent / 1024) KB in \(summary.elapsed.description, privacy: .public)")
         statusText = summary.title
         return summary
+    }
+
+    /// The TV couldn't be found or stopped answering, as opposed to refusing something or a setting
+    /// (Local Network permission, several TVs) that has its own fix to show.
+    private static func meansTVUnreachable(_ error: Error) -> Bool {
+        if let error = error as? FrameTVError {
+            switch error {
+            case .tvNotFound, .connectionLost, .notConnected, .timeout: return true
+            default: return false
+            }
+        }
+        return error is URLError || error is NWError
     }
 
     private func setStatus(_ id: PhotoItem.ID, _ status: UploadStatus) {
