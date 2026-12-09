@@ -163,6 +163,12 @@ final class LibraryIndex: ObservableObject {
             guard let known = photos[asset.id] else { return true }
             return (asset.modified ?? .distantPast) > (known.modified ?? .distantPast)
         }
+        // Photos indexed before the boring-photo measurements existed are analyzed again, after new ones.
+        let stale = assets.filter { asset in
+            guard let known = photos[asset.id] else { return false }
+            return known.analysis.quality == nil && (asset.modified ?? .distantPast) <= (known.modified ?? .distantPast)
+        }
+        todo += stale
         if let limit, todo.count > limit { todo = Array(todo.prefix(limit)) }
         count = photos.count
         guard !todo.isEmpty else {

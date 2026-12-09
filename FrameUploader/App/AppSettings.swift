@@ -32,6 +32,11 @@ enum SettingsKey {
     static let skipSimilar = "skipSimilar"
     /// A `SimilarityLevel` raw value.
     static let similarityLevel = "similarityLevel"
+    /// Leave photos that look boring (no clear subject, blurry, receipts) unticked in the selection sheet.
+    static let skipBoring = "skipBoring"
+    /// How much more forgiving the boring-photo check has become (0 … 0.3) because the user keeps
+    /// ticking flagged photos back.
+    static let boringLeniency = "boringLeniency"
     /// A free Flickr API key, needed to search Flickr Commons.
     static let flickrAPIKey = "flickrAPIKey"
     /// Mix a few public-domain artworks into the upload list.
@@ -73,6 +78,7 @@ enum AppSettings {
     static let defaultDayChangeMinuteOfDay = 5 * 60
     static let defaultSkipSimilar = true
     static let defaultSimilarityLevel = SimilarityLevel.balanced.rawValue
+    static let defaultSkipBoring = false
     static let defaultArtMixInEnabled = false
     static let defaultArtMixInCount = 10
     static let defaultArtMixInSource = "preset:hokusai"
@@ -83,6 +89,8 @@ enum AppSettings {
             SettingsKey.autoRefreshEnabled: defaultAutoRefreshEnabled,
             SettingsKey.skipSimilar: defaultSkipSimilar,
             SettingsKey.similarityLevel: defaultSimilarityLevel,
+            SettingsKey.skipBoring: defaultSkipBoring,
+            SettingsKey.boringLeniency: 0.0,
             SettingsKey.flickrAPIKey: "",
             SettingsKey.artMixInEnabled: defaultArtMixInEnabled,
             SettingsKey.artMixInCount: defaultArtMixInCount,

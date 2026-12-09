@@ -230,6 +230,8 @@ private struct UploadSettingsView: View {
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
     @AppStorage(SettingsKey.skipSimilar, store: .standard) private var skipSimilar = AppSettings.defaultSkipSimilar
     @AppStorage(SettingsKey.similarityLevel, store: .standard) private var similarityLevel = AppSettings.defaultSimilarityLevel
+    @AppStorage(SettingsKey.skipBoring, store: .standard) private var skipBoring = AppSettings.defaultSkipBoring
+    @AppStorage(SettingsKey.boringLeniency, store: .standard) private var boringLeniency = 0.0
     @ObservedObject private var registry = UploadRegistry.shared
     @ObservedObject private var adjustments = AdjustmentStore.shared
     @State private var confirmingForget = false
@@ -263,6 +265,23 @@ private struct UploadSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section("Boring photos") {
+                Toggle("Suggest skipping boring photos", isOn: $skipBoring)
+                Text("When you choose photos, each one is checked on this Mac for no clear subject, blur, bad exposure, and receipts or screenshots. A photo is suggested for skipping only when it fails two checks or is clearly a screenshot or receipt, and photos with people or pets never are. Suggested photos start unticked with the reason; click one to include it. Nothing is deleted.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if boringLeniency > 0 {
+                    HStack {
+                        Text("You've ticked back a lot of suggestions, so the check is now more forgiving.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Reset") { BoringPhotoCheck.resetLearning() }
+                    }
+                }
             }
 
             Section("Upload history") {
