@@ -133,6 +133,7 @@ struct GuestModeView: View {
                 Text("Party photos: \(guest.partyPhotos.count)")
             }
 
+            PartyCloudSection()
             guestUploadsSection
             afterPartySection
 

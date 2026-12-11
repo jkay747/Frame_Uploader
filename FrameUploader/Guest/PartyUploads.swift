@@ -120,6 +120,24 @@ final class PartyUploads: ObservableObject {
     /// Starts or stops the upload page to match the mode: it runs only in Party mode with uploads on.
     func syncWithMode() async {
         let wanted = enabled && GuestMode.shared.mode == .party && Premium.guestModeUnlocked
+        // With a cloud party, the QR code opens the FrameUploader guest page instead, which works
+        // from anywhere; the Mac only fetches what guests send.
+        let cloud = PartyCloud.shared
+        if wanted, cloud.isSignedIn, let link = cloud.guestLink {
+            if server != nil { stopServer() }
+            if uploadURL != link {
+                uploadURL = link
+                problem = nil
+                makeQRImages()
+            }
+            cloud.startPolling()
+            return
+        }
+        cloud.stopPolling()
+        if server == nil, uploadURL != nil {
+            uploadURL = nil
+            qrImage = nil
+        }
         if wanted, server == nil {
             await startServer()
         } else if !wanted, server != nil {
@@ -235,7 +253,8 @@ final class PartyUploads: ObservableObject {
     private func makeQRImages() {
         guard let uploadURL, let qr = Self.qrCode(for: uploadURL.absoluteString) else { return }
         qrImage = NSImage(cgImage: qr, size: NSSize(width: 220, height: 220))
-        if let card = Self.card(qr: qr, partyName: displayName),
+        let isCloud = uploadURL.scheme == "https"
+        if let card = Self.card(qr: qr, partyName: displayName, cloud: isCloud),
            let data = NSBitmapImageRep(cgImage: card).representation(using: .png, properties: [:]) {
             try? data.write(to: Self.cardURL, options: .atomic)
         }
@@ -251,7 +270,7 @@ final class PartyUploads: ObservableObject {
     }
 
     /// A 3840 × 2160 picture for the TV: the QR code and a line of instructions.
-    private static func card(qr: CGImage, partyName: String) -> CGImage? {
+    private static func card(qr: CGImage, partyName: String, cloud: Bool) -> CGImage? {
         let width = 3840, height = 2160
         guard let rep = NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8,
@@ -286,7 +305,9 @@ final class PartyUploads: ObservableObject {
         NSAttributedString(string: "Add your photos", attributes: title)
             .draw(in: NSRect(x: left, y: 1180, width: textWidth, height: 260))
         NSAttributedString(
-            string: "Point your phone's camera at the code to add your photos of \(partyName) to this screen. Join this home's Wi-Fi first.",
+            string: cloud
+                ? "Point your phone's camera at the code to add your photos of \(partyName) to this screen, and get everyone's photos after the party."
+                : "Point your phone's camera at the code to add your photos of \(partyName) to this screen. Join this home's Wi-Fi first.",
             attributes: body
         ).draw(in: NSRect(x: left, y: 560, width: textWidth, height: 560))
         NSGraphicsContext.restoreGraphicsState()

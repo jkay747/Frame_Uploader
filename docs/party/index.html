@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame Uploader party photos</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0 auto; padding: 24px; max-width: 560px; background: #111; color: #f5f5f5; }
+  h1 { font-size: 1.6em; margin: .2em 0 .4em; }
+  p { line-height: 1.45; color: #ccc; }
+  label { display: block; margin: 16px 0 6px; font-weight: 600; }
+  input[type=text], input[type=email] { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #444; background: #1c1c1e; color: #fff; font-size: 16px; }
+  input[type=file] { width: 100%; padding: 14px 0; font-size: 16px; }
+  button { margin-top: 18px; width: 100%; padding: 16px; font-size: 18px; font-weight: 600; border: 0; border-radius: 12px; background: #ff9f0a; color: #111; }
+  button.secondary { background: #2c2c2e; color: #fff; }
+  button:disabled { opacity: .5; }
+  .note { background: #2c2c2e; padding: 14px; border-radius: 10px; color: #fff; }
+  .error { background: #4a1d1d; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 16px; }
+  .grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #222; }
+  small { color: #999; }
+  .hidden { display: none; }
+  a { color: #ffb340; }
+</style>
+</head>
+<body>
+<h1 id="title">🎉 Party photos</h1>
+<p id="status" class="note hidden"></p>
+
+<section id="signup" class="hidden">
+  <p>Sign up to add your photos to the screen, and get a link to everyone's photos after the party.</p>
+  <label for="name">Your name</label>
+  <input id="name" type="text" maxlength="60" autocomplete="name">
+  <label for="email">Email</label>
+  <input id="email" type="email" maxlength="120" autocomplete="email" required>
+  <label><input id="wantsLink" type="checkbox" checked> Email me the link to everyone's photos afterwards</label>
+  <button id="sendCode">Send Me a Code</button>
+</section>
+
+<section id="verify" class="hidden">
+  <p>We emailed you a 6-digit code. Enter it here.</p>
+  <label for="code">Code</label>
+  <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+  <button id="verifyCode">Sign Up</button>
+</section>
+
+<section id="upload" class="hidden">
+  <p>Pick photos and they'll join the slideshow on the screen in about a minute.</p>
+  <label for="photos">Photos</label>
+  <input id="photos" type="file" accept="image/*" multiple>
+  <button id="send">Send Photos</button>
+  <button id="showGallery" class="secondary">See Everyone's Photos</button>
+</section>
+
+<section id="gallery" class="hidden">
+  <p id="appLinks"></p>
+  <div id="grid" class="grid"></div>
+</section>
+
+<p><small>Frame Uploader keeps your email to send you the party link. Your photos are shared only with the host and the other guests.</small></p>
+
+<script src="config.js"></script>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const config = window.FRAME_UPLOADER;
+const supabase = createClient(config.supabaseURL, config.supabaseKey);
+const params = new URLSearchParams(location.search);
+const partyCode = (params.get("p") || "").toLowerCase();
+const $ = (id) => document.getElementById(id);
+let party = null;
+let email = "";
+
+function show(...ids) {
+  for (const id of ["signup", "verify", "upload", "gallery"]) $(id).classList.toggle("hidden", !ids.includes(id));
+}
+
+function say(text, isError = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("hidden", !text);
+  $("status").classList.toggle("error", isError);
+}
+
+async function join() {
+  const { data, error } = await supabase.rpc("join_party", {
+    party_code: partyCode,
+    guest_name: $("name").value.trim() || localStorage.getItem("fu-name") || "",
+    wants_link: $("wantsLink").checked,
+  });
+  if (error) throw error;
+  party = data[0];
+  $("title").textContent = `🎉 ${party.name}`;
+}
+
+async function start() {
+  if (!partyCode) { say("This link is missing its party code. Scan the QR code again.", true); return; }
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) { show("signup"); return; }
+  try {
+    await join();
+    if (params.get("view") === "gallery") { await showGallery(); } else { show("upload"); }
+  } catch (e) {
+    say(e.message, true);
+  }
+}
+
+$("sendCode").onclick = async () => {
+  email = $("email").value.trim();
+  if (!email.includes("@")) { say("Enter your email address.", true); return; }
+  localStorage.setItem("fu-name", $("name").value.trim());
+  $("sendCode").disabled = true;
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  $("sendCode").disabled = false;
+  if (error) { say(error.message, true); return; }
+  say("");
+  show("verify");
+};
+
+$("verifyCode").onclick = async () => {
+  $("verifyCode").disabled = true;
+  const { error } = await supabase.auth.verifyOtp({ email, token: $("code").value.trim(), type: "email" });
+  $("verifyCode").disabled = false;
+  if (error) { say(error.message, true); return; }
+  say("");
+  await start();
+};
+
+// Phones take big photos; send at most 3840 pixels on the long side, as JPEG.
+async function shrink(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 3840 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
+    return blob ?? file;
+  } catch {
+    return file;
+  }
+}
+
+$("send").onclick = async () => {
+  const files = [...$("photos").files];
+  if (!files.length) { say("Pick at least one photo.", true); return; }
+  $("send").disabled = true;
+  let done = 0;
+  for (const file of files) {
+    say(`Sending ${done + 1} of ${files.length}…`);
+    const body = await shrink(file);
+    const path = `${party.id}/${crypto.randomUUID()}.jpg`;
+    const { error } = await supabase.storage.from("party-photos").upload(path, body, { contentType: body.type || "image/jpeg" });
+    if (error) { say(`A photo didn't send: ${error.message}`, true); continue; }
+    const { error: rowError } = await supabase.from("party_photos").insert({ party_id: party.id, storage_path: path });
+    if (rowError) { say(`A photo didn't send: ${rowError.message}`, true); continue; }
+    done++;
+  }
+  $("send").disabled = false;
+  $("photos").value = "";
+  if (done) say(`Thanks! ${done} photo${done === 1 ? "" : "s"} added. They'll show up on the screen in a minute.`);
+};
+
+async function showGallery() {
+  show("gallery", "upload");
+  const appURL = config.appDownloadURL;
+  $("appLinks").innerHTML = appURL
+    ? `Have a Mac? <a href="${appURL}">Get Frame Uploader</a>, then <a href="frameuploader://party/${party.code}">open this party in the app</a> to put these photos on your own frame.`
+    : `Have a Mac with Frame Uploader? <a href="frameuploader://party/${party.code}">Open this party in the app</a>.`;
+  const { data: rows, error } = await supabase.from("party_photos").select("storage_path").eq("party_id", party.id).order("created_at");
+  if (error) { say(error.message, true); return; }
+  if (!rows.length) { $("grid").innerHTML = "<p>No photos yet.</p>"; return; }
+  const { data: signed } = await supabase.storage.from("party-photos").createSignedUrls(rows.map((r) => r.storage_path), 3600);
+  $("grid").innerHTML = "";
+  for (const item of signed ?? []) {
+    if (!item.signedUrl) continue;
+    const link = document.createElement("a");
+    link.href = item.signedUrl;
+    link.target = "_blank";
+    const img = document.createElement("img");
+    img.loading = "lazy";
+    img.src = item.signedUrl;
+    link.append(img);
+    $("grid").append(link);
+  }
+}
+
+$("showGallery").onclick = () => showGallery().catch((e) => say(e.message, true));
+
+start();
+</script>
+</body>
+</html>

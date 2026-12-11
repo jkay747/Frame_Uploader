@@ -25,6 +25,8 @@ struct ContentView: View {
     @State private var showingDisplays = false
     @State private var showingSendToDisplays = false
     @State private var showingGuestMode = false
+    /// A party link (frameuploader://party/<code>) waiting to be opened.
+    @State private var openPartyCode: String?
     @ObservedObject private var guestMode = GuestMode.shared
     @ObservedObject private var displayStore = DisplayStore.shared
     @AppStorage(SettingsKey.artMixInEnabled, store: .standard) private var artMixIn = AppSettings.defaultArtMixInEnabled
@@ -215,6 +217,18 @@ struct ContentView: View {
             DisplaysView { showingDisplays = false }
                 .frame(width: 720, height: 540)
         }
+        .onOpenURL { url in
+            guard url.scheme == "frameuploader", url.host == "party" else { return }
+            let code = url.lastPathComponent.lowercased()
+            if !code.isEmpty, code != "/" { openPartyCode = code }
+        }
+        .sheet(isPresented: Binding(
+            get: { openPartyCode != nil },
+            set: { if !$0 { openPartyCode = nil } }
+        )) {
+            OpenPartyView(code: openPartyCode ?? "") { openPartyCode = nil }
+                .environmentObject(coordinator)
+        }
         .sheet(isPresented: $showingGuestMode) {
             GuestModeView { showingGuestMode = false }
                 .environmentObject(scheduler)
@@ -247,7 +261,7 @@ struct ContentView: View {
     }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingTVSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode
+        showingAlbumPicker || showingTVSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || openPartyCode != nil
     }
 
     private var emptyState: some View {
