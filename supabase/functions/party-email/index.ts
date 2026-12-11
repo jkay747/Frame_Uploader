@@ -3,7 +3,7 @@
 //
 // Secrets: RESEND_API_KEY, FROM_EMAIL (an address on a domain verified in Resend),
 // APP_DOWNLOAD_URL (TestFlight or Mac App Store link), GALLERY_BASE_URL
-// (e.g. https://jkay747.github.io/Frame_Uploader/party/).
+// (e.g. https://pixtureframe.com/party/).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
   const resendKey = Deno.env.get("RESEND_API_KEY");
   const from = Deno.env.get("FROM_EMAIL");
   const appURL = Deno.env.get("APP_DOWNLOAD_URL") ?? "";
-  const galleryBase = Deno.env.get("GALLERY_BASE_URL") ?? "https://jkay747.github.io/Frame_Uploader/party/";
+  const galleryBase = Deno.env.get("GALLERY_BASE_URL") ?? "https://pixtureframe.com/party/";
   if (!resendKey || !from) return json({ error: "Email isn't set up yet (RESEND_API_KEY, FROM_EMAIL)." }, 500);
 
   const { party_id, message } = await req.json().catch(() => ({}));

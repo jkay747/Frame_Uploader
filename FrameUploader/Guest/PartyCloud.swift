@@ -8,8 +8,8 @@ import UniformTypeIdentifiers
 enum PartyCloudConfig {
     static let supabaseURL = "https://pqhivowrzdzwxxfhclqn.supabase.co"
     static let publishableKey = "sb_publishable_sVLNlqabNpEMcMf5nwXYoA_2RaUDLoU"
-    /// The guest page (GitHub Pages, docs/party in the repository).
-    static let guestPageURL = "https://jkay747.github.io/Frame_Uploader/party/"
+    /// The guest page (site/party, served by Cloudflare Pages at pixtureframe.com).
+    static let guestPageURL = "https://pixtureframe.com/party/"
 
     static var isConfigured: Bool { !supabaseURL.contains("YOUR-PROJECT") && !publishableKey.hasPrefix("YOUR-") }
 }
