@@ -103,8 +103,9 @@ final class PhotoProcessor: @unchecked Sendable {
     // MARK: - Rendering
 
     /// `detectionImage` is a (usually smaller) copy of `image` used to find faces and subjects.
-    func render(_ image: CGImage, detectionImage: CGImage, outputSize: CGSize, adjustment: PhotoAdjustment) throws -> (CGImage, FitMode) {
-        let mode = adjustment.resolvedMode(for: CGSize(width: image.width, height: image.height))
+    /// `mode` overrides how the photo fills the canvas (other displays pick it by their own shape).
+    func render(_ image: CGImage, detectionImage: CGImage, outputSize: CGSize, adjustment: PhotoAdjustment, mode: FitMode? = nil) throws -> (CGImage, FitMode) {
+        let mode = mode ?? adjustment.resolvedMode(for: CGSize(width: image.width, height: image.height))
         guard let context = CGContext(
             data: nil,
             width: Int(outputSize.width),
@@ -218,7 +219,7 @@ final class PhotoProcessor: @unchecked Sendable {
         return data
     }
 
-    private func jpegData(_ image: CGImage, quality: Double) throws -> Data {
+    func jpegData(_ image: CGImage, quality: Double) throws -> Data {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
             throw PhotoProcessingError.renderFailed

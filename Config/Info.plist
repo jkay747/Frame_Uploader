@@ -5,7 +5,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Frame Uploader reads the albums you choose so it can resize those photos and send them to your Frame TV.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Frame Uploader connects to your Samsung Frame TV on your home network to upload photos.</string>
+	<string>Frame Uploader connects to your Samsung Frame TV and other frames, such as a Fraimic canvas, on your home network to send them photos.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- The TV only speaks plain HTTP or TLS with a self-signed certificate on the local network. -->

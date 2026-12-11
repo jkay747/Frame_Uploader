@@ -485,6 +485,7 @@ final class UploadCoordinator: ObservableObject {
     func refresh(
         _ sourceIDs: [UUID],
         clearing: [UUID] = [],
+        clearingNote: String? = nil,
         slideshow: DaySlideshow? = nil,
         showSummary: Bool
     ) async -> Bool {
@@ -503,7 +504,7 @@ final class UploadCoordinator: ObservableObject {
             }
             for id in clearing {
                 guard !Task.isCancelled, let source = sourceStore.source(id) else { break }
-                let outcome = await clearForDay(source)
+                let outcome = await clearForDay(source, note: clearingNote)
                 results.append((source.title, outcome))
                 removedForDay += outcome.removed
                 if outcome.didNotFinish { allSucceeded = false }
@@ -536,13 +537,14 @@ final class UploadCoordinator: ObservableObject {
     }
 
     /// Takes an album that isn't scheduled for today off the TV. It stays connected and comes back on its days.
-    private func clearForDay(_ source: PhotoSource) async -> UploadSummary {
+    private func clearForDay(_ source: PhotoSource, note: String? = nil) async -> UploadSummary {
         var summary = UploadSummary()
         let days = DaySchedule.describe(source.days ?? DaySchedule.allDays)
         do {
             summary.removed = try await removeAlbumPhotos(of: source)
             let what = summary.removed == 0 ? "" : " Removed \(summary.removed) photo\(summary.removed == 1 ? "" : "s")."
-            sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: "Not on the TV today (shown: \(days)).\(what)", failed: false)
+            let why = note ?? "Not on the TV today (shown: \(days))."
+            sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: "\(why)\(what)", failed: false)
         } catch {
             summary.stopReason = "Couldn't take it off the TV for today: \(error.localizedDescription)"
             sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: summary.stopReason!, failed: true)
@@ -1005,5 +1007,261 @@ final class UploadCoordinator: ObservableObject {
     private func setStatus(_ id: PhotoItem.ID, _ status: UploadStatus) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         items[index].status = status
+    }
+}
+
+// MARK: - Other frames
+
+/// What a "Send to Frames" run does.
+struct DisplaySendOptions {
+    var displayIDs: [UUID]
+    /// Don't send a photo a frame already got (same photo, same crop, same frame settings).
+    var skipDuplicates = true
+    /// Remove photos this app sent to the frame before that aren't in this batch (frames that allow it).
+    var replacePrevious = false
+}
+
+extension UploadCoordinator {
+    /// Sends the ticked photos to other frames (Fraimic, Meural, Google Photos album, email, folder),
+    /// each drawn for that frame's own screen. The Samsung TV upload is unchanged.
+    func sendToDisplays(_ options: DisplaySendOptions) {
+        let photos = items.filter(\.isIncluded)
+        guard uploadTask == nil, !photos.isEmpty, !options.displayIDs.isEmpty else { return }
+        stopFindingSimilar()
+        uploadTask = Task {
+            summary = await runDisplaySend(photos: photos, options: options)
+            uploadTask = nil
+        }
+    }
+
+    private func runDisplaySend(photos: [PhotoItem], options: DisplaySendOptions) async -> UploadSummary {
+        isWorking = true
+        progress = 0
+        defer { isWorking = false }
+
+        let store = DisplayStore.shared
+        let clock = ContinuousClock()
+        let started = clock.now
+        let displays = options.displayIDs.compactMap { store.display($0) }
+        var summary = UploadSummary()
+        summary.titleOverride = displays.count == 1 ? "Sent to \(displays[0].name)" : "Sent to \(displays.count) frames"
+        var bytesSent = 0
+        var stepsDone = 0
+        let steps = max(displays.count * photos.count, 1)
+        for photo in photos { setStatus(photo.id, .waiting) }
+
+        do {
+            for display in displays {
+                try Task.checkCancellation()
+                let target = store.makeTarget(for: display)
+                let spec = target.renderSpec
+                statusText = "Getting \(display.name) ready…"
+                do {
+                    try await target.prepare()
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    summary.notes.append("\(display.name): nothing sent. \(error.localizedDescription)")
+                    stepsDone += photos.count
+                    continue
+                }
+                if target.capabilities.contains(.list), let present = try? await target.list() {
+                    store.prune(display.id, keeping: Set(present.map(\.id)))
+                }
+
+                var sent = 0
+                var already = 0
+                var removed = 0
+                var keepIDs: Set<String> = []
+                var firstNewID: String?
+                var batch: [(image: RenderedImage, name: String, fingerprint: String, photoID: PhotoItem.ID)] = []
+                // Email goes in as few messages as possible; Google takes batches; the rest one by one.
+                let batchSize = display.kind == .email ? Int.max : (display.kind == .googlePhotosAlbum ? 10 : 1)
+
+                func flush() async throws {
+                    guard !batch.isEmpty else { return }
+                    let pending = batch
+                    batch.removeAll()
+                    for entry in pending { setStatus(entry.photoID, .uploading) }
+                    do {
+                        let ids = try await target.sendBatch(pending.map { (image: $0.image, name: $0.name) })
+                        var records: [DisplaySendRecord] = []
+                        for (entry, remoteID) in zip(pending, ids) {
+                            records.append(DisplaySendRecord(remoteID: remoteID, fingerprint: entry.fingerprint, name: entry.name, sentAt: Date()))
+                            keepIDs.insert(remoteID)
+                            if firstNewID == nil { firstNewID = remoteID }
+                            bytesSent += entry.image.payload.count
+                            sent += 1
+                            setStatus(entry.photoID, .uploaded)
+                        }
+                        store.addRecords(records, for: display.id)
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch {
+                        for entry in pending {
+                            summary.failures.append((entry.name, "\(display.name): \(error.localizedDescription)"))
+                            setStatus(entry.photoID, .failed(error.localizedDescription))
+                        }
+                    }
+                }
+
+                for (index, photo) in photos.enumerated() {
+                    try Task.checkCancellation()
+                    stepsDone += 1
+                    progress = Double(stepsDone) / Double(steps)
+                    statusText = "\(display.name): photo \(index + 1) of \(photos.count): \(photo.name)"
+                    setStatus(photo.id, .preparing)
+                    do {
+                        let adjustment = photo.adjustment
+                        // Album photos are known by their album key, so a scheduled refresh can skip
+                        // ones a frame already has without downloading them again.
+                        let keyFingerprint = photo.origin.stableKey.map { "\($0)|\(adjustment.key)|\(spec.key)" }
+                        if options.skipDuplicates, let keyFingerprint,
+                           let existing = store.record(for: display.id, fingerprint: keyFingerprint) {
+                            keepIDs.insert(existing.remoteID)
+                            already += 1
+                            setStatus(photo.id, .alreadyOnTV)
+                            continue
+                        }
+                        let data = try await PhotoLoader.data(for: photo.origin)
+                        let fingerprint: String
+                        if let keyFingerprint {
+                            fingerprint = keyFingerprint
+                        } else {
+                            let sourceFingerprint = await Task.detached(priority: .utility) {
+                                PhotoLoader.fingerprint(of: data)
+                            }.value
+                            fingerprint = "\(sourceFingerprint)|\(adjustment.key)|\(spec.key)"
+                        }
+                        if options.skipDuplicates, let existing = store.record(for: display.id, fingerprint: fingerprint) {
+                            keepIDs.insert(existing.remoteID)
+                            already += 1
+                            setStatus(photo.id, .alreadyOnTV)
+                            continue
+                        }
+                        let rendered = try await Task.detached(priority: .utility) {
+                            try PhotoProcessor.shared.makeImage(from: data, spec: spec, adjustment: adjustment)
+                        }.value
+                        batch.append((rendered, photo.name, fingerprint, photo.id))
+                        if batch.count >= batchSize { try await flush() }
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch {
+                        summary.failures.append((photo.name, "\(display.name): \(error.localizedDescription)"))
+                        setStatus(photo.id, .failed(error.localizedDescription))
+                    }
+                }
+                try await flush()
+
+                // Only after a batch that sent or kept something, so a failed run can never empty a frame.
+                if options.replacePrevious, target.capabilities.contains(.delete), !keepIDs.isEmpty {
+                    let previous = store.records(for: display.id).map(\.remoteID).filter { !keepIDs.contains($0) }
+                    if !previous.isEmpty {
+                        statusText = "Removing \(previous.count) earlier photo\(previous.count == 1 ? "" : "s") from \(display.name)…"
+                        do {
+                            try await target.remove(previous)
+                            store.removeRecords(remoteIDs: Set(previous), for: display.id)
+                            removed = previous.count
+                        } catch {
+                            summary.notes.append("\(display.name): couldn't remove earlier photos. \(error.localizedDescription)")
+                        }
+                    }
+                }
+                await target.finish()
+
+                var parts = ["\(sent) sent"]
+                if already > 0 { parts.append("\(already) already there") }
+                if removed > 0 { parts.append("\(removed) removed") }
+                var line = "\(display.name): " + parts.joined(separator: ", ") + "."
+                if target.capabilities.contains(.userFinishesSend), sent > 0 {
+                    line += " Press Send in each new email to deliver them."
+                }
+                if display.kind == .googlePhotosAlbum, sent > 0 {
+                    line += " Frames following the album pick them up on their own; Aura can take a few minutes."
+                }
+                summary.notes.append(line)
+
+                // A Fraimic or Meural shows one picture: put the first new one up now.
+                if target.capabilities.contains(.showsOneImage), let firstNewID {
+                    statusText = "Sending the first picture to \(display.name)…"
+                    if await store.show(firstNewID, on: display.id) {
+                        summary.notes.append(display.kind == .fraimic
+                            ? "\(display.name) is drawing the first picture now (about 30 seconds)."
+                            : "\(display.name) is showing the first picture now.")
+                    } else {
+                        summary.notes.append(store.statusLines[display.id] ?? "\(display.name) didn't answer; the pictures are saved and will show when it wakes, if rotation is on.")
+                    }
+                }
+            }
+        } catch is CancellationError {
+            summary.cancelled = true
+        } catch {
+            summary.stopReason = error.localizedDescription
+        }
+
+        for photo in photos {
+            guard let current = items.first(where: { $0.id == photo.id }),
+                  [.waiting, .preparing, .uploading].contains(current.status)
+            else {
+                continue
+            }
+            setStatus(photo.id, .pending)
+        }
+        summary.bytesSent = bytesSent
+        summary.elapsed = clock.now - started
+        statusText = summary.title
+        return summary
+    }
+
+    /// Sends a TV's scheduled albums to the frames that follow its schedule (see
+    /// `SavedDisplay.followsTVID`): today's albums, or the Guest showcase in Guest mode. Photos a frame
+    /// already has are skipped, and photos from albums that are off today come off the frames that can
+    /// delete. Returns false if a frame couldn't be reached or a photo failed.
+    func feedFollowers(of tvID: UUID, sourceIDs: [UUID]) async -> Bool {
+        let store = DisplayStore.shared
+        let followers = store.followers(of: tvID)
+        guard !followers.isEmpty, uploadTask == nil else { return true }
+
+        var photos: [PhotoItem] = []
+        var seen: Set<String> = []
+        var readEverything = true
+        for id in sourceIDs {
+            guard let source = sourceStore.source(id) else { continue }
+            statusText = "Reading “\(source.title)” for other frames…"
+            guard let snapshot = try? await SourceStore.currentPhotos(of: source) else {
+                readEverything = false
+                continue
+            }
+            let excluded = source.excludedKeys ?? []
+            for item in snapshot.items {
+                if let key = item.origin.stableKey {
+                    guard !excluded.contains(key), seen.insert(key).inserted else { continue }
+                }
+                photos.append(item)
+            }
+        }
+        // An empty read is more likely a hiccup than an emptied album: leave the frames alone.
+        guard !photos.isEmpty else { return readEverything }
+
+        let options = DisplaySendOptions(
+            displayIDs: followers.map(\.id),
+            skipDuplicates: true,
+            // Only replace when every album was read, so a failed read never empties a frame.
+            replacePrevious: readEverything
+        )
+        let result = await runDisplaySend(photos: photos, options: options)
+        let time = Date().formatted(date: .omitted, time: .shortened)
+        for display in followers {
+            let prefix = "\(display.name): "
+            var lines: [String] = result.notes.filter { $0.hasPrefix(prefix) }
+            if let failure = result.failures.first(where: { $0.reason.hasPrefix(prefix) }) {
+                let reason = String(failure.reason.dropFirst(prefix.count))
+                lines.append("\(failure.name) failed: \(reason)")
+            }
+            if !lines.isEmpty {
+                store.statusLines[display.id] = "Scheduled refresh at \(time). " + lines.joined(separator: " ")
+            }
+        }
+        return readEverything && !result.didNotFinish && result.failed == 0
     }
 }

@@ -328,7 +328,7 @@ private struct ArtSettingsView: View {
             }
 
             Section("Collections") {
-                ForEach(ArtProvider.allCases) { provider in
+                ForEach(ArtProvider.browsable) { provider in
                     VStack(alignment: .leading, spacing: 2) {
                         Label(provider.name, systemImage: provider.systemImage)
                         Text(provider.blurb)

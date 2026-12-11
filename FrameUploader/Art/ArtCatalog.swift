@@ -71,6 +71,7 @@ enum ArtCatalog {
         case .libraryOfCongress: return try await searchLibraryOfCongress(query, page: page)
         case .nasa: return try await searchNASA(query, page: page)
         case .flickrCommons: return try await searchFlickr(query, page: page, userID: flickrUserID)
+        case .unsplash: throw ArtCatalogError.service("Unsplash photos are chosen by Guest mode themes, not searched here.")
         }
     }
 

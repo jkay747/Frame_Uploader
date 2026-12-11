@@ -47,6 +47,7 @@ private struct MenuBarContent: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @EnvironmentObject private var scheduler: RefreshScheduler
     @EnvironmentObject private var tvStore: TVStore
+    @ObservedObject private var guestMode = GuestMode.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -68,6 +69,28 @@ private struct MenuBarContent: View {
             Task { await scheduler.refreshNow(showSummary: false) }
         }
         .disabled(coordinator.isWorking)
+        Divider()
+        Picker("Showing", selection: Binding(
+            get: { guestMode.mode },
+            set: { mode in
+                Task {
+                    if await guestMode.setMode(mode) == nil {
+                        scheduler.guestModeChanged()
+                    } else {
+                        // Not ready (no party photos yet, or Guest not unlocked): set it up in the window.
+                        openWindow(id: "main")
+                        NSApp.activate(ignoringOtherApps: true)
+                    }
+                }
+            }
+        )) {
+            ForEach(FrameMode.allCases) { mode in
+                Text(mode.title + " Mode").tag(mode)
+            }
+        }
+        .pickerStyle(.inline)
+        .disabled(guestMode.isBuilding || coordinator.isWorking)
+        Divider()
         Button("Open Frame Uploader") {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)

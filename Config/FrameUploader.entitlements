@@ -14,8 +14,12 @@
 	<!-- Reads the Apple Photos albums the user picks. -->
 	<key>com.apple.security.personal-information.photos-library</key>
 	<true/>
-	<!-- Reads the folders and photos the user adds with the Add panel. -->
-	<key>com.apple.security.files.user-selected.read-only</key>
+	<!-- Reads the folders and photos the user adds with the Add panel, and writes photos into the
+	     folder or memory card the user picks for a folder frame (Other Frames). -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- Remembers that folder between launches. -->
+	<key>com.apple.security.files.bookmarks.app-scope</key>
 	<true/>
 </dict>
 </plist>

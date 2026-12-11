@@ -78,7 +78,7 @@ struct ArtBrowserView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Picker("Collection", selection: $provider) {
-                    ForEach(ArtProvider.allCases) { provider in
+                    ForEach(ArtProvider.browsable) { provider in
                         Label(provider.name, systemImage: provider.systemImage).tag(provider)
                     }
                 }

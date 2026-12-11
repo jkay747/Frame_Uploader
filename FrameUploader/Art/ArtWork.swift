@@ -8,6 +8,8 @@ enum ArtProvider: String, Codable, CaseIterable, Identifiable, Sendable {
     case libraryOfCongress
     case nasa
     case flickrCommons
+    /// Free-to-use photos for Guest mode themes; not offered in the art browser.
+    case unsplash
 
     var id: String { rawValue }
 
@@ -19,6 +21,7 @@ enum ArtProvider: String, Codable, CaseIterable, Identifiable, Sendable {
         case .libraryOfCongress: return "Library of Congress"
         case .nasa: return "NASA Image Library"
         case .flickrCommons: return "Flickr Commons"
+        case .unsplash: return "Unsplash"
         }
     }
 
@@ -28,6 +31,7 @@ enum ArtProvider: String, Codable, CaseIterable, Identifiable, Sendable {
         case .libraryOfCongress: return "books.vertical"
         case .nasa: return "moon.stars"
         case .flickrCommons: return "camera"
+        case .unsplash: return "camera.aperture"
         }
     }
 
@@ -40,10 +44,14 @@ enum ArtProvider: String, Codable, CaseIterable, Identifiable, Sendable {
         case .libraryOfCongress: return "Historic photos and prints marked “No known restrictions on publication”."
         case .nasa: return "Space and Earth photos. NASA media is generally not under copyright in the U.S."
         case .flickrCommons: return "Photos from libraries and archives (Library of Congress, NASA on the Commons and more) marked “No known copyright restrictions”. Needs a free Flickr API key in Settings › Art."
+        case .unsplash: return "Photos free to use under the Unsplash License, credited to each photographer. Used by Guest mode."
         }
     }
 
-    var needsAPIKey: Bool { self == .flickrCommons }
+    var needsAPIKey: Bool { self == .flickrCommons || self == .unsplash }
+
+    /// Collections the art browser searches. Unsplash photos come in through Guest mode themes.
+    static var browsable: [ArtProvider] { allCases.filter { $0 != .unsplash } }
 
     /// Whether a search needs some words to look for.
     var needsSearchText: Bool { self == .nasa }
