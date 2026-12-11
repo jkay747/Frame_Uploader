@@ -22,6 +22,9 @@ struct ContentView: View {
     @State private var showingSmartFolders = false
     @State private var showingArtBrowser = false
     @State private var showingMixInOptions = false
+    @State private var showingDisplays = false
+    @State private var showingSendToDisplays = false
+    @ObservedObject private var displayStore = DisplayStore.shared
     @AppStorage(SettingsKey.artMixInEnabled, store: .standard) private var artMixIn = AppSettings.defaultArtMixInEnabled
     @AppStorage(SettingsKey.artMixInCount, store: .standard) private var artMixInCount = AppSettings.defaultArtMixInCount
     @AppStorage(SettingsKey.artMixInSource, store: .standard) private var artMixInSource = AppSettings.defaultArtMixInSource
@@ -91,6 +94,12 @@ struct ContentView: View {
                     Label("Photos on TV", systemImage: "tv")
                 }
                 .help("See what's on the TV and what's waiting to upload, and delete photos from the TV")
+                Button {
+                    showingDisplays = true
+                } label: {
+                    Label("Other Frames", systemImage: "photo.artframe")
+                }
+                .help("Set up other frames: Fraimic, a Google Photos album for Aura or Google TV, email to Skylight, or a folder or card for Frameo and USB frames")
                 Button(role: .destructive) {
                     coordinator.clear()
                 } label: {
@@ -153,6 +162,7 @@ struct ContentView: View {
         }
         .task {
             scheduler.start(with: coordinator)
+            DisplayStore.shared.startRotation()
             tvStore.startWatchingNetwork()
             // First launch: look for the TV before asking the user for anything.
             if tvHost.isEmpty { showingTVSetup = true }
@@ -191,6 +201,20 @@ struct ContentView: View {
             TVPhotosView()
                 .environmentObject(coordinator)
         }
+        .sheet(isPresented: $showingDisplays) {
+            DisplaysView { showingDisplays = false }
+                .frame(width: 720, height: 540)
+        }
+        .sheet(isPresented: $showingSendToDisplays) {
+            SendToDisplaysView(
+                onManage: {
+                    showingSendToDisplays = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { showingDisplays = true }
+                },
+                onDone: { showingSendToDisplays = false }
+            )
+            .environmentObject(coordinator)
+        }
         .alert(
             coordinator.summary?.title ?? "",
             isPresented: Binding(
@@ -208,7 +232,7 @@ struct ContentView: View {
     }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingTVSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos
+        showingAlbumPicker || showingTVSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays
     }
 
     private var emptyState: some View {
@@ -294,6 +318,16 @@ struct ContentView: View {
                     Button("Retry \(coordinator.failedCount) Failed") { coordinator.retryFailed() }
                         .controlSize(.large)
                         .help("Upload only the photos marked with a warning. Previous uploads are left in place.")
+                }
+                if !displayStore.displays.isEmpty {
+                    Button {
+                        showingSendToDisplays = true
+                    } label: {
+                        Label("Send to Frames…", systemImage: "photo.artframe")
+                    }
+                    .controlSize(.large)
+                    .disabled(coordinator.includedCount == 0)
+                    .help("Send the ticked photos to your other frames, each sized for its own screen")
                 }
                 Button {
                     coordinator.startUpload()

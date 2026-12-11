@@ -1,0 +1,388 @@
+import AppKit
+import SwiftUI
+
+/// "Other Frames": set up frames besides the Samsung TV (Fraimic, Google Photos album, email, folder).
+struct DisplaysView: View {
+    let onDone: () -> Void
+    @ObservedObject private var store = DisplayStore.shared
+    @State private var selection: UUID?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HSplitView {
+                list
+                    .frame(minWidth: 210, idealWidth: 230, maxWidth: 280)
+                Group {
+                    if let id = selection, let display = store.display(id) {
+                        DisplayEditor(display: display)
+                            .id(id)
+                    } else {
+                        emptyDetail
+                    }
+                }
+                .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
+            }
+            Divider()
+            HStack {
+                Text("The Samsung Frame TV keeps its own settings, albums and schedules. These frames get the photos you tick in the main window when you click Send to Frames.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Done", action: onDone)
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(14)
+        }
+        .onAppear {
+            if selection == nil { selection = store.displays.first?.id }
+        }
+    }
+
+    private var list: some View {
+        VStack(spacing: 0) {
+            List(selection: $selection) {
+                ForEach(store.displays) { display in
+                    Label(display.name, systemImage: display.kind.systemImage)
+                        .tag(display.id)
+                }
+            }
+            Divider()
+            HStack(spacing: 4) {
+                Menu {
+                    ForEach(DisplayKind.allCases) { kind in
+                        Button {
+                            selection = store.add(kind).id
+                        } label: {
+                            Text("\(kind.title) – \(kind.reaches)")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Add a frame")
+                Button {
+                    if let id = selection {
+                        store.remove(id)
+                        selection = store.displays.first?.id
+                    }
+                } label: {
+                    Image(systemName: "minus")
+                }
+                .buttonStyle(.borderless)
+                .disabled(selection == nil)
+                .help("Remove this frame (photos already on it stay there)")
+                Spacer()
+            }
+            .padding(8)
+        }
+    }
+
+    private var emptyDetail: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Add a frame with the + button.")
+                .font(.headline)
+            ForEach(DisplayKind.allCases) { kind in
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(kind.title).fontWeight(.medium)
+                        Text(kind.reaches).font(.caption).foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: kind.systemImage)
+                }
+            }
+            Spacer()
+        }
+        .padding(20)
+    }
+}
+
+/// Settings for one frame.
+private struct DisplayEditor: View {
+    @State var display: SavedDisplay
+    @ObservedObject private var store = DisplayStore.shared
+    @ObservedObject private var google = GoogleAuth.shared
+    @AppStorage(GoogleAuth.clientIDKey, store: .standard) private var googleClientID = ""
+    @State private var checkResult: String?
+    @State private var isChecking = false
+    @State private var problem: String?
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Name", text: $display.name)
+                LabeledContent("Kind", value: display.kind.title)
+                LabeledContent("Pictures", value: display.renderSpec.summary)
+            }
+            switch display.kind {
+            case .fraimic: fraimicSection
+            case .googlePhotosAlbum: googleSection
+            case .email: emailSection
+            case .folderExport: folderSection
+            }
+            if let status = store.statusLines[display.id] {
+                Section("Latest") {
+                    Text(status).font(.callout).foregroundStyle(.secondary)
+                }
+            }
+            if let problem {
+                Section {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .onChange(of: display) { _, changed in
+            store.update(changed)
+        }
+        .onReceive(store.$displays) { all in
+            // Pick up changes made elsewhere, e.g. the album ID after the first send.
+            if let fresh = all.first(where: { $0.id == display.id }), fresh != display {
+                display = fresh
+            }
+        }
+    }
+
+    // MARK: Fraimic
+
+    private var orientationPicker: some View {
+        Picker("Hangs", selection: Binding(
+            get: { display.resolvedOrientation },
+            set: { display.orientation = $0 }
+        )) {
+            ForEach(FrameOrientation.allCases) { Text($0.label).tag($0) }
+        }
+    }
+
+    @ViewBuilder
+    private var fraimicSection: some View {
+        Section("Fraimic Canvas") {
+            TextField("Address", text: Binding(get: { display.host ?? "" }, set: { display.host = $0 }), prompt: Text("fraimic.local or 192.168.1.50"))
+            orientationPicker
+            HStack {
+                Button(isChecking ? "Checking…" : "Check Connection") { Task { await checkFraimic() } }
+                    .disabled(isChecking)
+                if let checkResult {
+                    Text(checkResult).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Text("Only the 13.3\" canvas is supported so far. The frame's Wi-Fi is off while it sleeps: tap it to wake it, or set a wake schedule in the Fraimic app that matches the rotation below.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        Section("Rotation") {
+            Picker("Change picture", selection: Binding(
+                get: { display.rotationMinutes ?? 0 },
+                set: { display.rotationMinutes = $0 }
+            )) {
+                Text("Only when I send photos").tag(0)
+                Text("Every hour").tag(60)
+                Text("Every 3 hours").tag(180)
+                Text("Every 6 hours").tag(360)
+                Text("Every 12 hours").tag(720)
+                Text("Once a day").tag(1440)
+            }
+            Toggle("Shuffle", isOn: Binding(get: { display.shuffle ?? false }, set: { display.shuffle = $0 }))
+            let count = FraimicLibrary.itemIDs(for: display.id, records: store.records(for: display.id)).count
+            LabeledContent("Pictures in rotation", value: "\(count)")
+            HStack {
+                Button("Show Next Picture Now") { Task { await store.showNext(on: display.id) } }
+                    .disabled(count == 0)
+                Button("Clear Rotation", role: .destructive) { clearFraimic() }
+                    .disabled(count == 0)
+            }
+            Text("This Mac keeps the pictures and sends the next one when it's due, so it needs to be awake and on the same network.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func checkFraimic() async {
+        isChecking = true
+        defer { isChecking = false }
+        let target = FraimicTarget(display: display)
+        if await target.isReachable() == true {
+            let info = await target.info()
+            checkResult = "Connected" + (info.map { ": \($0)." } ?? ".")
+        } else {
+            checkResult = "No answer. Check the address, and that the frame is awake."
+        }
+    }
+
+    private func clearFraimic() {
+        let ids = store.records(for: display.id).map(\.remoteID)
+        let target = FraimicTarget(display: display)
+        Task {
+            try? await target.remove(ids)
+            store.removeRecords(remoteIDs: Set(ids), for: display.id)
+        }
+    }
+
+    // MARK: Google Photos
+
+    @ViewBuilder
+    private var googleSection: some View {
+        Section("Google Photos") {
+            TextField("OAuth client ID", text: $googleClientID, prompt: Text("…apps.googleusercontent.com"))
+            HStack {
+                if google.isSignedIn {
+                    Label("Signed in", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    Spacer()
+                    Button("Sign Out") { google.signOut() }
+                } else {
+                    Button(google.isSigningIn ? "Signing In…" : "Sign In to Google") {
+                        Task {
+                            do {
+                                problem = nil
+                                try await google.signIn()
+                            } catch {
+                                problem = error.localizedDescription
+                            }
+                        }
+                    }
+                    .disabled(google.isSigningIn || googleClientID.isEmpty)
+                }
+            }
+            Text("Needs a Google Cloud project with the Photos Library API turned on and an OAuth client of type iOS (bundle ID com.kay2ventures.FrameUploader). Paste its client ID above. Google only lets this app see the album it creates, not the rest of your library.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        Section("Album") {
+            if let link = display.albumURL.flatMap(URL.init(string:)) {
+                Link("Open “\(display.name)” in Google Photos", destination: link)
+            } else {
+                Text("The album “\(display.name)” is created the first time you send photos.")
+                    .foregroundStyle(.secondary)
+            }
+            Text("Then follow it from your frames: in the Aura app, add the album and turn on Auto-Add; on a Google TV or Nest Hub, choose it in Ambient mode / Photo Frame settings.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Email
+
+    private var presetPicker: some View {
+        Picker("Screen", selection: Binding(
+            get: { display.resolvedPreset },
+            set: { display.sizePreset = $0 }
+        )) {
+            ForEach(FrameSizePreset.allCases) { Text($0.label).tag($0) }
+        }
+    }
+
+    @ViewBuilder
+    private var emailSection: some View {
+        Section("Email") {
+            TextField("Frame's email address", text: Binding(get: { display.emailAddress ?? "" }, set: { display.emailAddress = $0 }), prompt: Text("yourframe@ourskylight.com"))
+            presetPicker
+            orientationPicker
+            Text("Sending opens new messages in your mail app with the photos attached, up to about 17 MB each (Skylight takes 25 MB). Press Send in each one. The frame adds them; this app can't remove them later.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Folder
+
+    @ViewBuilder
+    private var folderSection: some View {
+        Section("Folder") {
+            LabeledContent("Folder", value: display.folderPath ?? "None chosen")
+            Button("Choose Folder…", action: chooseFolder)
+            presetPicker
+            orientationPicker
+            Text("Use a folder on the frame's SD card or USB drive, or any folder you copy from. With Replace my previous send on, photos this app wrote earlier are deleted; nothing else in the folder is touched.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Use Folder"
+        panel.message = "Choose where Frame Uploader puts photos for \(display.name)."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            display.folderBookmark = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+            display.folderPath = url.path
+            problem = nil
+        } catch {
+            problem = "Couldn't keep access to that folder: \(error.localizedDescription)"
+        }
+    }
+}
+
+/// "Send to Frames": pick which frames get the ticked photos.
+struct SendToDisplaysView: View {
+    let onManage: () -> Void
+    let onDone: () -> Void
+    @EnvironmentObject private var coordinator: UploadCoordinator
+    @ObservedObject private var store = DisplayStore.shared
+    @AppStorage("displaySendChosen", store: .standard) private var chosenRaw = ""
+    @AppStorage("displaySendSkipDuplicates", store: .standard) private var skipDuplicates = true
+    @AppStorage("displaySendReplacePrevious", store: .standard) private var replacePrevious = false
+
+    private var chosen: Set<UUID> {
+        Set(chosenRaw.split(separator: ",").compactMap { UUID(uuidString: String($0)) })
+    }
+
+    private func setChosen(_ id: UUID, _ isOn: Bool) {
+        var ids = chosen
+        if isOn { ids.insert(id) } else { ids.remove(id) }
+        chosenRaw = ids.map(\.uuidString).joined(separator: ",")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Send \(coordinator.includedCount) Photo\(coordinator.includedCount == 1 ? "" : "s") to Frames")
+                .font(.headline)
+            if store.displays.isEmpty {
+                Text("No other frames set up yet.")
+                    .foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(store.displays) { display in
+                        Toggle(isOn: Binding(get: { chosen.contains(display.id) }, set: { setChosen(display.id, $0) })) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(display.name)
+                                Text("\(display.kind.title) · \(display.renderSpec.summary)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                Divider()
+                Toggle("Skip photos a frame already has", isOn: $skipDuplicates)
+                Toggle("Replace my previous send", isOn: $replacePrevious)
+                    .help("Removes photos this app sent to a frame earlier that aren't in this batch. Works for Fraimic, Google Photos albums and folders; email can't take photos back.")
+            }
+            HStack {
+                Button("Set Up Frames…", action: onManage)
+                Spacer()
+                Button("Cancel", action: onDone)
+                    .keyboardShortcut(.cancelAction)
+                Button("Send") {
+                    let ids = store.displays.map(\.id).filter { chosen.contains($0) }
+                    coordinator.sendToDisplays(DisplaySendOptions(displayIDs: ids, skipDuplicates: skipDuplicates, replacePrevious: replacePrevious))
+                    onDone()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(store.displays.allSatisfy { !chosen.contains($0.id) } || coordinator.includedCount == 0)
+            }
+            .toggleStyle(.checkbox)
+        }
+        .toggleStyle(.checkbox)
+        .padding(20)
+        .frame(width: 460)
+    }
+}
