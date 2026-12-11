@@ -3,7 +3,7 @@ import Foundation
 import os
 import Vision
 
-/// Paid features. There's no App Store purchase yet, so each one is a switch that the Guest Mode
+/// Paid (Plus) features: Guest mode and Party mode, both unlocked by `guestModeUnlocked`. There's no App Store purchase yet, so each one is a switch that the Guest Mode
 /// window can turn on for testing. When StoreKit arrives, `isUnlocked` reads the purchase instead.
 enum Premium {
     static let guestModeKey = "premiumGuestModeUnlocked"
@@ -233,7 +233,8 @@ final class GuestMode: ObservableObject {
         /// Saves from before Party mode only have isOn.
         var resolvedMode: FrameMode {
             let saved = mode ?? (isOn ? .guest : .home)
-            return saved == .guest && !Premium.guestModeUnlocked ? .home : saved
+            // Guest and Party are both Plus features.
+            return saved != .home && !Premium.guestModeUnlocked ? .home : saved
         }
     }
 
@@ -283,6 +284,7 @@ final class GuestMode: ObservableObject {
                 return lastBuildNote ?? "No pictures fit yet, so Guest mode stayed off."
             }
         case .party:
+            guard Premium.guestModeUnlocked else { return "Party mode is part of Frame Uploader Plus." }
             guard !partyPhotos.isEmpty else { return "Pick some party photos first." }
         }
         mode = new

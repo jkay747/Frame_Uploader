@@ -22,6 +22,11 @@ struct GuestModeView: View {
         VStack(spacing: 0) {
             HStack {
                 Text("Home, Guest & Party").font(.title2.bold())
+                Text("PLUS")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(.tint.opacity(0.2), in: Capsule())
                 Spacer()
                 Button("Done", action: onDone).keyboardShortcut(.defaultAction)
             }
@@ -32,18 +37,18 @@ struct GuestModeView: View {
             Divider()
             Picker("Set up", selection: $setUp) {
                 Label("Party", systemImage: FrameMode.party.systemImage).tag(FrameMode.party)
-                Label("Guest (Plus)", systemImage: FrameMode.guest.systemImage).tag(FrameMode.guest)
+                Label("Guest", systemImage: FrameMode.guest.systemImage).tag(FrameMode.guest)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(width: 280)
             .padding(.top, 10)
-            if setUp == .party {
-                partyForm
-            } else if unlocked {
-                guestForm
-            } else {
+            if !unlocked {
                 locked
+            } else if setUp == .party {
+                partyForm
+            } else {
+                guestForm
             }
         }
         .frame(width: 640, height: 680)
@@ -183,18 +188,20 @@ struct GuestModeView: View {
         Task { await addParty(items) }
     }
 
-    // MARK: Guest, not bought yet
+    // MARK: Not bought yet
 
     private var locked: some View {
         VStack(spacing: 14) {
-            Image(systemName: "person.2.slash").font(.system(size: 44)).foregroundStyle(.secondary)
-            Text("Show guests scenery, not the family")
+            Image(systemName: setUp.systemImage).font(.system(size: 44)).foregroundStyle(.secondary)
+            Text(setUp == .party ? "Put up just the party photos in one tap" : "Show guests scenery, not the family")
                 .font(.title3.bold())
-            Text("Guest mode swaps your albums for a showcase of photos with no faces in them, from your own library and Unsplash, around themes you pick: mountains, beach, city and more. Switch back to Home mode and your albums return.")
+            Text(setUp == .party
+                ? "Party mode swaps your albums for only the photos you pick for a party or event, on the TV and the frames that follow it. Switch back to Home mode and your albums return."
+                : "Guest mode swaps your albums for a showcase of photos with no faces in them, from your own library and Unsplash, around themes you pick: mountains, beach, city and more. Switch back to Home mode and your albums return.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: 460)
-            Text("Guest mode will be part of Frame Uploader Plus. Purchasing isn't built yet.")
+            Text("Guest and Party modes will be part of Frame Uploader Plus. Purchasing isn't built yet.")
                 .font(.callout)
             Button("Unlock for Testing") { unlocked = true }
                 .buttonStyle(.borderedProminent)
