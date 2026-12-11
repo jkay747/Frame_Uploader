@@ -32,7 +32,7 @@ final class PartyServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.kay2ventures.FrameUploader.party-server")
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "party-server")
     private(set) var port: UInt16?
-    var partyName = "the party"
+    var partyName = PartyUploads.defaultPartyName
 
     init(token: String, handler: @escaping Handler) {
         self.token = token

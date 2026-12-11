@@ -37,7 +37,7 @@ enum PartyCloudError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured: return "The FrameUploader party service isn't set up in this build yet."
-        case .signedOut: return "Sign in to your FrameUploader account first."
+        case .signedOut: return "Sign in to your PixtureFrame account first."
         case .server(let message): return message
         }
     }
@@ -390,7 +390,7 @@ final class PartyCloud: ObservableObject {
 
     private static func party(from row: [String: Any]) -> CloudParty? {
         guard let id = row["id"] as? String, let code = row["code"] as? String else { return nil }
-        return CloudParty(id: id, code: code, name: row["name"] as? String ?? "the party", uploadsOpen: row["uploads_open"] as? Bool ?? true)
+        return CloudParty(id: id, code: code, name: row["name"] as? String ?? PartyUploads.defaultPartyName, uploadsOpen: row["uploads_open"] as? Bool ?? true)
     }
 
     nonisolated private static func fileExtension(of data: Data) -> String {

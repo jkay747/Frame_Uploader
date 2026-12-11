@@ -194,14 +194,17 @@ struct GuestModeView: View {
 
     @ViewBuilder
     private var guestUploadsSection: some View {
-        Section("Guests add their photos") {
-            Toggle("Show a QR code guests can scan to add photos", isOn: Binding(
-                get: { party.enabled },
-                set: { on in Task { await party.setEnabled(on) } }
+        Section("Guest Photo Options") {
+            // One switch: the guest upload page and its QR code in the TV slideshow go together.
+            Toggle("Show a QR Code onscreen so Guests can add their Party Pix", isOn: Binding(
+                get: { party.enabled && party.showQROnTV },
+                set: { on in
+                    party.showQROnTV = on
+                    Task { await party.setEnabled(on) }
+                }
             ))
             if party.enabled {
-                TextField("Party name", text: $party.partyName, prompt: Text("Sam's 40th"))
-                Toggle("Put the QR code in the slideshow on the TV", isOn: $party.showQROnTV)
+                TextField("Party Name", text: $party.partyName, prompt: Text("Sam's 40th"))
                 if let url = party.uploadURL {
                     HStack(alignment: .top, spacing: 16) {
                         if let qr = party.qrImage {
@@ -309,7 +312,7 @@ struct GuestModeView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: 460)
-            Text("Guest, Party and Host will be part of Frame Uploader Plus. Purchasing isn't built yet.")
+            Text("Guest, Party and Host will be part of PixtureFrame Plus. Purchasing isn't built yet.")
                 .font(.callout)
             Button("Unlock for Testing") { unlocked = true }
                 .buttonStyle(.borderedProminent)

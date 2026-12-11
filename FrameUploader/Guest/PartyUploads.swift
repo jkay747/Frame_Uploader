@@ -26,12 +26,13 @@ struct PartyGuest: Codable, Identifiable, Hashable, Sendable {
 @MainActor
 final class PartyUploads: ObservableObject {
     static let shared = PartyUploads()
+    nonisolated static let defaultPartyName = "My Pixture Party"
 
     @Published private(set) var enabled = false
     @Published var showQROnTV = true {
         didSet { if showQROnTV != oldValue { save(); refreshTVSoon(after: 2) } }
     }
-    @Published var partyName = "the party" {
+    @Published var partyName = PartyUploads.defaultPartyName {
         didSet { if partyName != oldValue { save(); server?.partyName = displayName } }
     }
     /// The link to the shared photos that guests are emailed afterwards.
@@ -69,7 +70,8 @@ final class PartyUploads: ObservableObject {
         if let saved = Self.readSaved() {
             enabled = saved.enabled
             showQROnTV = saved.showQROnTV
-            partyName = saved.partyName
+            // Parties saved with the old default name get the new one.
+            partyName = saved.partyName == "the party" ? Self.defaultPartyName : saved.partyName
             shareLink = saved.shareLink
             token = saved.token
             guests = saved.guests
@@ -99,7 +101,7 @@ final class PartyUploads: ObservableObject {
 
     private var displayName: String {
         let trimmed = partyName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "the party" : trimmed
+        return trimmed.isEmpty ? Self.defaultPartyName : trimmed
     }
 
     var guestEmails: [String] {
