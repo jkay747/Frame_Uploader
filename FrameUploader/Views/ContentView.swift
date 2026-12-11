@@ -170,6 +170,8 @@ struct ContentView: View {
         }
         .task {
             scheduler.start(with: coordinator)
+            PartyUploads.shared.scheduler = scheduler
+            await PartyUploads.shared.syncWithMode()
             DisplayStore.shared.startRotation()
             tvStore.startWatchingNetwork()
             // First launch: look for the TV before asking the user for anything.

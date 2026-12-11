@@ -510,7 +510,11 @@ final class GuestMode: ObservableObject {
         let present = await Task.detached(priority: .userInitiated) {
             Set(PhotoLibrary.assets(withIDs: libraryIDs).map(\.id))
         }.value
-        return photos.compactMap { photo in
+        // With guest uploads on, the "Scan to add your photos" card shows in the slideshow too.
+        let card = PartyUploads.cardIfShown().map {
+            PhotoItem(origin: .file($0), name: "Scan to add your photos", group: "Party", sourceID: sourceID)
+        }
+        return (card.map { [$0] } ?? []) + photos.compactMap { photo in
             switch photo.source {
             case .library(let identifier):
                 guard present.contains(identifier) else { return nil }
