@@ -30,9 +30,10 @@ Every push to `frame-uploader` that changes the site redeploys it. Other branche
 1. Sign up at https://resend.com/signup.
 2. **Domains** → **Add Domain** → `pixtureframe.com` (region: North Virginia, `us-east-1`, is fine).
 3. Click **Sign in to Cloudflare** and authorize. Resend adds its records to Cloudflare for you:
-   - `MX send` → `feedback-smtp.us-east-1.amazonses.com` (priority 10)
-   - `TXT send` → `v=spf1 include:amazonses.com ~all`
-   - `TXT resend._domainkey` → the DKIM key (DNS only)
+   - `CNAME send` → `send.forge.rmta.net` (DNS only)
+   - `CNAME rsend` → `rsend.forge.rmta.net` (DNS only)
+   - `TXT resend._domainkey` → the DKIM key
+   - `TXT _dmarc` → `v=DMARC1; p=none;`
    (If you add them by hand, copy the exact values from Resend's domain page.)
 4. Optional but recommended, in Cloudflare DNS add `TXT _dmarc` → `v=DMARC1; p=none;`.
 5. Click **Verify DNS Records** in Resend. It's usually a few minutes, at most 72 hours.

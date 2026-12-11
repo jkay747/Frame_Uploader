@@ -31,6 +31,7 @@ header.top .wrap{display:flex;align-items:center;justify-content:space-between;h
 nav a{color:var(--ink-2);text-decoration:none;font-size:15px;margin-left:22px}
 nav a:hover{color:var(--accent-ink)}
 @media(max-width:760px){nav a:not(.cta-sm){display:none}}
+.plus-pill{background:#e5e6f6;color:var(--plus)!important;padding:6px 12px;border-radius:999px;font-weight:600}
 .cta-sm{background:var(--ink);color:#fff!important;padding:8px 14px;border-radius:999px}
 
 .hero{padding:72px 0 40px}
@@ -81,6 +82,7 @@ h2{font-family:var(--serif);font-weight:600;font-size:clamp(30px,3.6vw,42px);lin
 .feature ul{margin:0;padding-left:0;list-style:none}
 .feature li{position:relative;padding-left:22px;margin:0 0 12px;color:var(--ink-2)}
 .feature li:before{content:"";position:absolute;left:2px;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
+.feature li.upsell:before{display:none}
 .feature li b{color:var(--ink)}
 
 .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 9px;vertical-align:middle;margin-left:6px}
@@ -98,6 +100,14 @@ h2{font-family:var(--serif);font-weight:600;font-size:clamp(30px,3.6vw,42px);lin
 .pcard .sub{color:#b9bdf0;font-size:15px;margin-bottom:14px}
 .pcard ul{padding-left:18px;margin:0;color:#e0e2fb;font-size:16px}
 .pcard li{margin-bottom:8px}
+.compare{width:100%;border-collapse:collapse;margin-top:36px;background:rgba(255,255,255,.06);border-radius:12px;overflow:hidden;font-size:16px}
+.compare th,.compare td{padding:12px 16px;text-align:left;border-bottom:1px solid rgba(255,255,255,.12)}
+.compare th{color:#fff;font-weight:600}
+.compare td.c,.compare th.c{text-align:center;width:120px}
+.compare tr:last-child td{border-bottom:none}
+.yes{color:#9be3b0;font-weight:700}.no{color:#8d91c9}
+.upsell{display:block;background:#eef0fb;border:1px solid #d6d9f3;border-radius:12px;padding:14px 18px;margin-top:8px;color:#2d3170;font-size:16px}
+.upsell a{color:var(--plus);font-weight:600}
 .pricing-note{margin-top:30px;padding:16px 20px;border-radius:12px;background:rgba(255,255,255,.08);color:#dfe1fb;font-size:16px}
 
 .roadmap{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
@@ -136,7 +146,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
     <nav>
       <a href="#features">Features</a>
       <a href="#frames">Frames</a>
-      <a href="#plus">Plus</a>
+      <a href="#plus" class="plus-pill">✦ Plus</a>
       <a href="#roadmap">Roadmap</a>
       <a href="#faq">FAQ</a>
       <a class="cta-sm" href="#get">Get it</a>
@@ -154,6 +164,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
       <div class="actions">
         <a class="btn primary" href="#get">Get PixtureFrame</a>
         <a class="btn ghost" href="#features">See every feature</a>
+        <a class="btn ghost" href="#plus" style="border-color:var(--plus);color:var(--plus)">✦ Explore Plus</a>
       </div>
       <p class="note">For macOS 14 Sonoma or later. Works with Samsung Frame TVs from 2022 on.</p>
     </div>
@@ -252,6 +263,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
         <li><b>Similar photos.</b> Bursts and near-identical shots are grouped. One is kept and the rest start unticked with a "Similar" tag. Choose strict, balanced or loose matching.</li>
         <li><b>Suggest skipping boring photos.</b> <span class="tag new">New</span> Blurry shots, screenshots, receipts and dull frames are flagged on your Mac using Apple's on-device models. Photos with people or pets are never flagged.</li>
         <li><b>Replace previous upload.</b> Clear out what you uploaded last time, while connected-album photos and anything added another way stay put.</li>
+        <li class="upsell" style="padding-left:18px">✦ Want PixtureFrame to find the photos for you? <a href="#plus">AI Smart Folders</a> come with Plus.</li>
       </ul>
     </div>
 
@@ -280,6 +292,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
       <ul>
         <li><b>Grouped by place.</b> Home with the living room and bedroom, the beach house with its own. Each TV has its own albums, schedule, mats, slideshow, pairing and history.</li>
         <li><b>Knows where it is.</b> PixtureFrame works out which location your Mac is at when it launches, changes networks or wakes, and only runs that location's scheduled refreshes.</li>
+        <li class="upsell" style="padding-left:18px">✦ Hosting guests or a party? One switch changes every frame with <a href="#plus">Guest and Party modes</a> in Plus.</li>
       </ul>
     </div>
   </div>
@@ -337,6 +350,20 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
         </ul>
       </div>
     </div>
+    <table class="compare">
+      <thead><tr><th>What you get</th><th class="c">PixtureFrame</th><th class="c">Plus</th></tr></thead>
+      <tbody>
+        <tr><td>Smart crop, blurred fill, mats and 4K sizing</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Folders, Apple Photos and connected albums</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Refresh schedules and albums by day</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Duplicates, similar and boring photo checks</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Public domain art from six collections</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Several TVs and locations, other frames</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Guest mode with ten showcase themes</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+        <tr><td>Party mode with QR code guest uploads</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+        <tr><td>AI Smart Folders</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+      </tbody>
+    </table>
     <div class="pricing-note">Pricing for Plus will be announced at launch.</div>
   </div>
 </section>
