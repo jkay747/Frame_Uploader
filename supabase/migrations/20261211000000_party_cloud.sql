@@ -1,4 +1,4 @@
--- FrameUploader party cloud: guests sign up, join a party by its code, add photos,
+-- PixtureFrame party cloud: guests sign up, join a party by its code, add photos,
 -- and get everyone's photos afterwards (web gallery or the Mac app).
 
 create table public.parties (
@@ -35,6 +35,8 @@ create table public.party_photos (
 
 create index party_photos_party_created on public.party_photos (party_id, created_at);
 create index party_guests_user on public.party_guests (user_id);
+create index party_photos_uploader on public.party_photos (uploader_id);
+create index parties_host on public.parties (host_id);
 
 -- Whether the signed-in user hosts or has joined the party. Security definer so policies
 -- can use it without recursing through each other's row security.
@@ -78,13 +80,13 @@ begin
     raise exception 'No party with that code';
   end if;
   if found.host_id <> uid then
-    insert into public.party_guests (party_id, user_id, name, email, wants_link)
+    insert into public.party_guests as g (party_id, user_id, name, email, wants_link)
     values (
       found.id, uid, left(coalesce(guest_name, ''), 60),
-      coalesce((select u.email from auth.users u where u.id = uid), ''), wants_link
+      coalesce((select u.email from auth.users u where u.id = uid), ''), join_party.wants_link
     )
-    on conflict (party_id, user_id) do update
-      set name = case when excluded.name <> '' then excluded.name else public.party_guests.name end,
+    on conflict on constraint party_guests_pkey do update
+      set name = case when excluded.name <> '' then excluded.name else g.name end,
           wants_link = excluded.wants_link;
   end if;
   return query select found.id, found.code, found.name, found.uploads_open;

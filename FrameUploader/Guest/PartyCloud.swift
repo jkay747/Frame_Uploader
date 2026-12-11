@@ -3,11 +3,11 @@ import ImageIO
 import os
 import UniformTypeIdentifiers
 
-/// Where the FrameUploader party service lives (a Supabase project). The publishable key is meant to be
+/// Where the PixtureFrame party service lives (the pixtureframe Supabase project). The publishable key is meant to be
 /// public: row level security decides what each signed-in account can do.
 enum PartyCloudConfig {
-    static let supabaseURL = "https://YOUR-PROJECT.supabase.co"
-    static let publishableKey = "YOUR-PUBLISHABLE-KEY"
+    static let supabaseURL = "https://pqhivowrzdzwxxfhclqn.supabase.co"
+    static let publishableKey = "sb_publishable_sVLNlqabNpEMcMf5nwXYoA_2RaUDLoU"
     /// The guest page (GitHub Pages, docs/party in the repository).
     static let guestPageURL = "https://jkay747.github.io/Frame_Uploader/party/"
 

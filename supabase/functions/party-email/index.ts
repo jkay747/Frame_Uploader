@@ -1,5 +1,5 @@
 // Emails every guest who asked for it a link to the party photos: a web gallery, a link that opens
-// the party in Frame Uploader on a Mac, and where to get the app. Called by the host's Mac app.
+// the party in PixtureFrame on a Mac, and where to get the app. Called by the host's PixtureFrame Mac app.
 //
 // Secrets: RESEND_API_KEY, FROM_EMAIL (an address on a domain verified in Resend),
 // APP_DOWNLOAD_URL (TestFlight or Mac App Store link), GALLERY_BASE_URL
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
   const resendKey = Deno.env.get("RESEND_API_KEY");
   const from = Deno.env.get("FROM_EMAIL");
   const appURL = Deno.env.get("APP_DOWNLOAD_URL") ?? "";
-  const galleryBase = Deno.env.get("GALLERY_BASE_URL") ?? "";
+  const galleryBase = Deno.env.get("GALLERY_BASE_URL") ?? "https://jkay747.github.io/Frame_Uploader/party/";
   if (!resendKey || !from) return json({ error: "Email isn't set up yet (RESEND_API_KEY, FROM_EMAIL)." }, 500);
 
   const { party_id, message } = await req.json().catch(() => ({}));
@@ -37,11 +37,11 @@ Deno.serve(async (req) => {
 
   // Act as the caller to check they host this party.
   const asUser = createClient(url, anon, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
-  const { data: isHost } = await asUser.rpc("is_party_host", { p: party_id });
-  if (!isHost) return json({ error: "Only the host can email the guests." }, 403);
+  const { data: { user } } = await asUser.auth.getUser();
+  const { data: party } = await asUser.from("parties").select("code, name, host_id").eq("id", party_id).maybeSingle();
+  if (!user || !party || party.host_id !== user.id) return json({ error: "Only the host can email the guests." }, 403);
 
   const admin = createClient(url, service);
-  const { data: party } = await admin.from("parties").select("code, name").eq("id", party_id).single();
   const { data: guests } = await admin.from("party_guests").select("email, name").eq("party_id", party_id).eq("wants_link", true);
   const recipients = [...new Set((guests ?? []).map((g) => g.email).filter((e) => e && e.includes("@")))];
   if (!party || recipients.length === 0) return json({ sent: 0 });
@@ -53,8 +53,9 @@ Deno.serve(async (req) => {
     <p>Thanks for coming to ${escape(party.name)}! Here are everyone's photos.</p>
     ${note}
     <p><a href="${gallery}">See the party photos</a></p>
-    <p>Have a Mac? <a href="${appURL}">Get Frame Uploader</a>, then <a href="${openInApp}">open the party in the app</a>
-    to put the photos on your own frame.</p>`;
+    <p>Have a Mac? <a href="${appURL}">Get PixtureFrame</a>, then <a href="${openInApp}">open the party in PixtureFrame</a>
+    to put the photos on your own frame.</p>
+    <p style="color:#888">Sent by PixtureFrame for the party host.</p>`;
 
   let sent = 0;
   const failures: string[] = [];

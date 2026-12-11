@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frame Uploader party photos</title>
+<title>PixtureFrame party photos</title>
 <style>
   :root { color-scheme: dark; }
   body { font-family: -apple-system, system-ui, sans-serif; margin: 0 auto; padding: 24px; max-width: 560px; background: #111; color: #f5f5f5; }
@@ -58,7 +58,7 @@
   <div id="grid" class="grid"></div>
 </section>
 
-<p><small>Frame Uploader keeps your email to send you the party link. Your photos are shared only with the host and the other guests.</small></p>
+<p><small>PixtureFrame keeps your email to send you the party link. Your photos are shared only with the host and the other guests.</small></p>
 
 <script src="config.js"></script>
 <script type="module">
@@ -166,8 +166,8 @@ async function showGallery() {
   show("gallery", "upload");
   const appURL = config.appDownloadURL;
   $("appLinks").innerHTML = appURL
-    ? `Have a Mac? <a href="${appURL}">Get Frame Uploader</a>, then <a href="frameuploader://party/${party.code}">open this party in the app</a> to put these photos on your own frame.`
-    : `Have a Mac with Frame Uploader? <a href="frameuploader://party/${party.code}">Open this party in the app</a>.`;
+    ? `Have a Mac? <a href="${appURL}">Get PixtureFrame</a>, then <a href="frameuploader://party/${party.code}">open this party in PixtureFrame</a> to put these photos on your own frame.`
+    : `Have a Mac with PixtureFrame? <a href="frameuploader://party/${party.code}">Open this party in the app</a>.`;
   const { data: rows, error } = await supabase.from("party_photos").select("storage_path").eq("party_id", party.id).order("created_at");
   if (error) { say(error.message, true); return; }
   if (!rows.length) { $("grid").innerHTML = "<p>No photos yet.</p>"; return; }
