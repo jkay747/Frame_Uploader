@@ -13,6 +13,60 @@ enum Premium {
     }
 }
 
+/// What the TVs (and frames following them) show.
+enum FrameMode: String, Codable, CaseIterable, Identifiable, Sendable {
+    /// The connected albums, as scheduled.
+    case home
+    /// A showcase of scenery with no faces (Plus).
+    case guest
+    /// Only the photos picked for a party or event.
+    case party
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .home: return "Home"
+        case .guest: return "Guest"
+        case .party: return "Party"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .home: return "house"
+        case .guest: return "person.2.slash"
+        case .party: return "party.popper"
+        }
+    }
+}
+
+/// One photo picked for Party mode: an Apple Photos photo, or a copy kept in
+/// ~/Library/Application Support/FrameUploader/Party/ so it stays readable after the original moves.
+struct PartyPhoto: Codable, Hashable, Identifiable, Sendable {
+    enum Source: Codable, Hashable, Sendable {
+        case library(String)
+        case file(String)
+    }
+
+    var id = UUID()
+    var source: Source
+    var name: String
+
+    static let directory: URL = {
+        let url = AppSupport.directory.appendingPathComponent("Party", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }()
+
+    var key: String {
+        switch source {
+        case .library(let identifier): return "apple:" + identifier
+        case .file(let fileName): return "party:" + fileName
+        }
+    }
+}
+
 /// A kind of scenery a guest showcase can be built around.
 enum GuestTheme: String, Codable, CaseIterable, Identifiable, Sendable {
     case mountains
@@ -136,7 +190,10 @@ struct GuestPick: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Home mode and Guest mode (a paid feature).
+/// Home, Guest (a paid feature) and Party modes. Guest and Party both put one hidden "showcase"
+/// album on each TV in place of the connected albums, so switching between them swaps the photos.
+///
+/// Guest mode:
 ///
 /// In Guest mode every TV here, and every frame that follows a TV's schedule, shows a showcase
 /// instead of the connected albums: photos with no faces in them, picked from the user's own library
@@ -151,7 +208,11 @@ final class GuestMode: ObservableObject {
 
     static let unsplashKeyDefaultsKey = "unsplashAccessKey"
 
-    @Published private(set) var isOn = false
+    @Published private(set) var mode: FrameMode = .home
+    /// Guest or Party: the showcase is up instead of the albums.
+    var isOn: Bool { mode != .home }
+    @Published private(set) var partyPhotos: [PartyPhoto] = []
+    @Published private(set) var isAddingPartyPhotos = false
     @Published var settings = GuestSettings() {
         didSet { if settings != oldValue { save() } }
     }
@@ -166,13 +227,22 @@ final class GuestMode: ObservableObject {
         var settings: GuestSettings
         var showcase: [GuestPick]
         var note: String?
+        var mode: FrameMode?
+        var party: [PartyPhoto]?
+
+        /// Saves from before Party mode only have isOn.
+        var resolvedMode: FrameMode {
+            let saved = mode ?? (isOn ? .guest : .home)
+            return saved == .guest && !Premium.guestModeUnlocked ? .home : saved
+        }
     }
 
     nonisolated static let fileURL = AppSupport.directory.appendingPathComponent("guest-mode.json")
 
     init() {
         if let saved = Self.readSaved() {
-            isOn = saved.isOn && Premium.guestModeUnlocked
+            mode = saved.resolvedMode
+            partyPhotos = saved.party ?? []
             settings = saved.settings
             showcase = saved.showcase
             lastBuildNote = saved.note
@@ -184,18 +254,13 @@ final class GuestMode: ObservableObject {
         return try? JSONDecoder().decode(Saved.self, from: data)
     }
 
-    /// Whether Guest mode is on, read from disk, for code off the main actor.
-    nonisolated static var isOnSaved: Bool {
-        (readSaved()?.isOn ?? false) && Premium.guestModeUnlocked
-    }
-
     /// The saved showcase, for refreshes.
     nonisolated static func savedShowcase() -> [GuestPick] {
         readSaved()?.showcase ?? []
     }
 
     private func save() {
-        let saved = Saved(isOn: isOn, settings: settings, showcase: showcase, note: lastBuildNote)
+        let saved = Saved(isOn: mode == .guest, settings: settings, showcase: showcase, note: lastBuildNote, mode: mode, party: partyPhotos)
         guard let data = try? JSONEncoder().encode(saved) else { return }
         try? data.write(to: Self.fileURL, options: .atomic)
     }
@@ -204,15 +269,84 @@ final class GuestMode: ObservableObject {
         (UserDefaults.standard.string(forKey: Self.unsplashKeyDefaultsKey) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Turns Guest mode on or off. Picks a showcase first if there isn't one. The caller refreshes the TVs.
-    func setOn(_ on: Bool) async {
-        guard Premium.guestModeUnlocked || !on else { return }
-        if on, showcase.isEmpty { await rebuild() }
-        isOn = on && !showcase.isEmpty
-        if on, showcase.isEmpty {
-            lastBuildNote = lastBuildNote ?? "No pictures fit yet, so Guest mode stayed off."
+    /// Switches mode. Guest picks a showcase first if there isn't one; Party needs photos picked.
+    /// Returns a reason if the mode couldn't change. The caller refreshes the TVs.
+    @discardableResult
+    func setMode(_ new: FrameMode) async -> String? {
+        switch new {
+        case .home:
+            break
+        case .guest:
+            guard Premium.guestModeUnlocked else { return "Guest mode is part of Frame Uploader Plus." }
+            if showcase.isEmpty { await rebuild() }
+            guard !showcase.isEmpty else {
+                return lastBuildNote ?? "No pictures fit yet, so Guest mode stayed off."
+            }
+        case .party:
+            guard !partyPhotos.isEmpty else { return "Pick some party photos first." }
+        }
+        mode = new
+        save()
+        return nil
+    }
+
+    // MARK: - Party photos
+
+    /// Adds photos to the party set: Apple Photos photos by reference, anything else copied in.
+    /// Returns how many couldn't be read.
+    @discardableResult
+    func addPartyPhotos(_ items: [PhotoItem]) async -> Int {
+        isAddingPartyPhotos = true
+        defer { isAddingPartyPhotos = false }
+        var known = Set(partyPhotos.map(\.key))
+        var added: [PartyPhoto] = []
+        var failed = 0
+        for item in items {
+            if case .library(let identifier) = item.origin {
+                let photo = PartyPhoto(source: .library(identifier), name: item.name)
+                if known.insert(photo.key).inserted { added.append(photo) }
+                continue
+            }
+            do {
+                let data = try await PhotoLoader.data(for: item.origin)
+                let fileName = UUID().uuidString + "." + Self.fileExtension(for: item.origin)
+                try data.write(to: PartyPhoto.directory.appendingPathComponent(fileName), options: .atomic)
+                added.append(PartyPhoto(source: .file(fileName), name: item.name))
+            } catch {
+                failed += 1
+            }
+        }
+        partyPhotos.append(contentsOf: added)
+        save()
+        return failed
+    }
+
+    private static func fileExtension(for origin: PhotoOrigin) -> String {
+        if case .file(let url) = origin, !url.pathExtension.isEmpty { return url.pathExtension.lowercased() }
+        return "jpg"
+    }
+
+    func removePartyPhoto(_ id: PartyPhoto.ID) {
+        guard let index = partyPhotos.firstIndex(where: { $0.id == id }) else { return }
+        let photo = partyPhotos.remove(at: index)
+        if case .file(let fileName) = photo.source {
+            try? FileManager.default.removeItem(at: PartyPhoto.directory.appendingPathComponent(fileName))
         }
         save()
+    }
+
+    func clearPartyPhotos() {
+        for photo in partyPhotos {
+            if case .file(let fileName) = photo.source {
+                try? FileManager.default.removeItem(at: PartyPhoto.directory.appendingPathComponent(fileName))
+            }
+        }
+        partyPhotos = []
+        save()
+    }
+
+    nonisolated static func partyURL(_ fileName: String) -> URL {
+        PartyPhoto.directory.appendingPathComponent(fileName)
     }
 
     // MARK: - Choosing the showcase
@@ -339,9 +473,14 @@ final class GuestMode: ObservableObject {
         return result
     }
 
-    /// The showcase as photos for the TV and frames.
+    /// The showcase as photos for the TV and frames: the party photos in Party mode, otherwise the
+    /// Guest showcase.
     nonisolated static func photoItems(sourceID: UUID) async -> [PhotoItem] {
-        let picks = savedShowcase()
+        let saved = readSaved()
+        if saved?.resolvedMode == .party {
+            return await partyItems(saved?.party ?? [], sourceID: sourceID)
+        }
+        let picks = saved?.showcase ?? []
         let libraryIDs = picks.compactMap { pick -> String? in
             if case .library(let identifier) = pick.source { return identifier }
             return nil
@@ -357,6 +496,27 @@ final class GuestMode: ObservableObject {
                 return PhotoItem(origin: .library(identifier), name: name, group: "Guest showcase", sourceID: sourceID)
             case .unsplash(let work):
                 return work.photoItem(sourceID: sourceID, group: "Guest showcase")
+            }
+        }
+    }
+
+    nonisolated private static func partyItems(_ photos: [PartyPhoto], sourceID: UUID) async -> [PhotoItem] {
+        let libraryIDs = photos.compactMap { photo -> String? in
+            if case .library(let identifier) = photo.source { return identifier }
+            return nil
+        }
+        let present = await Task.detached(priority: .userInitiated) {
+            Set(PhotoLibrary.assets(withIDs: libraryIDs).map(\.id))
+        }.value
+        return photos.compactMap { photo in
+            switch photo.source {
+            case .library(let identifier):
+                guard present.contains(identifier) else { return nil }
+                return PhotoItem(origin: .library(identifier), name: photo.name, group: "Party", sourceID: sourceID)
+            case .file(let fileName):
+                let url = partyURL(fileName)
+                guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+                return PhotoItem(origin: .file(url), name: photo.name, group: "Party", sourceID: sourceID)
             }
         }
     }

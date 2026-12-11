@@ -69,18 +69,28 @@ private struct MenuBarContent: View {
             Task { await scheduler.refreshNow(showSummary: false) }
         }
         .disabled(coordinator.isWorking)
-        if Premium.guestModeUnlocked {
-            Toggle("Guest Mode", isOn: Binding(
-                get: { guestMode.isOn },
-                set: { on in
-                    Task {
-                        await guestMode.setOn(on)
+        Divider()
+        Picker("Showing", selection: Binding(
+            get: { guestMode.mode },
+            set: { mode in
+                Task {
+                    if await guestMode.setMode(mode) == nil {
                         scheduler.guestModeChanged()
+                    } else {
+                        // Not ready (no party photos yet, or Guest not unlocked): set it up in the window.
+                        openWindow(id: "main")
+                        NSApp.activate(ignoringOtherApps: true)
                     }
                 }
-            ))
-            .disabled(guestMode.isBuilding)
+            }
+        )) {
+            ForEach(FrameMode.allCases) { mode in
+                Text(mode.title + " Mode").tag(mode)
+            }
         }
+        .pickerStyle(.inline)
+        .disabled(guestMode.isBuilding || coordinator.isWorking)
+        Divider()
         Button("Open Frame Uploader") {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)

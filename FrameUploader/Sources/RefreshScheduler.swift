@@ -60,7 +60,7 @@ final class RefreshScheduler: ObservableObject {
         return reachable && content
     }
 
-    /// Call when Guest mode is switched on or off: every TV here changes over right away.
+    /// Call when the mode (Home, Guest, Party) or its photos change: every TV here changes over right away.
     func guestModeChanged() {
         for tv in tvStore.tvsHere {
             retries[tv.id] = nil
@@ -70,7 +70,7 @@ final class RefreshScheduler: ObservableObject {
     }
 
     private func guestModeChangeDue(_ tv: FrameTV) -> Bool {
-        tv.defaults.bool(forKey: SettingsKey.appliedGuestMode) != GuestMode.shared.isOn
+        (tv.defaults.string(forKey: SettingsKey.appliedGuestMode) ?? FrameMode.home.rawValue) != GuestMode.shared.mode.rawValue
     }
 
     /// TVs whose albums refresh on a schedule from where the Mac is now.
@@ -211,7 +211,8 @@ final class RefreshScheduler: ObservableObject {
             return
         }
         let albums = store.autoRefreshSources(for: tv.id)
-        let guestOn = GuestMode.shared.isOn
+        let mode = GuestMode.shared.mode
+        let guestOn = mode != .home
         let modeChanged = guestModeChangeDue(tv)
 
         let tvDefaults = tv.defaults
@@ -221,7 +222,8 @@ final class RefreshScheduler: ObservableObject {
         var clearing: [PhotoSource] = []
         var slideshow: DaySlideshow?
         if guestOn {
-            // Guest mode: the showcase goes up, shuffled, and the family's albums come off.
+            // Guest or Party mode: the showcase goes up, shuffled, and the family's albums come off.
+            // Switching Guest <-> Party swaps the showcase's photos.
             refreshing = [store.guestSource(for: tv.id)]
             clearing = albums
             slideshow = DaySlideshow(shuffle: true, isNewDay: modeChanged)
@@ -246,7 +248,7 @@ final class RefreshScheduler: ObservableObject {
             succeeded = await coordinator.refresh(
                 refreshing.map(\.id),
                 clearing: clearing.map(\.id),
-                clearingNote: guestOn ? "Off the TV while Guest mode is on." : nil,
+                clearingNote: guestOn ? "Off the TV while \(mode.title) mode is on." : nil,
                 slideshow: slideshow,
                 showSummary: showSummary
             )
@@ -265,7 +267,7 @@ final class RefreshScheduler: ObservableObject {
             if day.enabled, !guestOn {
                 tvDefaults.set(day.dayKey(at: startedAt), forKey: SettingsKey.appliedScheduleDay)
             }
-            tvDefaults.set(guestOn, forKey: SettingsKey.appliedGuestMode)
+            tvDefaults.set(mode.rawValue, forKey: SettingsKey.appliedGuestMode)
         }
 
         setAnchor(Date(), for: tv)

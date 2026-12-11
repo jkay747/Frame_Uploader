@@ -105,9 +105,9 @@ struct ContentView: View {
                 Button {
                     showingGuestMode = true
                 } label: {
-                    Label(guestMode.isOn ? "Guest Mode On" : "Guest Mode", systemImage: guestMode.isOn ? "person.2.slash.fill" : "person.2.slash")
+                    Label(guestMode.isOn ? "\(guestMode.mode.title) Mode On" : "Home, Guest & Party", systemImage: guestMode.mode == .home ? "party.popper" : guestMode.mode.systemImage)
                 }
-                .help("Home and Guest mode: show guests a showcase of scenery with no faces instead of your albums")
+                .help("Switch the TVs between Home (your albums), Guest (scenery with no faces) and Party (only the photos you pick for an event)")
                 Button(role: .destructive) {
                     coordinator.clear()
                 } label: {
@@ -216,6 +216,7 @@ struct ContentView: View {
         .sheet(isPresented: $showingGuestMode) {
             GuestModeView { showingGuestMode = false }
                 .environmentObject(scheduler)
+                .environmentObject(coordinator)
         }
         .sheet(isPresented: $showingSendToDisplays) {
             SendToDisplaysView(

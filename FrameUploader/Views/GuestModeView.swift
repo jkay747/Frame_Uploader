@@ -1,43 +1,189 @@
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// Home mode and Guest mode: what the TVs and following frames show when guests are staying.
+/// Home, Guest and Party modes: what the TVs and the frames following them show.
 struct GuestModeView: View {
     var onDone: () -> Void
 
     @EnvironmentObject private var scheduler: RefreshScheduler
+    @EnvironmentObject private var coordinator: UploadCoordinator
     @ObservedObject private var guest = GuestMode.shared
     @ObservedObject private var index = LibraryIndex.shared
     @AppStorage(Premium.guestModeKey, store: .standard) private var unlocked = false
     @AppStorage(GuestMode.unsplashKeyDefaultsKey, store: .standard) private var unsplashKey = ""
     @State private var isSwitching = false
+    @State private var problem: String?
+    @State private var setUp: FrameMode = .party
 
     private let columns = [GridItem(.adaptive(minimum: 170), spacing: 8)]
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Guest Mode").font(.title2.bold())
-                Text("PLUS")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.tint.opacity(0.2), in: Capsule())
+                Text("Home, Guest & Party").font(.title2.bold())
                 Spacer()
                 Button("Done", action: onDone).keyboardShortcut(.defaultAction)
             }
             .padding()
+            modeBar
+                .padding(.horizontal)
+                .padding(.bottom, 12)
             Divider()
-            if unlocked {
-                settingsForm
+            Picker("Set up", selection: $setUp) {
+                Label("Party", systemImage: FrameMode.party.systemImage).tag(FrameMode.party)
+                Label("Guest (Plus)", systemImage: FrameMode.guest.systemImage).tag(FrameMode.guest)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 280)
+            .padding(.top, 10)
+            if setUp == .party {
+                partyForm
+            } else if unlocked {
+                guestForm
             } else {
                 locked
             }
         }
-        .frame(width: 640, height: 640)
-        .task { await index.load() }
+        .frame(width: 640, height: 680)
+        .task {
+            setUp = guest.mode == .guest ? .guest : .party
+            await index.load()
+        }
     }
 
-    // MARK: Not bought yet
+    // MARK: Switching
+
+    private var modeBar: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Picker("Showing", selection: Binding(
+                get: { guest.mode },
+                set: { switchMode($0) }
+            )) {
+                ForEach(FrameMode.allCases) { mode in
+                    Label(mode.title, systemImage: mode.systemImage).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .disabled(isSwitching || guest.isBuilding || guest.isAddingPartyPhotos)
+            Text(modeDescription)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let problem {
+                Label(problem, systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    private var modeDescription: String {
+        switch guest.mode {
+        case .home:
+            return "The TVs show your connected albums as usual."
+        case .guest:
+            return "The TVs here and the frames that follow them show the Guest showcase, shuffled. Your albums are off the TVs until you switch back to Home. Photos you uploaded by hand aren't touched."
+        case .party:
+            return "The TVs here and the frames that follow them show only your party photos, shuffled. Switch back to Home and your albums return. Photos you uploaded by hand aren't touched."
+        }
+    }
+
+    private func switchMode(_ mode: FrameMode) {
+        guard mode != guest.mode else { return }
+        isSwitching = true
+        problem = nil
+        Task {
+            if let reason = await guest.setMode(mode) {
+                problem = reason
+                if mode != .home { setUp = mode }
+            } else {
+                scheduler.guestModeChanged()
+            }
+            isSwitching = false
+        }
+    }
+
+    // MARK: Party
+
+    private var partyForm: some View {
+        Form {
+            Section {
+                HStack {
+                    Button("Use Ticked Photos From the List") {
+                        Task { await addParty(coordinator.items.filter(\.isIncluded)) }
+                    }
+                    .disabled(coordinator.items.filter(\.isIncluded).isEmpty || guest.isAddingPartyPhotos)
+                    Button("Add Photo Files…") { chooseFiles() }
+                        .disabled(guest.isAddingPartyPhotos)
+                    if guest.isAddingPartyPhotos { ProgressView().controlSize(.small) }
+                    Spacer()
+                }
+                Text("Add an album, folder or Smart Folder to the main list as usual, tick the photos for the event, then use them here. Files are copied, so the party set keeps working after you clear the list.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Party photos: \(guest.partyPhotos.count)")
+            }
+
+            if !guest.partyPhotos.isEmpty {
+                Section {
+                    ForEach(guest.partyPhotos) { photo in
+                        HStack {
+                            Image(systemName: Self.symbol(for: photo))
+                                .foregroundStyle(.secondary)
+                            Text(photo.name).lineLimit(1)
+                            Spacer()
+                            Button {
+                                guest.removePartyPhoto(photo.id)
+                                partyChanged()
+                            } label: {
+                                Image(systemName: "minus.circle")
+                            }
+                            .buttonStyle(.borderless)
+                            .help("Take this photo out of the party set")
+                        }
+                    }
+                    Button("Remove All", role: .destructive) {
+                        guest.clearPartyPhotos()
+                        if guest.mode == .party {
+                            Task {
+                                await guest.setMode(.home)
+                                scheduler.guestModeChanged()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func addParty(_ items: [PhotoItem]) async {
+        let failed = await guest.addPartyPhotos(items)
+        problem = failed > 0 ? "\(failed) photo\(failed == 1 ? "" : "s") couldn't be read and weren't added." : nil
+        partyChanged()
+    }
+
+    /// In Party mode, changes go to the TVs right away.
+    private func partyChanged() {
+        if guest.mode == .party { scheduler.guestModeChanged() }
+    }
+
+    private func chooseFiles() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = [.image]
+        panel.message = "Choose photos for the party"
+        guard panel.runModal() == .OK else { return }
+        let items = panel.urls.map {
+            PhotoItem(origin: .file($0), name: $0.deletingPathExtension().lastPathComponent, group: "Party", sourceID: nil)
+        }
+        Task { await addParty(items) }
+    }
+
+    // MARK: Guest, not bought yet
 
     private var locked: some View {
         VStack(spacing: 14) {
@@ -57,30 +203,10 @@ struct GuestModeView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // MARK: Settings
+    // MARK: Guest settings
 
-    private var settingsForm: some View {
+    private var guestForm: some View {
         Form {
-            Section {
-                Picker("Mode", selection: Binding(
-                    get: { guest.isOn },
-                    set: { on in switchMode(on) }
-                )) {
-                    Label("Home", systemImage: "house").tag(false)
-                    Label("Guest", systemImage: "person.2.slash").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .disabled(isSwitching || guest.isBuilding)
-                Text(guest.isOn
-                    ? "The TVs here and the frames that follow them show the Guest showcase, shuffled. Your connected albums are off the TVs until you switch back."
-                    : "The TVs show your connected albums as usual.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text("Photos you uploaded by hand aren't touched, so check the TV for any you'd rather guests didn't see.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
             Section("Themes") {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
                     ForEach(GuestTheme.allCases) { theme in
@@ -130,7 +256,7 @@ struct GuestModeView: View {
                     Button(guest.isBuilding ? "Picking…" : (guest.showcase.isEmpty ? "Pick Photos" : "Pick New Photos")) {
                         Task {
                             await guest.rebuild()
-                            if guest.isOn { scheduler.guestModeChanged() }
+                            if guest.mode == .guest { scheduler.guestModeChanged() }
                         }
                     }
                     .disabled(guest.isBuilding || guest.settings.themes.isEmpty)
@@ -170,18 +296,13 @@ struct GuestModeView: View {
         .formStyle(.grouped)
     }
 
+    private static func symbol(for photo: PartyPhoto) -> String {
+        if case .library = photo.source { return "photo" }
+        return "doc.richtext"
+    }
+
     private func unsplashWork(_ pick: GuestPick) -> ArtWork? {
         if case .unsplash(let work) = pick.source { return work }
         return nil
-    }
-
-    private func switchMode(_ on: Bool) {
-        guard on != guest.isOn else { return }
-        isSwitching = true
-        Task {
-            await guest.setOn(on)
-            scheduler.guestModeChanged()
-            isSwitching = false
-        }
     }
 }

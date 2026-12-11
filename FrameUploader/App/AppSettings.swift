@@ -28,7 +28,7 @@ enum SettingsKey {
     static let shuffledDays = "shuffledDays"
     /// The day (see `DaySchedule.dayKey`) whose albums were last put on the TV.
     static let appliedScheduleDay = "appliedScheduleDay"
-    /// Whether the TV last got its Guest mode showcase (true) or its Home albums (false).
+    /// The `FrameMode` (home, guest, party) the TV was last changed over to.
     static let appliedGuestMode = "appliedGuestMode"
     /// Look for photos that resemble each other and skip all but one of each set.
     static let skipSimilar = "skipSimilar"
