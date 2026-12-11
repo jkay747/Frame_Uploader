@@ -166,7 +166,7 @@ async function showGallery() {
   show("gallery", "upload");
   const appURL = config.appDownloadURL;
   $("appLinks").innerHTML = appURL
-    ? `Have a Mac? <a href="${appURL}">Get PixtureFrame</a>, then <a href="frameuploader://party/${party.code}">open this party in PixtureFrame</a> to put these photos on your own frame.`
+    ? `Have a Mac? <a href="${appURL}">Join the PixtureFrame beta</a>, then <a href="frameuploader://party/${party.code}">open this party in PixtureFrame</a> to put these photos on your own frame.`
     : `Have a Mac with PixtureFrame? <a href="frameuploader://party/${party.code}">Open this party in the app</a>.`;
   const { data: rows, error } = await supabase.from("party_photos").select("storage_path").eq("party_id", party.id).order("created_at");
   if (error) { say(error.message, true); return; }

@@ -3,5 +3,5 @@
 window.FRAME_UPLOADER = {
   supabaseURL: "https://pqhivowrzdzwxxfhclqn.supabase.co",
   supabaseKey: "sb_publishable_sVLNlqabNpEMcMf5nwXYoA_2RaUDLoU",
-  appDownloadURL: "",
+  appDownloadURL: "https://projects.kay2ventures.com/#frame-uploader-beta",
 };
