@@ -1,9 +1,9 @@
 // Emails every guest who asked for it a link to the party photos: a web gallery, a link that opens
 // the party in PixtureFrame on a Mac, and where to get the app. Called by the host's PixtureFrame Mac app.
 //
-// Secrets: RESEND_API_KEY, FROM_EMAIL (an address on a domain verified in Resend),
-// APP_DOWNLOAD_URL (TestFlight or Mac App Store link), GALLERY_BASE_URL
-// (e.g. https://pixtureframe.com/party/).
+// Secret: RESEND_API_KEY. Optional overrides: FROM_EMAIL (default party@pixtureframe.com, verified
+// in Resend), APP_DOWNLOAD_URL (default: the beta sign-up form), GALLERY_BASE_URL
+// (default https://pixtureframe.com/party/).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
@@ -27,10 +27,11 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY")!;
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const resendKey = Deno.env.get("RESEND_API_KEY");
-  const from = Deno.env.get("FROM_EMAIL");
-  const appURL = Deno.env.get("APP_DOWNLOAD_URL") ?? "";
+  const from = Deno.env.get("FROM_EMAIL") ?? "PixtureFrame <party@pixtureframe.com>";
+  // The beta sign-up form until there's a public TestFlight or App Store link.
+  const appURL = Deno.env.get("APP_DOWNLOAD_URL") ?? "https://projects.kay2ventures.com/#frame-uploader-beta";
   const galleryBase = Deno.env.get("GALLERY_BASE_URL") ?? "https://pixtureframe.com/party/";
-  if (!resendKey || !from) return json({ error: "Email isn't set up yet (RESEND_API_KEY, FROM_EMAIL)." }, 500);
+  if (!resendKey) return json({ error: "Email isn't set up yet (RESEND_API_KEY)." }, 500);
 
   const { party_id, message } = await req.json().catch(() => ({}));
   if (!party_id) return json({ error: "party_id is required" }, 400);
@@ -53,7 +54,7 @@ Deno.serve(async (req) => {
     <p>Thanks for coming to ${escape(party.name)}! Here are everyone's photos.</p>
     ${note}
     <p><a href="${gallery}">See the party photos</a></p>
-    <p>Have a Mac? <a href="${appURL}">Get PixtureFrame</a>, then <a href="${openInApp}">open the party in PixtureFrame</a>
+    <p>Have a Mac? <a href="${appURL}">Join the PixtureFrame beta</a>, then <a href="${openInApp}">open the party in PixtureFrame</a>
     to put the photos on your own frame.</p>
     <p style="color:#888">Sent by PixtureFrame for the party host.</p>`;
 
