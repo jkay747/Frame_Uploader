@@ -1,6 +1,6 @@
 import Foundation
 
-/// Pictures prepared for a Fraimic, kept on this Mac. The frame shows one at a time; the rotation
+/// Pictures prepared for a Fraimic or Meural, kept on this Mac. The frame shows one at a time; the rotation
 /// in `DisplayStore` sends the next one when it's due.
 enum FraimicLibrary {
     static func directory(for displayID: UUID) -> URL {

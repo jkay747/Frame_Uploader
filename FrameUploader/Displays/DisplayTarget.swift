@@ -8,6 +8,7 @@ import Foundation
 /// promises what each one can really do; the window hides what a target's `capabilities` lack.
 enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case fraimic
+    case meural
     case googlePhotosAlbum
     case email
     case folderExport
@@ -17,6 +18,7 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .fraimic: return "Fraimic E Ink Canvas"
+        case .meural: return "NETGEAR Meural Canvas"
         case .googlePhotosAlbum: return "Google Photos Album"
         case .email: return "Email to a Frame"
         case .folderExport: return "Folder, USB Drive or SD Card"
@@ -26,6 +28,7 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
     var systemImage: String {
         switch self {
         case .fraimic: return "photo.artframe"
+        case .meural: return "rectangle.inset.filled"
         case .googlePhotosAlbum: return "photo.on.rectangle"
         case .email: return "envelope"
         case .folderExport: return "externaldrive"
@@ -33,9 +36,13 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 
     /// One line for the "Add a Frame" list: which frames this reaches.
+    /// Shows one picture at a time, chosen and rotated by this Mac.
+    var showsOneImage: Bool { self == .fraimic || self == .meural }
+
     var reaches: String {
         switch self {
         case .fraimic: return "Sends straight to a Fraimic 13.3\" canvas on this network."
+        case .meural: return "Sends straight to a Meural Canvas on this network, no NETGEAR sign-in."
         case .googlePhotosAlbum: return "Aura frames (Auto-Add), Google TV ambient mode (TCL and others), Nest Hub."
         case .email: return "Skylight and other frames with their own email address."
         case .folderExport: return "Pexar and other Frameo frames, TCL USB, any frame that reads a card or drive."

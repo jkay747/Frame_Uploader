@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// "Other Frames": set up frames besides the Samsung TV (Fraimic, Google Photos album, email, folder).
+/// "Other Frames": set up frames besides the Samsung TV (Fraimic, Meural, Google Photos album, email, folder).
 struct DisplaysView: View {
     let onDone: () -> Void
     @ObservedObject private var store = DisplayStore.shared
@@ -119,6 +119,7 @@ private struct DisplayEditor: View {
             }
             switch display.kind {
             case .fraimic: fraimicSection
+            case .meural: meuralSection
             case .googlePhotosAlbum: googleSection
             case .email: emailSection
             case .folderExport: folderSection
@@ -147,7 +148,7 @@ private struct DisplayEditor: View {
         }
     }
 
-    // MARK: Fraimic
+    // MARK: Fraimic and Meural
 
     private var orientationPicker: some View {
         Picker("Hangs", selection: Binding(
@@ -164,22 +165,50 @@ private struct DisplayEditor: View {
             TextField("Address", text: Binding(get: { display.host ?? "" }, set: { display.host = $0 }), prompt: Text("fraimic.local or 192.168.1.50"))
             orientationPicker
             HStack {
-                Button(isChecking ? "Checking…" : "Check Connection") { Task { await checkFraimic() } }
-                    .disabled(isChecking)
-                if let checkResult {
-                    Text(checkResult).font(.caption).foregroundStyle(.secondary)
-                }
+                checkButton
             }
             Text("Only the 13.3\" canvas is supported so far. The frame's Wi-Fi is off while it sleeps: tap it to wake it, or set a wake schedule in the Fraimic app that matches the rotation below.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+        rotationSection
+    }
+
+    @ViewBuilder
+    private var meuralSection: some View {
+        Section("Meural Canvas") {
+            TextField("IP address", text: Binding(get: { display.host ?? "" }, set: { display.host = $0 }), prompt: Text("192.168.1.60"))
+            orientationPicker
+            HStack {
+                checkButton
+            }
+            Text("Find the Canvas's IP address in the Meural app (Canvas settings) or your router's device list. Photos are shown as a Meural \"postcard\": after its preview time the Canvas goes back to its own playlist until the next change below, so pick a rotation at least as often as that preview time.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        rotationSection
+    }
+
+    @ViewBuilder
+    private var checkButton: some View {
+        Button(isChecking ? "Checking…" : "Check Connection") { Task { await checkConnection() } }
+            .disabled(isChecking)
+        if let checkResult {
+            Text(checkResult).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var rotationSection: some View {
         Section("Rotation") {
             Picker("Change picture", selection: Binding(
                 get: { display.rotationMinutes ?? 0 },
                 set: { display.rotationMinutes = $0 }
             )) {
                 Text("Only when I send photos").tag(0)
+                Text("Every 5 minutes").tag(5)
+                Text("Every 15 minutes").tag(15)
+                Text("Every 30 minutes").tag(30)
                 Text("Every hour").tag(60)
                 Text("Every 3 hours").tag(180)
                 Text("Every 6 hours").tag(360)
@@ -192,7 +221,7 @@ private struct DisplayEditor: View {
             HStack {
                 Button("Show Next Picture Now") { Task { await store.showNext(on: display.id) } }
                     .disabled(count == 0)
-                Button("Clear Rotation", role: .destructive) { clearFraimic() }
+                Button("Clear Rotation", role: .destructive) { clearRotation() }
                     .disabled(count == 0)
             }
             Text("This Mac keeps the pictures and sends the next one when it's due, so it needs to be awake and on the same network.")
@@ -201,21 +230,30 @@ private struct DisplayEditor: View {
         }
     }
 
-    private func checkFraimic() async {
+    private func checkConnection() async {
         isChecking = true
         defer { isChecking = false }
-        let target = FraimicTarget(display: display)
-        if await target.isReachable() == true {
-            let info = await target.info()
+        let reachable: Bool
+        var info: String?
+        if display.kind == .meural {
+            let target = MeuralTarget(display: display)
+            reachable = await target.isReachable() == true
+            if reachable { info = await target.info() }
+        } else {
+            let target = FraimicTarget(display: display)
+            reachable = await target.isReachable() == true
+            if reachable { info = await target.info() }
+        }
+        if reachable {
             checkResult = "Connected" + (info.map { ": \($0)." } ?? ".")
         } else {
             checkResult = "No answer. Check the address, and that the frame is awake."
         }
     }
 
-    private func clearFraimic() {
+    private func clearRotation() {
         let ids = store.records(for: display.id).map(\.remoteID)
-        let target = FraimicTarget(display: display)
+        let target = store.makeTarget(for: display)
         Task {
             try? await target.remove(ids)
             store.removeRecords(remoteIDs: Set(ids), for: display.id)
@@ -364,7 +402,7 @@ struct SendToDisplaysView: View {
                 Divider()
                 Toggle("Skip photos a frame already has", isOn: $skipDuplicates)
                 Toggle("Replace my previous send", isOn: $replacePrevious)
-                    .help("Removes photos this app sent to a frame earlier that aren't in this batch. Works for Fraimic, Google Photos albums and folders; email can't take photos back.")
+                    .help("Removes photos this app sent to a frame earlier that aren't in this batch. Works for Fraimic, Meural, Google Photos albums and folders; email can't take photos back.")
             }
             HStack {
                 Button("Set Up Frames…", action: onManage)

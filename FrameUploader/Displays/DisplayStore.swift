@@ -110,6 +110,10 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
             case .portraitAnticlockwise:
                 return RenderSpec(size: CGSize(width: 1200, height: 1600), format: .spectra6(rotation: 90), maxBytes: nil)
             }
+        case .meural:
+            // Canvas II screens are 1920 × 1080; the Canvas turns the picture itself when hung upright.
+            let size = resolvedOrientation.isPortrait ? CGSize(width: 1080, height: 1920) : CGSize(width: 1920, height: 1080)
+            return RenderSpec(size: size, format: .jpeg(quality: 0.9), maxBytes: 3_000_000)
         case .googlePhotosAlbum:
             return .keepShape
         case .email, .folderExport:
@@ -121,6 +125,10 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
         var display = SavedDisplay(kind: kind, name: kind.title)
         switch kind {
         case .fraimic: display.name = "Fraimic Canvas"
+        case .meural:
+            display.name = "Meural Canvas"
+            display.host = ""
+            display.rotationMinutes = 60
         case .googlePhotosAlbum: display.name = "Frame Uploader"
         case .email: display.name = "Skylight Frame"
         case .folderExport:
@@ -239,6 +247,7 @@ final class DisplayStore: ObservableObject {
     func makeTarget(for display: SavedDisplay) -> DisplayTarget {
         switch display.kind {
         case .fraimic: return FraimicTarget(display: display)
+        case .meural: return MeuralTarget(display: display)
         case .googlePhotosAlbum: return GooglePhotosAlbumTarget(display: display, store: self)
         case .email: return EmailTarget(display: display)
         case .folderExport: return FolderExportTarget(display: display)
@@ -247,7 +256,7 @@ final class DisplayStore: ObservableObject {
 
     // MARK: - Fraimic rotation
 
-    /// Checks once a minute whether a Fraimic is due a new picture. A sleeping frame (Wi-Fi off)
+    /// Checks once a minute whether a Fraimic or Meural is due a new picture. A sleeping frame (Wi-Fi off)
     /// is simply tried again next minute, so the change lands as soon as it wakes.
     func startRotation() {
         guard rotationTimer == nil else { return }
@@ -260,7 +269,7 @@ final class DisplayStore: ObservableObject {
 
     func rotateDueDisplays() {
         let now = Date()
-        for display in displays where display.kind == .fraimic {
+        for display in displays where display.kind.showsOneImage {
             let minutes = display.rotationMinutes ?? 0
             guard minutes > 0, !rotating.contains(display.id) else { continue }
             let last = display.lastChangedAt ?? .distantPast
@@ -294,7 +303,7 @@ final class DisplayStore: ObservableObject {
         guard let display = self.display(id) else { return false }
         rotating.insert(id)
         defer { rotating.remove(id) }
-        let target = FraimicTarget(display: display)
+        let target = makeTarget(for: display)
         statusLines[id] = "Sending a picture to \(display.name)…"
         do {
             try await target.show(itemID)
@@ -303,10 +312,11 @@ final class DisplayStore: ObservableObject {
                 $0.lastChangedAt = Date()
             }
             let name = records(for: id).first { $0.remoteID == itemID }?.name ?? "a picture"
-            statusLines[id] = "Showing \(name) (sent \(Date().formatted(date: .omitted, time: .shortened)); it takes about 30 seconds to draw)."
+            let drawing = display.kind == .fraimic ? "; it takes about 30 seconds to draw" : ""
+            statusLines[id] = "Showing \(name) (sent \(Date().formatted(date: .omitted, time: .shortened))\(drawing))."
             return true
         } catch {
-            log.error("Fraimic show failed: \(error.localizedDescription, privacy: .public)")
+            log.error("Showing a picture failed: \(error.localizedDescription, privacy: .public)")
             statusLines[id] = "Couldn't reach \(display.name): \(error.localizedDescription) It will try again in a minute if rotation is on."
             return false
         }

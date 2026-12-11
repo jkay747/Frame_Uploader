@@ -1020,7 +1020,7 @@ struct DisplaySendOptions {
 }
 
 extension UploadCoordinator {
-    /// Sends the ticked photos to other frames (Fraimic, Google Photos album, email, folder),
+    /// Sends the ticked photos to other frames (Fraimic, Meural, Google Photos album, email, folder),
     /// each drawn for that frame's own screen. The Samsung TV upload is unchanged.
     func sendToDisplays(_ options: DisplaySendOptions) {
         let photos = items.filter(\.isIncluded)
@@ -1164,11 +1164,13 @@ extension UploadCoordinator {
                 }
                 summary.notes.append(line)
 
-                // A Fraimic shows one picture: put the first new one up now.
+                // A Fraimic or Meural shows one picture: put the first new one up now.
                 if target.capabilities.contains(.showsOneImage), let firstNewID {
                     statusText = "Sending the first picture to \(display.name)…"
                     if await store.show(firstNewID, on: display.id) {
-                        summary.notes.append("\(display.name) is drawing the first picture now (about 30 seconds).")
+                        summary.notes.append(display.kind == .fraimic
+                            ? "\(display.name) is drawing the first picture now (about 30 seconds)."
+                            : "\(display.name) is showing the first picture now.")
                     } else {
                         summary.notes.append(store.statusLines[display.id] ?? "\(display.name) didn't answer; the pictures are saved and will show when it wakes, if rotation is on.")
                     }
