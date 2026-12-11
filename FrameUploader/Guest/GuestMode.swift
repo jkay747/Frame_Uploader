@@ -479,8 +479,11 @@ final class GuestMode: ObservableObject {
     /// Guest showcase.
     nonisolated static func photoItems(sourceID: UUID) async -> [PhotoItem] {
         let saved = readSaved()
-        if saved?.resolvedMode == .party {
-            return await partyItems(saved?.party ?? [], sourceID: sourceID)
+        let mode = saved?.resolvedMode ?? .home
+        // A vacation-rental host's welcome and info cards go in with the photos.
+        let hostCards = HostWelcome.photoItems(for: mode, sourceID: sourceID)
+        if mode == .party {
+            return hostCards + (await partyItems(saved?.party ?? [], sourceID: sourceID))
         }
         let picks = saved?.showcase ?? []
         let libraryIDs = picks.compactMap { pick -> String? in
@@ -490,7 +493,7 @@ final class GuestMode: ObservableObject {
         let names = await Task.detached(priority: .userInitiated) {
             Dictionary(PhotoLibrary.assets(withIDs: libraryIDs).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
         }.value
-        return picks.compactMap { pick in
+        return hostCards + picks.compactMap { pick in
             switch pick.source {
             case .library(let identifier):
                 // Deleted from Photos since it was picked.

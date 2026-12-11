@@ -16,7 +16,20 @@ struct GuestModeView: View {
     @AppStorage(GuestMode.unsplashKeyDefaultsKey, store: .standard) private var unsplashKey = ""
     @State private var isSwitching = false
     @State private var problem: String?
-    @State private var setUp: FrameMode = .party
+    @State private var setUp: SetUpTab = .party
+
+    /// The part of the window being set up.
+    enum SetUpTab: Hashable {
+        case party, guest, host
+
+        var systemImage: String {
+            switch self {
+            case .party: return FrameMode.party.systemImage
+            case .guest: return FrameMode.guest.systemImage
+            case .host: return "key"
+            }
+        }
+    }
 
     private let columns = [GridItem(.adaptive(minimum: 170), spacing: 8)]
 
@@ -38,24 +51,31 @@ struct GuestModeView: View {
                 .padding(.bottom, 12)
             Divider()
             Picker("Set up", selection: $setUp) {
-                Label("Party", systemImage: FrameMode.party.systemImage).tag(FrameMode.party)
-                Label("Guest", systemImage: FrameMode.guest.systemImage).tag(FrameMode.guest)
+                Label("Party", systemImage: SetUpTab.party.systemImage).tag(SetUpTab.party)
+                Label("Guest", systemImage: SetUpTab.guest.systemImage).tag(SetUpTab.guest)
+                Label("Host", systemImage: SetUpTab.host.systemImage).tag(SetUpTab.host)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 280)
+            .frame(width: 380)
             .padding(.top, 10)
             if !unlocked {
                 locked
-            } else if setUp == .party {
-                partyForm
             } else {
-                guestForm
+                switch setUp {
+                case .party: partyForm
+                case .guest: guestForm
+                case .host: HostWelcomeForm()
+                }
             }
         }
         .frame(width: 640, height: 680)
         .task {
-            setUp = guest.mode == .guest ? .guest : .party
+            if HostWelcome.shared.info.enabled {
+                setUp = .host
+            } else {
+                setUp = guest.mode == .guest ? .guest : .party
+            }
             await index.load()
         }
     }
@@ -103,7 +123,7 @@ struct GuestModeView: View {
         Task {
             if let reason = await guest.setMode(mode) {
                 problem = reason
-                if mode != .home { setUp = mode }
+                if mode == .party { setUp = .party } else if mode == .guest { setUp = .guest }
             } else {
                 scheduler.guestModeChanged()
             }
@@ -283,21 +303,38 @@ struct GuestModeView: View {
     private var locked: some View {
         VStack(spacing: 14) {
             Image(systemName: setUp.systemImage).font(.system(size: 44)).foregroundStyle(.secondary)
-            Text(setUp == .party ? "Put up just the party photos in one tap" : "Show guests scenery, not the family")
+            Text(lockedTitle)
                 .font(.title3.bold())
-            Text(setUp == .party
-                ? "Party mode swaps your albums for only the photos you pick for a party or event, on the TV and the frames that follow it. Switch back to Home mode and your albums return."
-                : "Guest mode swaps your albums for a showcase of photos with no faces in them, from your own library and Unsplash, around themes you pick: mountains, beach, city and more. Switch back to Home mode and your albums return.")
+            Text(lockedDescription)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: 460)
-            Text("Guest and Party modes will be part of Frame Uploader Plus. Purchasing isn't built yet.")
+            Text("Guest, Party and Host will be part of Frame Uploader Plus. Purchasing isn't built yet.")
                 .font(.callout)
             Button("Unlock for Testing") { unlocked = true }
                 .buttonStyle(.borderedProminent)
         }
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var lockedTitle: String {
+        switch setUp {
+        case .party: return "Put up just the party photos in one tap"
+        case .guest: return "Show guests scenery, not the family"
+        case .host: return "Welcome your rental guests on the TV"
+        }
+    }
+
+    private var lockedDescription: String {
+        switch setUp {
+        case .party:
+            return "Party mode swaps your albums for only the photos you pick for a party or event, on the TV and the frames that follow it. Switch back to Home mode and your albums return."
+        case .guest:
+            return "Guest mode swaps your albums for a showcase of photos with no faces in them, from your own library and Unsplash, around themes you pick: mountains, beach, city and more. Switch back to Home mode and your albums return."
+        case .host:
+            return "For Airbnb and VRBO hosts: a welcome card with your guest's name, the Wi-Fi with a scan-to-join code, house rules, checkout steps and your local favorites, shown between the photos in Guest mode."
+        }
     }
 
     // MARK: Guest settings
