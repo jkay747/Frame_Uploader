@@ -1,0 +1,140 @@
+import SwiftUI
+
+/// Signing in to a FrameUploader account with a code sent by email.
+struct CloudSignInView: View {
+    @ObservedObject private var cloud = PartyCloud.shared
+    @State private var email = ""
+    @State private var code = ""
+    @State private var codeSent = false
+
+    var body: some View {
+        if let signedIn = cloud.email {
+            HStack {
+                Label(signedIn, systemImage: "person.crop.circle.badge.checkmark")
+                Spacer()
+                Button("Sign Out") { cloud.signOut() }
+            }
+        } else {
+            TextField("Email", text: $email, prompt: Text("you@example.com"))
+            if codeSent {
+                TextField("Code from the email", text: $code)
+                HStack {
+                    Button("Sign In") { Task { await cloud.verify(email: email.trimmingCharacters(in: .whitespaces), code: code.trimmingCharacters(in: .whitespaces)) } }
+                        .disabled(code.count < 6 || cloud.isBusy)
+                    Button("Send a New Code") { Task { await cloud.sendCode(to: email) } }
+                        .disabled(cloud.isBusy)
+                }
+            } else {
+                Button("Email Me a Sign-In Code") {
+                    Task {
+                        await cloud.sendCode(to: email.trimmingCharacters(in: .whitespaces))
+                        codeSent = cloud.problem == nil
+                    }
+                }
+                .disabled(!email.contains("@") || cloud.isBusy)
+            }
+        }
+    }
+}
+
+/// The cloud party controls in the Party set-up.
+struct PartyCloudSection: View {
+    @ObservedObject private var cloud = PartyCloud.shared
+    @ObservedObject private var uploads = PartyUploads.shared
+    @State private var message = ""
+    @State private var emailResult: String?
+
+    var body: some View {
+        Section("FrameUploader cloud party") {
+            if !PartyCloudConfig.isConfigured {
+                Text("The FrameUploader party service isn't connected in this build yet.")
+                    .foregroundStyle(.secondary)
+            } else {
+                CloudSignInView()
+                if cloud.isSignedIn {
+                    if let party = cloud.party {
+                        LabeledContent("Party", value: "\(party.name) (code \(party.code))")
+                        LabeledContent("Guests signed up", value: "\(cloud.guests.count)")
+                        LabeledContent("Photos in the party", value: "\(cloud.photoCount)")
+                        Toggle("Guests can still add photos", isOn: Binding(
+                            get: { party.uploadsOpen },
+                            set: { open in Task { await cloud.setUploadsOpen(open) } }
+                        ))
+                        TextField("A note for the email (optional)", text: $message, axis: .vertical)
+                        HStack {
+                            Button("Email Guests Their Links") {
+                                Task { emailResult = await cloud.emailGuests(message: message) }
+                            }
+                            .disabled(cloud.isBusy || cloud.guests.filter(\.wantsLink).isEmpty)
+                            Spacer()
+                            Button("Leave This Party") {
+                                cloud.leaveParty()
+                                Task { await uploads.syncWithMode() }
+                            }
+                        }
+                        if let emailResult {
+                            Text(emailResult).font(.caption).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        Button("Start a Cloud Party") {
+                            Task {
+                                await cloud.startParty(named: uploads.partyName)
+                                if !uploads.enabled { await uploads.setEnabled(true) } else { await uploads.syncWithMode() }
+                            }
+                        }
+                        .disabled(cloud.isBusy)
+                    }
+                }
+                if let problem = cloud.problem {
+                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+                Text("Guests scan the QR code, sign up with their email and add photos from anywhere, even on mobile data. After the party, each guest who asked gets an email with a link to everyone's photos, and a link that opens the party in Frame Uploader on a Mac with the photos already in the list.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// Opening a party link (frameuploader://party/<code>): the party's photos go into the main list.
+struct OpenPartyView: View {
+    let code: String
+    var onDone: () -> Void
+
+    @EnvironmentObject private var coordinator: UploadCoordinator
+    @ObservedObject private var cloud = PartyCloud.shared
+    @State private var result: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("Open Party Photos", systemImage: "party.popper").font(.title2.bold())
+            Text("Sign in with the email you used at the party to get everyone's photos into the list, ready to send to your frames.")
+                .foregroundStyle(.secondary)
+            Form { CloudSignInView() }
+                .formStyle(.grouped)
+                .frame(height: 150)
+            if let problem = cloud.problem {
+                Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            }
+            if let result {
+                Text(result)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", action: onDone)
+                Button(cloud.isBusy ? "Getting Photos…" : "Get the Photos") {
+                    Task {
+                        guard let opened = await cloud.openParty(code: code) else { return }
+                        coordinator.add(urls: opened.urls)
+                        result = "Added \(opened.urls.count) photos from \(opened.name)."
+                        onDone()
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!cloud.isSignedIn || cloud.isBusy)
+            }
+        }
+        .padding(24)
+        .frame(width: 480)
+    }
+}

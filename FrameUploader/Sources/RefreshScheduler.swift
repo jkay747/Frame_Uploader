@@ -66,7 +66,11 @@ final class RefreshScheduler: ObservableObject {
             retries[tv.id] = nil
         }
         updateNextRun()
-        Task { await refreshNow(showSummary: false) }
+        Task {
+            // The guest upload page runs only in Party mode.
+            await PartyUploads.shared.syncWithMode()
+            await refreshNow(showSummary: false)
+        }
     }
 
     private func guestModeChangeDue(_ tv: FrameTV) -> Bool {

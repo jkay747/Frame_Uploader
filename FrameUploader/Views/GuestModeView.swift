@@ -10,6 +10,8 @@ struct GuestModeView: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @ObservedObject private var guest = GuestMode.shared
     @ObservedObject private var index = LibraryIndex.shared
+    @ObservedObject private var party = PartyUploads.shared
+    @State private var emailProblem: String?
     @AppStorage(Premium.guestModeKey, store: .standard) private var unlocked = false
     @AppStorage(GuestMode.unsplashKeyDefaultsKey, store: .standard) private var unsplashKey = ""
     @State private var isSwitching = false
@@ -131,6 +133,10 @@ struct GuestModeView: View {
                 Text("Party photos: \(guest.partyPhotos.count)")
             }
 
+            PartyCloudSection()
+            guestUploadsSection
+            afterPartySection
+
             if !guest.partyPhotos.isEmpty {
                 Section {
                     ForEach(guest.partyPhotos) { photo in
@@ -162,6 +168,90 @@ struct GuestModeView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    // MARK: Guest uploads
+
+    @ViewBuilder
+    private var guestUploadsSection: some View {
+        Section("Guests add their photos") {
+            Toggle("Show a QR code guests can scan to add photos", isOn: Binding(
+                get: { party.enabled },
+                set: { on in Task { await party.setEnabled(on) } }
+            ))
+            if party.enabled {
+                TextField("Party name", text: $party.partyName, prompt: Text("Sam's 40th"))
+                Toggle("Put the QR code in the slideshow on the TV", isOn: $party.showQROnTV)
+                if let url = party.uploadURL {
+                    HStack(alignment: .top, spacing: 16) {
+                        if let qr = party.qrImage {
+                            Image(nsImage: qr)
+                                .interpolation(.none)
+                                .resizable()
+                                .frame(width: 140, height: 140)
+                        }
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(url.absoluteString).font(.callout.monospaced()).textSelection(.enabled)
+                            HStack {
+                                Button("Open Page") { NSWorkspace.shared.open(url) }
+                                Button("Copy Link") {
+                                    NSPasteboard.general.clearContents()
+                                    NSPasteboard.general.setString(url.absoluteString, forType: .string)
+                                }
+                                Button("New Link") { Task { await party.makeNewLink() } }
+                                    .help("Makes a new QR code; the old one stops working")
+                            }
+                            Text("\(party.guests.count) guest\(party.guests.count == 1 ? "" : "s") sent \(party.guests.reduce(0, { $0 + $1.photos })) photos.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } else if guest.mode != .party {
+                    Text("The upload page opens when you switch to Party mode.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if let problem = party.problem {
+                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+                Text("The page is served by this Mac, so guests need to be on the same Wi-Fi and the Mac needs to stay awake. Guest Wi-Fi networks that keep devices apart won't work. Guests' photos go up on the TV about a minute after they send them; remove any you don't want from the list below.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var afterPartySection: some View {
+        if party.enabled || !party.guests.isEmpty {
+            Section("After the party") {
+                Text("\(party.guestEmails.count) guest\(party.guestEmails.count == 1 ? "" : "s") asked for a link to the photos.")
+                HStack {
+                    Button(party.isSavingAlbum ? "Saving…" : "Save Party Photos to an Apple Photos Album") {
+                        Task { await party.saveAlbumToPhotos() }
+                    }
+                    .disabled(party.isSavingAlbum || guest.partyPhotos.isEmpty)
+                    if party.isSavingAlbum { ProgressView().controlSize(.small) }
+                }
+                if let note = party.albumNote {
+                    Text(note).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                }
+                TextField("Link to the shared photos", text: $party.shareLink, prompt: Text("https://www.icloud.com/sharedalbum/…"))
+                HStack {
+                    Button("Email Guests the Link") { emailProblem = party.emailGuests() }
+                        .disabled(party.guestEmails.isEmpty)
+                    Spacer()
+                    Button("Clear Guest List", role: .destructive) { party.clearGuests() }
+                        .disabled(party.guests.isEmpty)
+                }
+                if let emailProblem {
+                    Text(emailProblem).font(.caption).foregroundStyle(.orange)
+                }
+                Text("Opens a new email in your mail app with every guest in Bcc, so guests don't see each other's addresses. Any link works: an iCloud shared album with Public Website on, a Google Photos shared album, or a Dropbox folder.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     private func addParty(_ items: [PhotoItem]) async {
