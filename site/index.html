@@ -110,6 +110,11 @@ h2{font-family:var(--serif);font-weight:600;font-size:clamp(30px,3.6vw,42px);lin
 .upsell a{color:var(--plus);font-weight:600}
 .pricing-note{margin-top:30px;padding:16px 20px;border-radius:12px;background:rgba(255,255,255,.08);color:#dfe1fb;font-size:16px}
 
+.shots{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:start}
+@media(max-width:900px){.shots{grid-template-columns:1fr}}
+.shot{margin:0}
+.shot img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);box-shadow:0 24px 48px -28px rgba(31,42,36,.45)}
+.shot figcaption{font-size:15px;color:var(--muted);margin-top:10px}
 .roadmap{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
 @media(max-width:800px){.roadmap{grid-template-columns:1fr}}
 .rm{border:1px dashed #cdbf9b;border-radius:var(--radius);padding:22px 24px;background:#fbf7ee}
@@ -214,6 +219,18 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
         <h3>Every TV, every home</h3>
         <p>Living room, bedroom, the beach house. Each Frame keeps its own albums and schedule, and PixtureFrame knows which home your Mac is in.</p>
       </div>
+    </div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <div class="eyebrow">See it in action</div>
+    <h2>What you see is what the Frame shows</h2>
+    <p class="section-lede">Every photo is previewed exactly as it will hang on the TV, and art from open museum collections is a search away.</p>
+    <div class="shots">
+      <figure class="shot"><img src="/img/app-main.jpg" width="1040" height="700" alt="PixtureFrame's main window: a grid of Hokusai prints previewed for the Frame TV, with Smart crop and Blurred fill choices under each, and an Upload 30 Photos button." loading="lazy"><figcaption>The upload list, with Hokusai prints from The Met mixed in. Each one shows its fit: Smart crop or Blurred fill.</figcaption></figure>
+      <figure class="shot"><img src="/img/app-art.jpg" width="860" height="608" alt="The Public Domain Art browser showing impressionist paintings from the Art Institute of Chicago, with Type, Category, Subject and Artist filters." loading="lazy"><figcaption>Public Domain Art: searching the Art Institute of Chicago for impressionist paintings.</figcaption></figure>
     </div>
   </div>
 </section>
