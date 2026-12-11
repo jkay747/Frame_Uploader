@@ -93,6 +93,13 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
     var folderBookmark: Data?
     var folderPath: String?
 
+    /// The Samsung TV whose connected albums, day schedule and Guest mode this frame follows: each
+    /// scheduled refresh of that TV sends the same photos here too. Nil: only manual sends.
+    var followsTVID: UUID?
+
+    /// Email can't follow a schedule: every send waits for someone to press Send in Mail.
+    var canFollowSchedule: Bool { kind != .email }
+
     var resolvedOrientation: FrameOrientation { orientation ?? .landscape }
     var resolvedHost: String { (host ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
     var resolvedPreset: FrameSizePreset { sizePreset ?? .skylight }
@@ -177,6 +184,11 @@ final class DisplayStore: ObservableObject {
     }
 
     func display(_ id: UUID) -> SavedDisplay? { displays.first { $0.id == id } }
+
+    /// Frames that get a TV's scheduled photos too.
+    func followers(of tvID: UUID) -> [SavedDisplay] {
+        displays.filter { $0.followsTVID == tvID && $0.canFollowSchedule }
+    }
 
     @discardableResult
     func add(_ kind: DisplayKind) -> SavedDisplay {

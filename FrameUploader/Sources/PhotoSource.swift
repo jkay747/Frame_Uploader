@@ -11,6 +11,8 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case artAlbum(id: UUID)
         /// Photos a Smart Folder found in Apple Photos (see `SmartFolderStore`).
         case smartFolder(id: UUID)
+        /// Guest mode's showcase for one TV (see `GuestMode`). Hidden from the connected albums list.
+        case guestShowcase
     }
 
     var id = UUID()
@@ -41,6 +43,7 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case .googleAlbum: return "Google Photos"
         case .artAlbum: return "Public Domain Art"
         case .smartFolder: return "Smart Folder"
+        case .guestShowcase: return "Guest Mode"
         }
     }
 
@@ -50,6 +53,7 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case .googleAlbum: return "link"
         case .artAlbum: return "building.columns"
         case .smartFolder: return "sparkles.rectangle.stack"
+        case .guestShowcase: return "person.2.slash"
         }
     }
 }
@@ -89,8 +93,25 @@ final class SourceStore: ObservableObject {
     /// The active TV's albums that refresh on the schedule.
     var autoRefreshSources: [PhotoSource] { activeSources.filter(\.autoRefresh) }
 
+    /// A TV's connected albums (not its Guest showcase).
     func sources(for tvID: UUID) -> [PhotoSource] {
-        sources.filter { $0.tvID == tvID }
+        sources.filter { $0.tvID == tvID && $0.kind != .guestShowcase }
+    }
+
+    /// The TV's Guest showcase, made the first time it's needed. It never refreshes on its own:
+    /// the scheduler puts it up in Guest mode and takes it off in Home mode.
+    func guestSource(for tvID: UUID) -> PhotoSource {
+        if let existing = existingGuestSource(for: tvID) { return existing }
+        var source = PhotoSource(kind: .guestShowcase, title: "Guest showcase")
+        source.tvID = tvID
+        source.autoRefresh = false
+        sources.append(source)
+        save()
+        return source
+    }
+
+    func existingGuestSource(for tvID: UUID) -> PhotoSource? {
+        sources.first { $0.tvID == tvID && $0.kind == .guestShowcase }
     }
 
     func autoRefreshSources(for tvID: UUID) -> [PhotoSource] {
@@ -195,6 +216,9 @@ final class SourceStore: ObservableObject {
             guard let album = ArtAlbumStore.readAlbum(albumID) else { throw PhotoSourceError.artAlbumMissing }
             let items = album.works.map { $0.photoItem(sourceID: source.id, group: album.name) }
             return Snapshot(title: album.name, items: items)
+
+        case .guestShowcase:
+            return Snapshot(title: "Guest showcase", items: await GuestMode.photoItems(sourceID: source.id))
 
         case .smartFolder(let folderID):
             guard await PhotoLibrary.requestAccess() else { throw PhotoSourceError.photosAccessDenied }

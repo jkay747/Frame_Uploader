@@ -47,7 +47,30 @@ final class RefreshScheduler: ObservableObject {
     }
 
     func isEnabled(for tv: FrameTV) -> Bool {
-        isEnabled && !tv.host.isEmpty && !store.autoRefreshSources(for: tv.id).isEmpty
+        isEnabled && hasWork(tv)
+    }
+
+    /// The TV (or a frame following its schedule) has something to put up or take down:
+    /// connected albums, or a Guest showcase to show or take off.
+    private func hasWork(_ tv: FrameTV) -> Bool {
+        let reachable = !tv.host.isEmpty || !DisplayStore.shared.followers(of: tv.id).isEmpty
+        let content = !store.autoRefreshSources(for: tv.id).isEmpty
+            || GuestMode.shared.isOn
+            || store.existingGuestSource(for: tv.id) != nil
+        return reachable && content
+    }
+
+    /// Call when Guest mode is switched on or off: every TV here changes over right away.
+    func guestModeChanged() {
+        for tv in tvStore.tvsHere {
+            retries[tv.id] = nil
+        }
+        updateNextRun()
+        Task { await refreshNow(showSummary: false) }
+    }
+
+    private func guestModeChangeDue(_ tv: FrameTV) -> Bool {
+        tv.defaults.bool(forKey: SettingsKey.appliedGuestMode) != GuestMode.shared.isOn
     }
 
     /// TVs whose albums refresh on a schedule from where the Mac is now.
@@ -111,7 +134,7 @@ final class RefreshScheduler: ObservableObject {
     /// here that has some.
     func refreshNow(showSummary: Bool = true, tvIDs: [UUID]? = nil) async {
         let tvs = tvIDs.map { ids in ids.compactMap { tvStore.tv($0) } } ?? tvStore.tvsHere
-        for tv in tvs where !store.autoRefreshSources(for: tv.id).isEmpty {
+        for tv in tvs where hasWork(tv) {
             await run(tv, showSummary: showSummary && tvs.count == 1)
         }
     }
@@ -148,8 +171,11 @@ final class RefreshScheduler: ObservableObject {
         var candidates = [RefreshSchedule.current(tvDefaults).nextRun(after: start)]
         let retryAt = retries[tv.id]?.at
         if let retryAt { candidates.append(retryAt) }
+        if guestModeChangeDue(tv), retryAt == nil {
+            candidates.append(Date())
+        }
         let day = DaySchedule.current(tvDefaults)
-        if day.enabled {
+        if day.enabled, !GuestMode.shared.isOn {
             if dayChangeDue(day, tv: tv), retryAt == nil {
                 candidates.append(Date())
             } else {
@@ -178,12 +204,15 @@ final class RefreshScheduler: ObservableObject {
         // A manual upload is running: try again at the next check.
         guard !coordinator.isBusy else { return }
         let name = tvStore.hasSeveralTVs ? "\(tv.name): " : ""
-        guard !tv.host.isEmpty else {
+        let hasTV = !tv.host.isEmpty
+        let followers = DisplayStore.shared.followers(of: tv.id)
+        guard hasTV || !followers.isEmpty else {
             record("\(name)This TV isn't set up yet.", for: tv)
             return
         }
         let albums = store.autoRefreshSources(for: tv.id)
-        guard !albums.isEmpty else { return }
+        let guestOn = GuestMode.shared.isOn
+        let modeChanged = guestModeChangeDue(tv)
 
         let tvDefaults = tv.defaults
         let day = DaySchedule.current(tvDefaults)
@@ -191,29 +220,52 @@ final class RefreshScheduler: ObservableObject {
         let refreshing: [PhotoSource]
         var clearing: [PhotoSource] = []
         var slideshow: DaySlideshow?
-        if day.enabled {
-            let weekday = day.activeWeekday(at: startedAt)
-            refreshing = albums.filter { $0.isScheduled(on: weekday) }
-            clearing = albums.filter { !$0.isScheduled(on: weekday) }
-            slideshow = DaySlideshow(shuffle: day.shuffles(on: weekday), isNewDay: dayChangeDue(day, tv: tv))
+        if guestOn {
+            // Guest mode: the showcase goes up, shuffled, and the family's albums come off.
+            refreshing = [store.guestSource(for: tv.id)]
+            clearing = albums
+            slideshow = DaySlideshow(shuffle: true, isNewDay: modeChanged)
         } else {
-            refreshing = albums
+            if day.enabled {
+                let weekday = day.activeWeekday(at: startedAt)
+                refreshing = albums.filter { $0.isScheduled(on: weekday) }
+                clearing = albums.filter { !$0.isScheduled(on: weekday) }
+                slideshow = DaySlideshow(shuffle: day.shuffles(on: weekday), isNewDay: dayChangeDue(day, tv: tv) || modeChanged)
+            } else {
+                refreshing = albums
+            }
+            // Back in Home mode: the Guest showcase comes off. Cheap when it isn't on the TV.
+            if let guest = store.existingGuestSource(for: tv.id) { clearing.append(guest) }
         }
+        guard !refreshing.isEmpty || !clearing.isEmpty else { return }
 
         isRefreshing = true
         log.info("Refreshing \(refreshing.count) connected album(s) on \(tv.name, privacy: .public), taking \(clearing.count) off for the day")
-        let succeeded = await coordinator.refresh(
-            refreshing.map(\.id),
-            clearing: clearing.map(\.id),
-            slideshow: slideshow,
-            showSummary: showSummary
-        )
+        var succeeded = true
+        if hasTV {
+            succeeded = await coordinator.refresh(
+                refreshing.map(\.id),
+                clearing: clearing.map(\.id),
+                clearingNote: guestOn ? "Off the TV while Guest mode is on." : nil,
+                slideshow: slideshow,
+                showSummary: showSummary
+            )
+        }
+        // Frames that follow this TV get the same photos. Their problems (a Fraimic asleep, say)
+        // show in the Other Frames window and don't make the TV retry, unless there's no TV.
+        if !followers.isEmpty {
+            let fed = await coordinator.feedFollowers(of: tv.id, sourceIDs: refreshing.map(\.id))
+            if !hasTV { succeeded = fed }
+        }
         isRefreshing = false
         var retry = retries[tv.id] ?? Retry()
         // Today's albums are up. If the TV couldn't be reached, retries below keep trying,
         // and once they run out the day isn't tried again until the next refresh or change time.
-        if day.enabled, succeeded || retry.left == 0 {
-            tvDefaults.set(day.dayKey(at: startedAt), forKey: SettingsKey.appliedScheduleDay)
+        if succeeded || retry.left == 0 {
+            if day.enabled, !guestOn {
+                tvDefaults.set(day.dayKey(at: startedAt), forKey: SettingsKey.appliedScheduleDay)
+            }
+            tvDefaults.set(guestOn, forKey: SettingsKey.appliedGuestMode)
         }
 
         setAnchor(Date(), for: tv)

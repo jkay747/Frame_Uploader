@@ -24,6 +24,8 @@ struct ContentView: View {
     @State private var showingMixInOptions = false
     @State private var showingDisplays = false
     @State private var showingSendToDisplays = false
+    @State private var showingGuestMode = false
+    @ObservedObject private var guestMode = GuestMode.shared
     @ObservedObject private var displayStore = DisplayStore.shared
     @AppStorage(SettingsKey.artMixInEnabled, store: .standard) private var artMixIn = AppSettings.defaultArtMixInEnabled
     @AppStorage(SettingsKey.artMixInCount, store: .standard) private var artMixInCount = AppSettings.defaultArtMixInCount
@@ -100,6 +102,12 @@ struct ContentView: View {
                     Label("Other Frames", systemImage: "photo.artframe")
                 }
                 .help("Set up other frames: Fraimic, a Google Photos album for Aura or Google TV, email to Skylight, or a folder or card for Frameo and USB frames")
+                Button {
+                    showingGuestMode = true
+                } label: {
+                    Label(guestMode.isOn ? "Guest Mode On" : "Guest Mode", systemImage: guestMode.isOn ? "person.2.slash.fill" : "person.2.slash")
+                }
+                .help("Home and Guest mode: show guests a showcase of scenery with no faces instead of your albums")
                 Button(role: .destructive) {
                     coordinator.clear()
                 } label: {
@@ -205,6 +213,10 @@ struct ContentView: View {
             DisplaysView { showingDisplays = false }
                 .frame(width: 720, height: 540)
         }
+        .sheet(isPresented: $showingGuestMode) {
+            GuestModeView { showingGuestMode = false }
+                .environmentObject(scheduler)
+        }
         .sheet(isPresented: $showingSendToDisplays) {
             SendToDisplaysView(
                 onManage: {
@@ -232,7 +244,7 @@ struct ContentView: View {
     }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingTVSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays
+        showingAlbumPicker || showingTVSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode
     }
 
     private var emptyState: some View {

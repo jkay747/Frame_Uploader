@@ -124,6 +124,9 @@ private struct DisplayEditor: View {
             case .email: emailSection
             case .folderExport: folderSection
             }
+            if display.canFollowSchedule {
+                followSection
+            }
             if let status = store.statusLines[display.id] {
                 Section("Latest") {
                     Text(status).font(.callout).foregroundStyle(.secondary)
@@ -145,6 +148,25 @@ private struct DisplayEditor: View {
             if let fresh = all.first(where: { $0.id == display.id }), fresh != display {
                 display = fresh
             }
+        }
+    }
+
+    // MARK: Following a TV's schedule
+
+    private var followSection: some View {
+        Section("Schedule") {
+            Picker("Follow", selection: Binding(
+                get: { display.followsTVID },
+                set: { display.followsTVID = $0 }
+            )) {
+                Text("Only when I press Send to Frames").tag(UUID?.none)
+                ForEach(TVStore.shared.tvs) { tv in
+                    Text("\(tv.name)'s albums and day schedule").tag(UUID?.some(tv.id))
+                }
+            }
+            Text("When this follows a TV, each scheduled refresh of that TV sends its albums for the day here too, or the Guest showcase in Guest mode. Photos from albums that are off for the day are taken off frames that can delete. It works even if the TV itself isn't set up.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 

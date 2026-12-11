@@ -47,6 +47,7 @@ private struct MenuBarContent: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @EnvironmentObject private var scheduler: RefreshScheduler
     @EnvironmentObject private var tvStore: TVStore
+    @ObservedObject private var guestMode = GuestMode.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -68,6 +69,18 @@ private struct MenuBarContent: View {
             Task { await scheduler.refreshNow(showSummary: false) }
         }
         .disabled(coordinator.isWorking)
+        if Premium.guestModeUnlocked {
+            Toggle("Guest Mode", isOn: Binding(
+                get: { guestMode.isOn },
+                set: { on in
+                    Task {
+                        await guestMode.setOn(on)
+                        scheduler.guestModeChanged()
+                    }
+                }
+            ))
+            .disabled(guestMode.isBuilding)
+        }
         Button("Open Frame Uploader") {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
