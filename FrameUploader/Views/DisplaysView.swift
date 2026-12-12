@@ -369,7 +369,7 @@ private struct DisplayEditor: View {
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
         panel.prompt = "Use Folder"
-        panel.message = "Choose where Frame Uploader puts photos for \(display.name)."
+        panel.message = "Choose where PixtureFrame puts photos for \(display.name)."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             display.folderBookmark = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)

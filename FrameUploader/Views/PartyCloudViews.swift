@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Signing in to a FrameUploader account with a code sent by email.
+/// Signing in to a PixtureFrame account with a code sent by email.
 struct CloudSignInView: View {
     @ObservedObject private var cloud = PartyCloud.shared
     @State private var email = ""
@@ -15,7 +15,7 @@ struct CloudSignInView: View {
                 Button("Sign Out") { cloud.signOut() }
             }
         } else {
-            TextField("Email", text: $email, prompt: Text("you@example.com"))
+            TextField("Party Host's Email", text: $email, prompt: Text("you@example.com"))
             if codeSent {
                 TextField("Code from the email", text: $code)
                 HStack {
@@ -45,9 +45,9 @@ struct PartyCloudSection: View {
     @State private var emailResult: String?
 
     var body: some View {
-        Section("FrameUploader cloud party") {
+        Section("Start a Pixture Party") {
             if !PartyCloudConfig.isConfigured {
-                Text("The FrameUploader party service isn't connected in this build yet.")
+                Text("The PixtureFrame party service isn't connected in this build yet.")
                     .foregroundStyle(.secondary)
             } else {
                 CloudSignInView()
@@ -76,7 +76,7 @@ struct PartyCloudSection: View {
                             Text(emailResult).font(.caption).foregroundStyle(.secondary)
                         }
                     } else {
-                        Button("Start a Cloud Party") {
+                        Button("Start the Party") {
                             Task {
                                 await cloud.startParty(named: uploads.partyName)
                                 if !uploads.enabled { await uploads.setEnabled(true) } else { await uploads.syncWithMode() }
@@ -88,7 +88,7 @@ struct PartyCloudSection: View {
                 if let problem = cloud.problem {
                     Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                 }
-                Text("Guests scan the QR code, sign up with their email and add photos from anywhere, even on mobile data. After the party, each guest who asked gets an email with a link to everyone's photos, and a link that opens the party in Frame Uploader on a Mac with the photos already in the list.")
+                Text("Guests scan the QR code, sign up with their email and add photos from anywhere, even on mobile data. After the party, each guest who asked gets an email with a link to everyone's photos, and a link that opens the party in PixtureFrame on a Mac with the photos already in the list.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -96,7 +96,7 @@ struct PartyCloudSection: View {
     }
 }
 
-/// Opening a party link (frameuploader://party/<code>): the party's photos go into the main list.
+/// Opening a party link (pixtureframe://party/<code>): the party's photos go into the main list.
 struct OpenPartyView: View {
     let code: String
     var onDone: () -> Void

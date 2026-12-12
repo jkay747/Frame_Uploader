@@ -278,13 +278,13 @@ final class GuestMode: ObservableObject {
         case .home:
             break
         case .guest:
-            guard Premium.guestModeUnlocked else { return "Guest mode is part of Frame Uploader Plus." }
+            guard Premium.guestModeUnlocked else { return "Guest mode is part of PixtureFrame Plus." }
             if showcase.isEmpty { await rebuild() }
             guard !showcase.isEmpty else {
                 return lastBuildNote ?? "No pictures fit yet, so Guest mode stayed off."
             }
         case .party:
-            guard Premium.guestModeUnlocked else { return "Party mode is part of Frame Uploader Plus." }
+            guard Premium.guestModeUnlocked else { return "Party mode is part of PixtureFrame Plus." }
             guard !partyPhotos.isEmpty else { return "Pick some party photos first." }
         }
         mode = new

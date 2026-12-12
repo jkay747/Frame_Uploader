@@ -1,4 +1,4 @@
-# Shipping Frame Uploader to testers with TestFlight
+# Shipping PixtureFrame to testers with TestFlight
 
 The project is already set up for an App Store Connect upload:
 
@@ -26,7 +26,7 @@ The app now runs in the App Sandbox, so it keeps its settings in a new place. Yo
 ## 2. Create the app record in App Store Connect
 
 1. Go to [App Store Connect › Apps](https://appstoreconnect.apple.com/apps), click **+ › New App**.
-2. Platform **macOS**, Name **Frame Uploader** (must be unique on the store; add a word if it's taken), Primary language English (U.S.), Bundle ID **com.kay2ventures.FrameUploader**, SKU anything (e.g. `frameuploader`), Full Access.
+2. Platform **macOS**, Name **PixtureFrame** (must be unique on the store; add a word if it's taken), Primary language English (U.S.), Bundle ID **com.kay2ventures.FrameUploader**, SKU anything (e.g. `frameuploader`), Full Access.
    - If the bundle ID isn't in the list, register it at [Certificates, IDs & Profiles › Identifiers](https://developer.apple.com/account/resources/identifiers/list) (App ID, explicit, same ID), then come back.
 
 ## 3. Archive and upload

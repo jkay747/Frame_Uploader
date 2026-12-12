@@ -14,7 +14,7 @@ struct FrameUploaderApp: App {
     }
 
     var body: some Scene {
-        Window("Frame Uploader", id: "main") {
+        Window("PixtureFrame", id: "main") {
             ContentView()
                 .environmentObject(coordinator)
                 .environmentObject(scheduler)
@@ -34,7 +34,7 @@ struct FrameUploaderApp: App {
         }
 
         // While automatic refresh is on, the app stays here after its window is closed.
-        MenuBarExtra("Frame Uploader", systemImage: "photo.artframe", isInserted: $autoRefreshEnabled) {
+        MenuBarExtra("PixtureFrame", systemImage: "photo.artframe", isInserted: $autoRefreshEnabled) {
             MenuBarContent()
                 .environmentObject(coordinator)
                 .environmentObject(scheduler)
@@ -91,12 +91,12 @@ private struct MenuBarContent: View {
         .pickerStyle(.inline)
         .disabled(guestMode.isBuilding || coordinator.isWorking)
         Divider()
-        Button("Open Frame Uploader") {
+        Button("Open PixtureFrame") {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
         }
         Divider()
-        Button("Quit Frame Uploader") {
+        Button("Quit PixtureFrame") {
             NSApp.terminate(nil)
         }
         .keyboardShortcut("q")

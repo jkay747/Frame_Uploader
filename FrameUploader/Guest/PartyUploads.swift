@@ -26,12 +26,13 @@ struct PartyGuest: Codable, Identifiable, Hashable, Sendable {
 @MainActor
 final class PartyUploads: ObservableObject {
     static let shared = PartyUploads()
+    nonisolated static let defaultPartyName = "My Pixture Party"
 
     @Published private(set) var enabled = false
     @Published var showQROnTV = true {
         didSet { if showQROnTV != oldValue { save(); refreshTVSoon(after: 2) } }
     }
-    @Published var partyName = "the party" {
+    @Published var partyName = PartyUploads.defaultPartyName {
         didSet { if partyName != oldValue { save(); server?.partyName = displayName } }
     }
     /// The link to the shared photos that guests are emailed afterwards.
@@ -69,7 +70,8 @@ final class PartyUploads: ObservableObject {
         if let saved = Self.readSaved() {
             enabled = saved.enabled
             showQROnTV = saved.showQROnTV
-            partyName = saved.partyName
+            // Parties saved with the old default name get the new one.
+            partyName = saved.partyName == "the party" ? Self.defaultPartyName : saved.partyName
             shareLink = saved.shareLink
             token = saved.token
             guests = saved.guests
@@ -99,7 +101,7 @@ final class PartyUploads: ObservableObject {
 
     private var displayName: String {
         let trimmed = partyName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "the party" : trimmed
+        return trimmed.isEmpty ? Self.defaultPartyName : trimmed
     }
 
     var guestEmails: [String] {
@@ -120,7 +122,7 @@ final class PartyUploads: ObservableObject {
     /// Starts or stops the upload page to match the mode: it runs only in Party mode with uploads on.
     func syncWithMode() async {
         let wanted = enabled && GuestMode.shared.mode == .party && Premium.guestModeUnlocked
-        // With a cloud party, the QR code opens the FrameUploader guest page instead, which works
+        // With a cloud party, the QR code opens the PixtureFrame guest page instead, which works
         // from anywhere; the Mac only fetches what guests send.
         let cloud = PartyCloud.shared
         if wanted, cloud.isSignedIn, let link = cloud.guestLink {
@@ -323,7 +325,7 @@ final class PartyUploads: ObservableObject {
         isSavingAlbum = true
         defer { isSavingAlbum = false }
         guard await PhotoLibrary.requestAccess() else {
-            albumNote = "Frame Uploader needs access to Photos. Turn it on in System Settings › Privacy & Security › Photos."
+            albumNote = "PixtureFrame needs access to Photos. Turn it on in System Settings › Privacy & Security › Photos."
             return
         }
         let photos = GuestMode.shared.partyPhotos
