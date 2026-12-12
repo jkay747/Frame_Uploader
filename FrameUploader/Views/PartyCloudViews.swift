@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Signing in to a FrameUploader account with a code sent by email.
+/// Signing in to a PixtureFrame account with a code sent by email.
 struct CloudSignInView: View {
     @ObservedObject private var cloud = PartyCloud.shared
     @State private var email = ""
@@ -96,7 +96,7 @@ struct PartyCloudSection: View {
     }
 }
 
-/// Opening a party link (frameuploader://party/<code>): the party's photos go into the main list.
+/// Opening a party link (pixtureframe://party/<code>): the party's photos go into the main list.
 struct OpenPartyView: View {
     let code: String
     var onDone: () -> Void

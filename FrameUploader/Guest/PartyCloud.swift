@@ -36,17 +36,17 @@ enum PartyCloudError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: return "The FrameUploader party service isn't set up in this build yet."
+        case .notConfigured: return "The PixtureFrame party service isn't set up in this build yet."
         case .signedOut: return "Sign in to your PixtureFrame account first."
         case .server(let message): return message
         }
     }
 }
 
-/// The FrameUploader account (email code sign-in) and cloud parties: guests anywhere sign up on the
+/// The PixtureFrame account (email code sign-in) and cloud parties: guests anywhere sign up on the
 /// guest page and add photos; this Mac puts them on the TVs, uploads the host's own party photos so
 /// guests see them too, and asks the service to email guests the links afterwards. A party link
-/// (frameuploader://party/<code>) opens any party you belong to with its photos in the list.
+/// (pixtureframe://party/<code>) opens any party you belong to with its photos in the list.
 ///
 /// The refresh token is kept in the Keychain; the current party in party-cloud.json.
 @MainActor

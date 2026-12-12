@@ -122,7 +122,7 @@ final class PartyUploads: ObservableObject {
     /// Starts or stops the upload page to match the mode: it runs only in Party mode with uploads on.
     func syncWithMode() async {
         let wanted = enabled && GuestMode.shared.mode == .party && Premium.guestModeUnlocked
-        // With a cloud party, the QR code opens the FrameUploader guest page instead, which works
+        // With a cloud party, the QR code opens the PixtureFrame guest page instead, which works
         // from anywhere; the Mac only fetches what guests send.
         let cloud = PartyCloud.shared
         if wanted, cloud.isSignedIn, let link = cloud.guestLink {
@@ -325,7 +325,7 @@ final class PartyUploads: ObservableObject {
         isSavingAlbum = true
         defer { isSavingAlbum = false }
         guard await PhotoLibrary.requestAccess() else {
-            albumNote = "Frame Uploader needs access to Photos. Turn it on in System Settings › Privacy & Security › Photos."
+            albumNote = "PixtureFrame needs access to Photos. Turn it on in System Settings › Privacy & Security › Photos."
             return
         }
         let photos = GuestMode.shared.partyPhotos

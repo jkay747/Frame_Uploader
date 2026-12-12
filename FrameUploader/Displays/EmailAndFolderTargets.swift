@@ -106,7 +106,7 @@ final class FolderExportTarget: DisplayTarget {
             throw DisplayError.notSetUp("The folder for \(name) can't be found. If it's on a card or drive, plug it in, or choose the folder again.")
         }
         guard url.startAccessingSecurityScopedResource() else {
-            throw DisplayError.notSetUp("Frame Uploader isn't allowed to write to that folder any more. Choose it again in the Frames window.")
+            throw DisplayError.notSetUp("PixtureFrame isn't allowed to write to that folder any more. Choose it again in the Frames window.")
         }
         guard FileManager.default.fileExists(atPath: url.path) else {
             url.stopAccessingSecurityScopedResource()
