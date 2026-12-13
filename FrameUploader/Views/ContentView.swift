@@ -25,7 +25,7 @@ struct ContentView: View {
     @State private var showingDisplays = false
     @State private var showingSendToDisplays = false
     @State private var showingGuestMode = false
-    /// A party link (frameuploader://party/<code>) waiting to be opened.
+    /// A party link (pixtureframe://party/<code>) waiting to be opened.
     @State private var openPartyCode: String?
     @ObservedObject private var guestMode = GuestMode.shared
     @ObservedObject private var displayStore = DisplayStore.shared
@@ -218,7 +218,7 @@ struct ContentView: View {
                 .frame(width: 720, height: 540)
         }
         .onOpenURL { url in
-            guard url.scheme == "frameuploader", url.host == "party" else { return }
+            guard ["pixtureframe", "frameuploader"].contains(url.scheme ?? ""), url.host == "party" else { return }
             let code = url.lastPathComponent.lowercased()
             if !code.isEmpty, code != "/" { openPartyCode = code }
         }

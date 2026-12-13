@@ -88,7 +88,7 @@ private struct TVSettingsView: View {
                     .disabled(tvHost.isEmpty || isTesting)
                 }
                 statusView
-                Text("The first time you connect, the TV asks whether to allow “Frame Uploader”. Choose Allow with your TV remote. The TV must be on or in Art Mode.")
+                Text("The first time you connect, the TV asks whether to allow “PixtureFrame”. Choose Allow with your TV remote. The TV must be on or in Art Mode.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

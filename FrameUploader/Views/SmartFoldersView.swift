@@ -32,7 +32,7 @@ struct SmartFoldersView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(tvStore.hasSeveralTVs ? "Smart Folders for \(tvStore.activeTV.name)" : "Smart Folders")
                     .font(.headline)
-                Text("Pick photos you love and Frame Uploader learns what they have in common, then finds more like them in your Photos library. Matches wait for you to review, or go to the TV on their own, a few a day. Everything is worked out on this Mac; no photos leave it.")
+                Text("Pick photos you love and PixtureFrame learns what they have in common, then finds more like them in your Photos library. Matches wait for you to review, or go to the TV on their own, a few a day. Everything is worked out on this Mac; no photos leave it.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

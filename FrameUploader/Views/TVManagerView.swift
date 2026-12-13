@@ -140,7 +140,7 @@ struct TVCheckView: View {
         .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
 
         if found == 0 {
-            Text("If a TV should be here, make sure it's on (not unplugged or in deep sleep) and on the same Wi-Fi network as this Mac. If macOS asked whether Frame Uploader may find devices on your local network, allow it in System Settings › Privacy & Security › Local Network.")
+            Text("If a TV should be here, make sure it's on (not unplugged or in deep sleep) and on the same Wi-Fi network as this Mac. If macOS asked whether PixtureFrame may find devices on your local network, allow it in System Settings › Privacy & Security › Local Network.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

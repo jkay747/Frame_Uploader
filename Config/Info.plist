@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Party links in guest emails: frameuploader://party/<code> opens the party's photos. -->
+	<!-- Party links in guest emails: pixtureframe://party/<code> opens the party's photos. frameuploader:// is the old scheme, kept so earlier emails still work. -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -10,14 +10,15 @@
 			<string>com.kay2ventures.FrameUploader.party</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>pixtureframe</string>
 				<string>frameuploader</string>
 			</array>
 		</dict>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Frame Uploader reads the albums you choose so it can resize those photos and send them to your Frame TV.</string>
+	<string>PixtureFrame reads the albums you choose so it can resize those photos and send them to your Frame TV.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Frame Uploader connects to your Samsung Frame TV and other frames, such as a Fraimic canvas, on your home network to send them photos.</string>
+	<string>PixtureFrame connects to your Samsung Frame TV and other frames, such as a Fraimic canvas, on your home network to send them photos.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- The TV only speaks plain HTTP or TLS with a self-signed certificate on the local network. -->

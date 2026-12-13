@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
   if (!party || recipients.length === 0) return json({ sent: 0 });
 
   const gallery = `${galleryBase}?p=${party.code}&view=gallery`;
-  const openInApp = `frameuploader://party/${party.code}`;
+  const openInApp = `pixtureframe://party/${party.code}`;
   const note = typeof message === "string" && message.trim() ? `<p>${escape(message.trim())}</p>` : "";
   const html = `
     <p>Thanks for coming to ${escape(party.name)}! Here are everyone's photos.</p>

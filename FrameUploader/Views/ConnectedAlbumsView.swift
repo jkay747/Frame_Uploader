@@ -384,7 +384,7 @@ private struct ScheduleSettings: View {
             .font(.caption)
             .foregroundStyle(.secondary)
 
-            Toggle("Open Frame Uploader at login", isOn: $openAtLogin)
+            Toggle("Open PixtureFrame at login", isOn: $openAtLogin)
                 .onChange(of: openAtLogin) { _, newValue in
                     guard newValue != LoginItem.isEnabled else { return }
                     loginError = LoginItem.setEnabled(newValue)
@@ -396,7 +396,7 @@ private struct ScheduleSettings: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("Refreshes happen while Frame Uploader is running. With automatic refresh on, closing the window leaves the app running in the menu bar. If the Mac was asleep at refresh time, the refresh runs soon after it wakes. The TV must be on or in Art Mode.")
+            Text("Refreshes happen while PixtureFrame is running. With automatic refresh on, closing the window leaves the app running in the menu bar. If the Mac was asleep at refresh time, the refresh runs soon after it wakes. The TV must be on or in Art Mode.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -494,7 +494,7 @@ private struct GoogleLinkSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Connect a Google Photos Album")
                 .font(.headline)
-            Text("In Google Photos, open the album and click Share › Create link (or Copy link). Paste the link here. Anyone with the link can see the album, and Frame Uploader reads it the same way, without signing in to Google.")
+            Text("In Google Photos, open the album and click Share › Create link (or Copy link). Paste the link here. Anyone with the link can see the album, and PixtureFrame reads it the same way, without signing in to Google.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

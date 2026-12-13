@@ -22,7 +22,7 @@ final class TVPhotoBrowser: ObservableObject {
         /// One line under the preview: where the photo came from.
         var origin: String {
             if !albumTitles.isEmpty { return "From " + albumTitles.map { "“\($0)”" }.joined(separator: ", ") }
-            if isManualUpload { return "Uploaded with Frame Uploader" }
+            if isManualUpload { return "Uploaded with PixtureFrame" }
             return "Added another way"
         }
     }

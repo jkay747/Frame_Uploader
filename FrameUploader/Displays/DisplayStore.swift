@@ -136,7 +136,7 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
             display.name = "Meural Canvas"
             display.host = ""
             display.rotationMinutes = 60
-        case .googlePhotosAlbum: display.name = "Frame Uploader"
+        case .googlePhotosAlbum: display.name = "PixtureFrame"
         case .email: display.name = "Skylight Frame"
         case .folderExport:
             display.name = "Photo Frame Card"

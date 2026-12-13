@@ -17,7 +17,7 @@ enum PhotoLibraryError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .accessDenied:
-            return "Frame Uploader doesn't have access to your Photos library. Allow it in System Settings › Privacy & Security › Photos."
+            return "PixtureFrame doesn't have access to your Photos library. Allow it in System Settings › Privacy & Security › Photos."
         case .assetMissing:
             return "This photo is no longer in your Photos library."
         case .loadFailed(let reason):

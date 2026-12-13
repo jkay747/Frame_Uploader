@@ -50,9 +50,9 @@ enum ArtCatalog {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = 30
         configuration.httpAdditionalHeaders = [
-            "User-Agent": "FrameUploader/1.0 (macOS photo uploader for Samsung Frame TVs)",
+            "User-Agent": "PixtureFrame/1.0 (macOS photo app for digital frames)",
             // The Art Institute asks API users to identify themselves with this header.
-            "AIC-User-Agent": "FrameUploader (macOS app)",
+            "AIC-User-Agent": "PixtureFrame (macOS app)",
         ]
         configuration.urlCache = URLCache(memoryCapacity: 20_000_000, diskCapacity: 200_000_000)
         return URLSession(configuration: configuration)
