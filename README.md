@@ -40,7 +40,7 @@ Fit and crop choices are remembered between sessions: add the same photo again a
 
 ## Build and run
 
-1. Open `FrameUploader.xcodeproj` in Xcode.
+1. Open `PixtureFrame.xcodeproj` in Xcode.
 2. Choose **Product › Run** (⌘R).
 
 No Apple developer account is needed. The app is signed to run on your own Mac. To keep a copy outside Xcode, choose **Product › Archive**, then **Distribute App › Copy App**, and drag `PixtureFrame.app` into Applications.
@@ -106,7 +106,7 @@ macOS 15 and later ask before an app may talk to devices on your home network. I
 
 If the switch is already on, or the app isn't listed, macOS may be confused by rebuilt copies of the app. By default the project is signed "to run locally", which gives every build a slightly different identity. Signing with your free Apple ID makes the identity stable:
 
-1. In Xcode, select the **FrameUploader** project, then the **FrameUploader** target, then **Signing & Capabilities**.
+1. In Xcode, select the **PixtureFrame** project, then the **PixtureFrame** target, then **Signing & Capabilities**.
 2. Turn on **Automatically manage signing**, and choose your **Personal Team** (add your Apple ID under Xcode › Settings › Accounts if it isn't listed).
 3. Build and run again. Allow the local network prompt when it appears.
 
@@ -131,13 +131,17 @@ Because the app is signed locally, macOS may ask for Photos or local network per
 
 | Folder | What's there |
 | --- | --- |
-| `FrameUploader/TV` | Art Mode protocol: a websocket to `wss://<tv>:8002/api/v2/channels/com.samsung.art-app` for commands, plus the TCP socket the TV opens for each image transfer. |
-| `FrameUploader/Imaging` | Subject detection (Vision), crop geometry, blurred-fill rendering, JPEG encoding. |
-| `FrameUploader/Library` | Folder scanning and Apple Photos (PhotoKit) access. |
-| `FrameUploader/Sources` | Connected albums, reading Google Photos share links, and the refresh schedule. |
-| `FrameUploader/Upload` | Upload flow, duplicate/replace bookkeeping, preview generation. |
-| `FrameUploader/Views` | SwiftUI windows and settings. |
+| `PixtureFrame/TV` | Art Mode protocol: a websocket to `wss://<tv>:8002/api/v2/channels/com.samsung.art-app` for commands, plus the TCP socket the TV opens for each image transfer. |
+| `PixtureFrame/Imaging` | Subject detection (Vision), crop geometry, blurred-fill rendering, JPEG encoding. |
+| `PixtureFrame/Library` | Folder scanning and Apple Photos (PhotoKit) access. |
+| `PixtureFrame/Sources` | Connected albums, reading Google Photos share links, and the refresh schedule. |
+| `PixtureFrame/Upload` | Upload flow, duplicate/replace bookkeeping, preview generation. |
+| `PixtureFrame/Views` | SwiftUI windows and settings. |
 
 The upload history lives in `~/Library/Application Support/FrameUploader/uploads.json`, and crop choices in `adjustments.json` in the same folder.
 
 The Art Mode protocol isn't documented by Samsung. This implementation follows the open-source [samsung-tv-ws-api](https://github.com/xchwarze/samsung-tv-ws-api) project.
+
+## Names
+
+The app, Xcode project, scheme and source folder are all **PixtureFrame**. A few internal names keep the old FrameUploader name on purpose, so existing installs carry over: the bundle ID `com.kay2ventures.FrameUploader` (tied to App Store Connect and TestFlight), the `~/Library/Application Support/FrameUploader/` data folder, the per-TV settings and Keychain keys, and the log subsystem.

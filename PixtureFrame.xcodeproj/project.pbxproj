@@ -11,9 +11,9 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		F1A000000000000000000002 /* FrameUploader */ = {
+		F1A000000000000000000002 /* PixtureFrame */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = FrameUploader;
+			path = PixtureFrame;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -32,7 +32,7 @@
 		F1A000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
-				F1A000000000000000000002 /* FrameUploader */,
+				F1A000000000000000000002 /* PixtureFrame */,
 				F1A000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -48,9 +48,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		F1A000000000000000000006 /* FrameUploader */ = {
+		F1A000000000000000000006 /* PixtureFrame */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = F1A00000000000000000000B /* Build configuration list for PBXNativeTarget "FrameUploader" */;
+			buildConfigurationList = F1A00000000000000000000B /* Build configuration list for PBXNativeTarget "PixtureFrame" */;
 			buildPhases = (
 				F1A000000000000000000007 /* Sources */,
 				F1A000000000000000000003 /* Frameworks */,
@@ -61,12 +61,12 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				F1A000000000000000000002 /* FrameUploader */,
+				F1A000000000000000000002 /* PixtureFrame */,
 			);
-			name = FrameUploader;
+			name = PixtureFrame;
 			packageProductDependencies = (
 			);
-			productName = FrameUploader;
+			productName = PixtureFrame;
 			productReference = F1A000000000000000000001 /* PixtureFrame.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -85,7 +85,7 @@
 					};
 				};
 			};
-			buildConfigurationList = F1A00000000000000000000A /* Build configuration list for PBXProject "FrameUploader" */;
+			buildConfigurationList = F1A00000000000000000000A /* Build configuration list for PBXProject "PixtureFrame" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -99,7 +99,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				F1A000000000000000000006 /* FrameUploader */,
+				F1A000000000000000000006 /* PixtureFrame */,
 			);
 		};
 /* End PBXProject section */
@@ -188,7 +188,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/FrameUploader.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Config/PixtureFrame.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -206,7 +206,6 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kay2ventures.FrameUploader;
-				PRODUCT_MODULE_NAME = FrameUploader;
 				PRODUCT_NAME = PixtureFrame;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -218,7 +217,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Config/FrameUploader.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Config/PixtureFrame.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -236,7 +235,6 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kay2ventures.FrameUploader;
-				PRODUCT_MODULE_NAME = FrameUploader;
 				PRODUCT_NAME = PixtureFrame;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -246,7 +244,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		F1A00000000000000000000A /* Build configuration list for PBXProject "FrameUploader" */ = {
+		F1A00000000000000000000A /* Build configuration list for PBXProject "PixtureFrame" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				F1A00000000000000000000C /* Debug */,
@@ -255,7 +253,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		F1A00000000000000000000B /* Build configuration list for PBXNativeTarget "FrameUploader" */ = {
+		F1A00000000000000000000B /* Build configuration list for PBXNativeTarget "PixtureFrame" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				F1A00000000000000000000E /* Debug */,
