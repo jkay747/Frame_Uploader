@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @main
-struct FrameUploaderApp: App {
+struct PixtureFrameApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var coordinator = UploadCoordinator()
     @StateObject private var scheduler = RefreshScheduler()
