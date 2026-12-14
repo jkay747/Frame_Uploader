@@ -150,24 +150,23 @@ enum FraimicDiscovery {
         let names = await withCheckedContinuation { (continuation: CheckedContinuation<[NWEndpoint], Never>) in
             let browser = NWBrowser(for: .bonjour(type: "_http._tcp", domain: "local."), using: .tcp)
             let queue = DispatchQueue(label: "fraimic-bonjour")
-            var found: [NWEndpoint] = []
-            var finished = false
-            func finish() {
-                guard !finished else { return }
-                finished = true
-                browser.cancel()
-                continuation.resume(returning: found)
+            let state = OnceBox<[NWEndpoint]>(initial: [])
+            let finish: @Sendable () -> Void = {
+                if let found = state.finish() {
+                    browser.cancel()
+                    continuation.resume(returning: found)
+                }
             }
             browser.browseResultsChangedHandler = { results, _ in
-                found = results.map(\.endpoint).filter { endpoint in
+                state.set(results.map(\.endpoint).filter { endpoint in
                     if case .service(let name, _, _, _) = endpoint {
                         return name.lowercased().hasPrefix("fraimic")
                     }
                     return false
-                }
+                })
             }
-            browser.stateUpdateHandler = { state in
-                if case .failed = state { finish() }
+            browser.stateUpdateHandler = { browserState in
+                if case .failed = browserState { finish() }
             }
             browser.start(queue: queue)
             queue.asyncAfter(deadline: .now() + timeout) { finish() }
@@ -192,15 +191,15 @@ enum FraimicDiscovery {
             }
             let connection = NWConnection(to: endpoint, using: parameters)
             let queue = DispatchQueue(label: "fraimic-resolve")
-            var finished = false
-            func finish(_ host: String?) {
-                guard !finished else { return }
-                finished = true
-                connection.cancel()
-                continuation.resume(returning: host)
+            let state = OnceBox<Void>(initial: ())
+            let finish: @Sendable (String?) -> Void = { host in
+                if state.finish() != nil {
+                    connection.cancel()
+                    continuation.resume(returning: host)
+                }
             }
-            connection.stateUpdateHandler = { state in
-                switch state {
+            connection.stateUpdateHandler = { connectionState in
+                switch connectionState {
                 case .ready:
                     if case .hostPort(let host, _) = connection.currentPath?.remoteEndpoint,
                        case .ipv4(let address) = host {
@@ -217,5 +216,27 @@ enum FraimicDiscovery {
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + timeout) { finish(nil) }
         }
+    }
+}
+
+/// A value set from callbacks on any queue, handed out once by `finish()`.
+private final class OnceBox<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Value
+    private var finished = false
+
+    init(initial: Value) { value = initial }
+
+    func set(_ new: Value) {
+        lock.lock(); defer { lock.unlock() }
+        value = new
+    }
+
+    /// The value the first time; nil after that.
+    func finish() -> Value? {
+        lock.lock(); defer { lock.unlock() }
+        guard !finished else { return nil }
+        finished = true
+        return value
     }
 }
