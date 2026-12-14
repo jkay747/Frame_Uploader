@@ -144,7 +144,7 @@ enum TVDiscovery {
     // MARK: - Subnet sweep
 
     /// Every other address on the /24 of each Wi-Fi or Ethernet interface with a private IPv4 address.
-    private static func localSubnetHosts() -> Set<String> {
+    static func localSubnetHosts() -> Set<String> {
         var interfaces: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&interfaces) == 0, let first = interfaces else { return [] }
         defer { freeifaddrs(interfaces) }

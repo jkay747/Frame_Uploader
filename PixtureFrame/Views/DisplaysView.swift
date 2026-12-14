@@ -109,6 +109,9 @@ private struct DisplayEditor: View {
     @State private var checkResult: String?
     @State private var isChecking = false
     @State private var problem: String?
+    @State private var isSearching = false
+    @State private var foundFraimics: [DiscoveredFraimic]?
+    @State private var searchNote: String?
 
     var body: some View {
         Form {
@@ -140,6 +143,12 @@ private struct DisplayEditor: View {
             }
         }
         .formStyle(.grouped)
+        .task {
+            // A Fraimic that has never shown a picture: look for it straight away.
+            if display.kind == .fraimic, display.currentItemID == nil, foundFraimics == nil {
+                await findFraimics()
+            }
+        }
         .onChange(of: display) { _, changed in
             store.update(changed)
         }
@@ -187,9 +196,39 @@ private struct DisplayEditor: View {
             TextField("Address", text: Binding(get: { display.host ?? "" }, set: { display.host = $0 }), prompt: Text("fraimic.local or 192.168.1.50"))
             orientationPicker
             HStack {
+                Button(isSearching ? "Searching…" : "Find on Network") { Task { await findFraimics() } }
+                    .disabled(isSearching)
                 checkButton
             }
-            Text("Only the 13.3\" canvas is supported so far. The frame's Wi-Fi is off while it sleeps: tap it to wake it, or set a wake schedule in the Fraimic app that matches the rotation below.")
+            if let foundFraimics {
+                if foundFraimics.isEmpty {
+                    Text(searchNote ?? "No Fraimic answered. Tap the frame to wake it (its Wi-Fi is off while it sleeps), make sure it's on the same Wi-Fi as this Mac, then search again.")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                } else {
+                    ForEach(foundFraimics) { frame in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(frame.serviceName.map { "\($0) at \(frame.host)" } ?? "Fraimic at \(frame.host)")
+                                if let summary = frame.summary {
+                                    Text(summary).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                            if display.resolvedHost == frame.host {
+                                Label("In use", systemImage: "checkmark.circle.fill")
+                                    .foregroundStyle(.green)
+                            } else {
+                                Button("Use") {
+                                    display.host = frame.host
+                                    checkResult = "Connected" + (frame.summary.map { ": \($0)." } ?? ".")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Text("Only the 13.3\" canvas is supported so far. The frame's Wi-Fi is off while it sleeps: tap it to wake it before searching or checking, or set a wake schedule in the Fraimic app that matches the rotation below.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -270,6 +309,22 @@ private struct DisplayEditor: View {
             checkResult = "Connected" + (info.map { ": \($0)." } ?? ".")
         } else {
             checkResult = "No answer. Check the address, and that the frame is awake."
+        }
+    }
+
+    private func findFraimics() async {
+        isSearching = true
+        defer { isSearching = false }
+        let result = await FraimicDiscovery.find()
+        searchNote = result.localNetworkDenied && result.frames.isEmpty
+            ? "macOS is blocking PixtureFrame from the local network. Turn it on in System Settings > Privacy & Security > Local Network, then search again."
+            : nil
+        foundFraimics = result.frames
+        // One frame and nothing that works yet: just use it.
+        if result.frames.count == 1, let frame = result.frames.first,
+           display.resolvedHost.isEmpty || display.resolvedHost == "fraimic.local" {
+            display.host = frame.host
+            checkResult = "Found and connected" + (frame.summary.map { ": \($0)." } ?? ".")
         }
     }
 
