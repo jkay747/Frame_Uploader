@@ -266,7 +266,7 @@ struct TVManagerView: View {
         .padding(20)
         .sheet(item: $settingUp) { tv in
             VStack(alignment: .leading, spacing: 16) {
-                Text("Set Up “\(tv.name)”")
+                Text(tvStore.setupTitle(for: tv))
                     .font(.title2.weight(.semibold))
                 Text("Find the TV on the network this Mac is on now. To set up a TV somewhere else, type its IP address, or come back when you're there.")
                     .font(.callout)

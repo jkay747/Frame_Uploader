@@ -148,7 +148,7 @@ struct TVSetupSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(tvStore.hasSeveralTVs ? "Set Up “\(tvStore.activeTV.name)”" : "Set Up Your Frame TV")
+            Text(tvStore.hasSeveralTVs ? tvStore.setupTitle(for: tvStore.activeTV) : "Set Up Your Frame TV")
                 .font(.title2.weight(.semibold))
             TVFinderView(forTV: tvStore.activeTVID) { host in
                 tvStore.setHost(host, for: tvStore.activeTVID)

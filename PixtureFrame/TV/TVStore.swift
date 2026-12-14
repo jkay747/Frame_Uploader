@@ -111,6 +111,16 @@ final class TVStore: ObservableObject {
         return tvs.first { $0.id == id }
     }
 
+    /// "Set Up “Living Room Frame” at Home", or "Set Up the New Frame TV at Home" for a TV that hasn't
+    /// told the app its own name yet, so it's clear which TV the window is for.
+    func setupTitle(for tv: FrameTV) -> String {
+        let place = location(tv.locationID).map { " at \($0.name)" } ?? ""
+        if tv.name == FrameTV.placeholderName {
+            return "Set Up the New Frame TV\(place)"
+        }
+        return "Set Up “\(tv.name)”\(place)"
+    }
+
     func location(_ id: UUID?) -> TVLocation? {
         guard let id else { return nil }
         return locations.first { $0.id == id }

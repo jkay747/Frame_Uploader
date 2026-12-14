@@ -41,7 +41,7 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var reaches: String {
         switch self {
-        case .fraimic: return "Sends straight to a Fraimic 13.3\" canvas on this network."
+        case .fraimic: return "Sends straight to a Fraimic 13.3\" or 31.5\" canvas on this network."
         case .meural: return "Sends straight to a Meural Canvas on this network, no NETGEAR sign-in."
         case .googlePhotosAlbum: return "Aura frames (Auto-Add), Google TV ambient mode (TCL and others), Nest Hub."
         case .email: return "Skylight and other frames with their own email address."
