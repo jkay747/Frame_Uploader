@@ -46,10 +46,14 @@ extension PhotoProcessor {
         case .spectra6(let rotation):
             let dithered = try Spectra6.dither(rendered)
             let native = Spectra6.rotate(dithered, clockwise: rotation)
-            guard native.width == Spectra6.panelWidth, native.height == Spectra6.panelHeight else {
+            let buffer: Data
+            if native.width == Spectra6.panelWidth, native.height == Spectra6.panelHeight {
+                buffer = Spectra6.pack(native)
+            } else if native.width == Spectra6.largeWidth, native.height == Spectra6.largeHeight {
+                buffer = Spectra6.packLarge(native)
+            } else {
                 throw Spectra6Error.wrongSize(native.width, native.height)
             }
-            let buffer = Spectra6.pack(native)
             let preview = try Spectra6.previewImage(dithered)
             let png = try pngData(preview)
             return RenderedImage(payload: buffer, viewable: png, fileExtension: "bin", mode: usedMode)
@@ -104,7 +108,7 @@ enum Spectra6Error: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .wrongSize(let width, let height):
-            return "The E Ink picture came out \(width) × \(height); the Fraimic 13.3\" panel needs 1600 × 1200."
+            return "The E Ink picture came out \(width) × \(height); a Fraimic needs 1600 × 1200 (13.3\") or 1440 × 2560 (31.5\")."
         }
     }
 }
@@ -119,6 +123,11 @@ enum Spectra6Error: LocalizedError {
 enum Spectra6 {
     static let panelWidth = 1600
     static let panelHeight = 1200
+    /// The 31.5" canvas (EL315 panel), natively portrait.
+    static let largeWidth = 1440
+    static let largeHeight = 2560
+    static let standardBufferSize = 960_000
+    static let largeBufferSize = 2_304_000
 
     /// A picture reduced to palette positions (0 black, 1 white, 2 yellow, 3 red, 4 blue, 5 green).
     struct Indexed {
@@ -251,6 +260,47 @@ enum Spectra6 {
                     let low = panelCodes[Int(image.pixels[(y - 1) * width + x])]
                     out.append(high << 4 | low)
                     y -= 2
+                }
+            }
+        }
+        return Data(out)
+    }
+
+    /// The 31.5" panel buffer: 2,304,000 bytes for a native 1440 × 2560 portrait picture.
+    ///
+    /// Ported from the Home Assistant integration's `_pack_el315` (MIT, verified on real frames). The
+    /// picture is flipped upside down and split in two 1280-row halves, bottom half first. Each half is
+    /// regrouped into 720 strips, strip r holding pixel columns 2r and 2r+1 of every row in turn
+    /// (2,560 pixels). Each strip is cut into four 800-pixel controller blocks; the fourth has only
+    /// 160 real pixels and is padded with white. Blocks are written one after another (4 per half,
+    /// 288,000 bytes each), two pixels per byte, the first in the high nibble.
+    static func packLarge(_ image: Indexed) -> Data {
+        let width = largeWidth, height = largeHeight
+        let halfRows = height / 2          // 1280
+        let blockRows = width / 2          // 720
+        let blockPixels = 800
+        let white = panelCodes[1]
+        var out = [UInt8]()
+        out.reserveCapacity(largeBufferSize)
+        for half in 0..<2 {
+            for ic in 0..<4 {
+                let realPixels = ic == 3 ? 160 : blockPixels
+                let start = ic * blockPixels
+                for r in 0..<blockRows {
+                    var nibbles = [UInt8](repeating: white, count: blockPixels)
+                    for k in 0..<realPixels {
+                        // Position in the 2,560-pixel strip: row y of the half, column 2r + c.
+                        let index = start + k
+                        let yInHalf = index / 2
+                        let column = 2 * r + index % 2
+                        // Flipped picture: row (half * 1280 + yInHalf) counts from the bottom.
+                        let flippedRow = half * halfRows + yInHalf
+                        let row = height - 1 - flippedRow
+                        nibbles[k] = panelCodes[Int(image.pixels[row * width + column])]
+                    }
+                    for pair in stride(from: 0, to: blockPixels, by: 2) {
+                        out.append(nibbles[pair] << 4 | nibbles[pair + 1])
+                    }
                 }
             }
         }

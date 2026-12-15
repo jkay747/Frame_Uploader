@@ -1092,8 +1092,10 @@ extension UploadCoordinator {
         for photo in photos { setStatus(photo.id, .waiting) }
 
         do {
-            for display in displays {
+            for listed in displays {
                 try Task.checkCancellation()
+                // A Fraimic says which canvas it is, so the pictures fit its panel (13.3" or 31.5").
+                let display = listed.kind == .fraimic ? (await store.refreshFraimicModel(listed.id) ?? listed) : listed
                 let target = store.makeTarget(for: display)
                 let spec = target.renderSpec
                 statusText = "Getting \(display.name) ready…"

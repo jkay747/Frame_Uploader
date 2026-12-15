@@ -43,7 +43,7 @@ struct DisplaysView: View {
         VStack(spacing: 0) {
             List(selection: $selection) {
                 ForEach(store.displays) { display in
-                    Label(display.name, systemImage: display.kind.systemImage)
+                    Label(display.destinationLabel, systemImage: display.kind.systemImage)
                         .tag(display.id)
                 }
             }
@@ -112,6 +112,8 @@ private struct DisplayEditor: View {
     @State private var isSearching = false
     @State private var foundFraimics: [DiscoveredFraimic]?
     @State private var searchNote: String?
+    @State private var isSettingWakes = false
+    @State private var wakeResult: String?
 
     var body: some View {
         Form {
@@ -194,6 +196,12 @@ private struct DisplayEditor: View {
     private var fraimicSection: some View {
         Section("Fraimic Canvas") {
             TextField("Address", text: Binding(get: { display.host ?? "" }, set: { display.host = $0 }), prompt: Text("fraimic.local or 192.168.1.50"))
+            Picker("Model", selection: Binding(
+                get: { display.fraimicModel ?? .standard },
+                set: { display.fraimicModel = $0 }
+            )) {
+                ForEach(FraimicModel.allCases) { Text($0.label).tag($0) }
+            }
             orientationPicker
             HStack {
                 Button(isSearching ? "Searching…" : "Find on Network") { Task { await findFraimics() } }
@@ -222,13 +230,22 @@ private struct DisplayEditor: View {
                                 Button("Use") {
                                     display.host = frame.host
                                     checkResult = "Connected" + (frame.summary.map { ": \($0)." } ?? ".")
+                                    Task { await readModel() }
                                 }
                             }
                         }
                     }
                 }
             }
-            Text("Only the 13.3\" canvas is supported so far. The frame's Wi-Fi is off while it sleeps: tap it to wake it before searching or checking, or set a wake schedule in the Fraimic app that matches the rotation below.")
+            HStack {
+                Button(isSettingWakes ? "Setting…" : "Wake It for Each Change") { Task { await setWakeSchedule() } }
+                    .disabled(isSettingWakes)
+                    .help("Sets the frame's own wake schedule to the rotation below, so it's awake when the next picture is due.")
+                if let wakeResult {
+                    Text(wakeResult).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Text("A sleeping Fraimic has its Wi-Fi off, so nothing on the network can wake it. Tap it to wake it, or press Wake It for Each Change (while it's awake) so it wakes itself on the rotation below. A picture that misses it waits and goes the moment it wakes. Waking often uses more battery.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -303,7 +320,11 @@ private struct DisplayEditor: View {
         } else {
             let target = FraimicTarget(display: display)
             reachable = await target.isReachable() == true
-            if reachable { info = await target.info() }
+            if reachable {
+                info = await target.info()
+                await readModel()
+                info = [info, display.fraimicModel?.label].compactMap { $0 }.joined(separator: ", ")
+            }
         }
         if reachable {
             checkResult = "Connected" + (info.map { ": \($0)." } ?? ".")
@@ -325,6 +346,28 @@ private struct DisplayEditor: View {
            display.resolvedHost.isEmpty || display.resolvedHost == "fraimic.local" {
             display.host = frame.host
             checkResult = "Found and connected" + (frame.summary.map { ": \($0)." } ?? ".")
+            await readModel()
+        }
+    }
+
+    /// Picks the 13.3" or 31.5" layout from what the frame says it is.
+    private func readModel() async {
+        if let model = await FraimicTarget.detectModel(host: display.resolvedHost) {
+            display.fraimicModel = model
+        }
+    }
+
+    private func setWakeSchedule() async {
+        isSettingWakes = true
+        defer { isSettingWakes = false }
+        let minutes = display.rotationMinutes ?? 0
+        do {
+            try await FraimicTarget(display: display).setWakeSchedule(everyMinutes: minutes > 0 ? max(minutes, 15) : nil)
+            wakeResult = minutes > 0
+                ? "The frame now wakes every \(max(minutes, 15)) minutes, and this Mac sends the next picture while it's awake."
+                : "Scheduled wakes are off. The frame wakes only when tapped."
+        } catch {
+            wakeResult = error.localizedDescription
         }
     }
 
@@ -468,7 +511,7 @@ struct SendToDisplaysView: View {
                     ForEach(store.displays) { display in
                         Toggle(isOn: Binding(get: { chosen.contains(display.id) }, set: { setChosen(display.id, $0) })) {
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(display.name)
+                                Text(display.destinationLabel)
                                 Text("\(display.kind.title) · \(display.renderSpec.summary)")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)

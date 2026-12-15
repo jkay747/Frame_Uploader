@@ -64,6 +64,21 @@ enum FrameSizePreset: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// The two Fraimic canvases. Their panels take different pictures and buffer layouts.
+enum FraimicModel: String, Codable, CaseIterable, Identifiable, Sendable {
+    case standard
+    case large
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .standard: return "13.3\" Canvas"
+        case .large: return "31.5\" Canvas"
+        }
+    }
+}
+
 /// One saved display and its settings. Fields that don't apply to its kind stay at their defaults.
 struct SavedDisplay: Codable, Identifiable, Hashable {
     var id = UUID()
@@ -73,6 +88,10 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
 
     // Fraimic
     var host: String? = "fraimic.local"
+    /// Which canvas: nil is the 13.3". Read from the frame when it's found or checked.
+    var fraimicModel: FraimicModel?
+    /// A picture that couldn't be shown because the frame was asleep; it goes as soon as the frame answers.
+    var pendingItemID: String?
     /// Minutes between pictures; 0 leaves the picture until the next send.
     var rotationMinutes: Int? = 0
     var shuffle: Bool? = false
@@ -100,6 +119,15 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
     /// Email can't follow a schedule: every send waits for someone to press Send in Mail.
     var canFollowSchedule: Bool { kind != .email }
 
+    /// What the photos actually go to, for lists where the name alone could be mistaken for the app:
+    /// a Google Photos display is named after its album, e.g. "Frame Uploader" from before the rename.
+    var destinationLabel: String {
+        switch kind {
+        case .googlePhotosAlbum: return "Google Photos album “\(name)”"
+        default: return name
+        }
+    }
+
     var resolvedOrientation: FrameOrientation { orientation ?? .landscape }
     var resolvedHost: String { (host ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
     var resolvedPreset: FrameSizePreset { sizePreset ?? .skylight }
@@ -107,6 +135,17 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
     /// How photos are drawn for it.
     var renderSpec: RenderSpec {
         switch kind {
+        case .fraimic where fraimicModel == .large:
+            // The 31.5" panel is natively portrait (1440 × 2560): "turned right" hangs it the native
+            // way up, "turned left" upside down, and landscape is a quarter turn back to native.
+            switch resolvedOrientation {
+            case .landscape:
+                return RenderSpec(size: CGSize(width: 2560, height: 1440), format: .spectra6(rotation: 90), maxBytes: nil)
+            case .portraitClockwise:
+                return RenderSpec(size: CGSize(width: 1440, height: 2560), format: .spectra6(rotation: 0), maxBytes: nil)
+            case .portraitAnticlockwise:
+                return RenderSpec(size: CGSize(width: 1440, height: 2560), format: .spectra6(rotation: 180), maxBytes: nil)
+            }
         case .fraimic:
             switch resolvedOrientation {
             case .landscape:
@@ -207,8 +246,33 @@ final class DisplayStore: ObservableObject {
 
     func update(_ display: SavedDisplay) {
         guard let index = displays.firstIndex(where: { $0.id == display.id }) else { return }
+        let modelChanged = displays[index].fraimicModel != display.fraimicModel
         displays[index] = display
         save()
+        if modelChanged { dropOtherPanelPictures(display.id) }
+    }
+
+    /// Pictures made for the other Fraimic canvas can't be shown on this one: forget them, so they're
+    /// redrawn at the next send instead of failing in the rotation.
+    func dropOtherPanelPictures(_ id: UUID) {
+        guard let display = self.display(id), display.kind == .fraimic else { return }
+        let wanted = display.fraimicModel == .large ? Spectra6.largeBufferSize : Spectra6.standardBufferSize
+        let stale = records(for: id).map(\.remoteID).filter { item in
+            let url = FraimicLibrary.bufferURL(for: id, item: item)
+            let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int
+            return size != nil && size != wanted
+        }
+        guard !stale.isEmpty else { return }
+        for item in stale {
+            try? FileManager.default.removeItem(at: FraimicLibrary.bufferURL(for: id, item: item))
+            try? FileManager.default.removeItem(at: FraimicLibrary.previewURL(for: id, item: item))
+        }
+        removeRecords(remoteIDs: Set(stale), for: id)
+        modify(id) {
+            if let current = $0.currentItemID, stale.contains(current) { $0.currentItemID = nil }
+            if let pending = $0.pendingItemID, stale.contains(pending) { $0.pendingItemID = nil }
+        }
+        log.info("Dropped \(stale.count) Fraimic picture(s) made for the other canvas")
     }
 
     /// Changes one display in place, e.g. after Google creates its album.
@@ -281,7 +345,12 @@ final class DisplayStore: ObservableObject {
 
     func rotateDueDisplays() {
         let now = Date()
+        // A picture that missed a sleeping frame goes as soon as it wakes, whether or not rotation is on.
         for display in displays where display.kind.showsOneImage {
+            guard let pending = display.pendingItemID, !rotating.contains(display.id) else { continue }
+            Task { await show(pending, on: display.id) }
+        }
+        for display in displays where display.kind.showsOneImage && display.pendingItemID == nil {
             let minutes = display.rotationMinutes ?? 0
             guard minutes > 0, !rotating.contains(display.id) else { continue }
             let last = display.lastChangedAt ?? .distantPast
@@ -322,6 +391,7 @@ final class DisplayStore: ObservableObject {
             modify(id) {
                 $0.currentItemID = itemID
                 $0.lastChangedAt = Date()
+                if $0.pendingItemID == itemID { $0.pendingItemID = nil }
             }
             let name = records(for: id).first { $0.remoteID == itemID }?.name ?? "a picture"
             let drawing = display.kind == .fraimic ? "; it takes about 30 seconds to draw" : ""
@@ -329,9 +399,26 @@ final class DisplayStore: ObservableObject {
             return true
         } catch {
             log.error("Showing a picture failed: \(error.localizedDescription, privacy: .public)")
-            statusLines[id] = "Couldn't reach \(display.name): \(error.localizedDescription) It will try again in a minute if rotation is on."
+            if case DisplayError.unreachable = error, display.kind == .fraimic {
+                // Asleep with its Wi-Fi off: keep trying each minute and show it the moment it wakes.
+                modify(id) { $0.pendingItemID = itemID }
+                statusLines[id] = "\(display.name) is asleep. The picture goes as soon as it wakes (tap it, or at its next scheduled wake)."
+            } else {
+                statusLines[id] = "Couldn't reach \(display.name): \(error.localizedDescription) It will try again in a minute if rotation is on."
+            }
             return false
         }
+    }
+
+    /// Reads which Fraimic canvas answers at the display's address and saves it, so photos are drawn
+    /// for the right panel. Returns the display as it now stands.
+    func refreshFraimicModel(_ id: UUID) async -> SavedDisplay? {
+        guard let display = self.display(id), display.kind == .fraimic else { return self.display(id) }
+        if let model = await FraimicTarget.detectModel(host: display.resolvedHost), model != (display.fraimicModel ?? .standard) {
+            modify(id) { $0.fraimicModel = model }
+            dropOtherPanelPictures(id)
+        }
+        return self.display(id)
     }
 
     private func save() {
