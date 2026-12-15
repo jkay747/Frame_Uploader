@@ -6,6 +6,8 @@ struct HostWelcomeForm: View {
     @EnvironmentObject private var scheduler: RefreshScheduler
     @ObservedObject private var host = HostWelcome.shared
     @ObservedObject private var guest = GuestMode.shared
+    @ObservedObject private var titleCard = HostTitleCard.shared
+    @ObservedObject private var tvStore = TVStore.shared
     @State private var previews: [CardPreview] = []
 
     struct CardPreview: Identifiable {
@@ -17,32 +19,38 @@ struct HostWelcomeForm: View {
 
     var body: some View {
         Form {
+            titleSection
+            welcomeSection
+            wifiSection
+
             Section {
-                Toggle("Show host info cards on the TV", isOn: $host.info.enabled)
-                if host.info.enabled {
-                    Toggle("Also in Party mode", isOn: $host.info.showInParty)
-                    Picker("Look", selection: $host.info.style) {
-                        ForEach(HostCardStyle.allCases) { style in
-                            Text(style.title).tag(style)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                Text("For Airbnb and VRBO hosts. The cards go in between the Guest showcase photos, so turn on Guest mode above for your guests' stay. The slideshow is shuffled: fewer showcase pictures means the cards come round more often.")
+                Toggle("Show host info cards in the slideshow", isOn: $host.info.enabled)
+                Text("Cards for the welcome, Wi-Fi, house rules, checkout and local favorites go in between the Guest showcase photos. The slideshow is shuffled: fewer showcase pictures means the cards come round more often.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } header: {
-                Text("Host info")
+                Text("Slideshow cards")
             }
 
             if host.info.enabled {
-                welcomeSection
-                wifiSection
                 rulesSection
                 checkoutSection
                 tipsSection
-                previewSection
             }
+
+            Section {
+                Toggle("Also in Party mode", isOn: $host.info.showInParty)
+                Picker("Look", selection: $host.info.style) {
+                    ForEach(HostCardStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("Look")
+            }
+
+            previewSection
         }
         .formStyle(.grouped)
         .task(id: host.info) {
@@ -55,9 +63,51 @@ struct HostWelcomeForm: View {
 
     // MARK: Sections
 
+    private var titleSection: some View {
+        Section {
+            Toggle("Show a title card when guests arrive", isOn: $host.info.titleCardEnabled)
+            if host.info.titleCardEnabled {
+                ForEach(tvStore.tvsHere) { tv in
+                    if let status = titleCard.status[tv.id] {
+                        Text(tvStore.hasSeveralTVs ? "\(tv.name): \(status)" : status)
+                            .font(.caption)
+                    }
+                }
+                HStack {
+                    Button("Show It Again") {
+                        host.newStay()
+                        Task { await scheduler.checkHostTitleCard() }
+                    }
+                    .disabled(!titleShowsNow)
+                    .help("Puts the title card back on the TVs, for a new guest")
+                    Spacer()
+                }
+            }
+        } header: {
+            Text("Title card")
+        } footer: {
+            Text(titleFooter)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var titleFooter: String {
+        var text = "For Airbnb and VRBO hosts. The title card welcomes your guests with the message below and stays on the TV, with no slideshow, until a guest presses OK on the remote, switches to TV, or turns the TV off and on. Then the Guest slideshow starts. It comes back when you switch to Guest mode, enter a new guest's name, or press Show It Again. The Mac needs to be on and running PixtureFrame to notice."
+        if host.info.titleCardEnabled, !titleShowsNow {
+            text += " It goes up when you switch to Guest mode."
+        }
+        return text
+    }
+
+    private var titleShowsNow: Bool {
+        guest.mode == .guest || (guest.mode == .party && host.info.showInParty)
+    }
+
     private var welcomeSection: some View {
         Section {
-            Toggle("Show a welcome card", isOn: $host.info.showWelcome)
+            Toggle("Show a welcome card in the slideshow", isOn: $host.info.showWelcome)
+                .disabled(!host.info.enabled)
             TextField("Property name", text: $host.info.propertyName, prompt: Text("The Lake House"))
             TextField("Guest's name", text: $host.info.guestName, prompt: Text("the Garcia family"))
             Toggle("Take the guest's name off after checkout", isOn: Binding(
@@ -87,10 +137,13 @@ struct HostWelcomeForm: View {
 
     private var wifiSection: some View {
         Section("Wi-Fi") {
-            Toggle("Show a Wi-Fi card", isOn: $host.info.showWifi)
             TextField("Network name", text: $host.info.wifiName, prompt: Text("LakeHouse-Guest"))
             TextField("Password", text: $host.info.wifiPassword, prompt: Text("Leave blank for an open network"))
-            Text("The card has a QR code guests can point their phone's camera at to join.")
+            Toggle("Show the Wi-Fi on the title card", isOn: $host.info.titleShowsWifi)
+                .disabled(!host.info.titleCardEnabled)
+            Toggle("Show a Wi-Fi card in the slideshow", isOn: $host.info.showWifi)
+                .disabled(!host.info.enabled)
+            Text("The TV shows the network name and password, with a QR code guests can point their phone's camera at to join.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -139,7 +192,7 @@ struct HostWelcomeForm: View {
     private var previewSection: some View {
         Section {
             if previews.isEmpty {
-                Text("Fill in a section above to make a card.")
+                Text("Turn on the title card or the slideshow cards, and fill in a section above, to make a card.")
                     .foregroundStyle(.secondary)
             } else {
                 ScrollView(.horizontal) {
@@ -163,7 +216,7 @@ struct HostWelcomeForm: View {
                     scheduler.guestModeChanged()
                     sentNote = "Sending the cards to the TVs."
                 }
-                .disabled(!showsNow)
+                .disabled(!showsNow || !host.info.enabled)
                 Spacer()
             }
             Text(sentNote ?? (showsNow
@@ -183,11 +236,15 @@ struct HostWelcomeForm: View {
 
     private func renderPreviews() {
         let info = host.info
-        previews = info.cards().compactMap { card in
-            guard let image = HostCardRenderer.render(card, style: info.style, footer: info.propertyName.trimmingCharacters(in: .whitespacesAndNewlines), scale: 0.25) else {
+        let footer = info.propertyName.trimmingCharacters(in: .whitespacesAndNewlines)
+        var cards: [(card: HostCard, footer: String)] = []
+        if info.titleCardEnabled { cards.append((info.titleCard(), HostInfo.titleHint)) }
+        if info.enabled { cards += info.cards().map { ($0, footer) } }
+        previews = cards.compactMap { entry in
+            guard let image = HostCardRenderer.render(entry.card, style: info.style, footer: entry.footer, scale: 0.25) else {
                 return nil
             }
-            return CardPreview(kind: card.kind, image: NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height)))
+            return CardPreview(kind: entry.card.kind, image: NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height)))
         }
         sentNote = nil
     }

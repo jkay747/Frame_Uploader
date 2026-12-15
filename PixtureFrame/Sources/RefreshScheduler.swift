@@ -70,6 +70,7 @@ final class RefreshScheduler: ObservableObject {
             // The guest upload page runs only in Party mode.
             await PartyUploads.shared.syncWithMode()
             await refreshNow(showSummary: false)
+            await checkHostTitleCard()
         }
     }
 
@@ -201,6 +202,14 @@ final class RefreshScheduler: ObservableObject {
             guard let due = nextRuns[tv.id], now >= due else { continue }
             await run(tv, showSummary: false)
         }
+        await checkHostTitleCard()
+    }
+
+    /// Host mode's title card: up, still waiting for the guest, or done. Only between refreshes and uploads,
+    /// so it never talks to a TV at the same time as they do.
+    func checkHostTitleCard() async {
+        guard let coordinator, !coordinator.isBusy, !isRefreshing else { return }
+        await HostTitleCard.shared.check(tvStore.tvsHere)
     }
 
     private func run(_ tv: FrameTV, showSummary: Bool) async {
@@ -257,6 +266,8 @@ final class RefreshScheduler: ObservableObject {
                 showSummary: showSummary
             )
         }
+        // A refresh can turn the slideshow back on; a title card still waiting for the guest goes back up.
+        if hasTV { await HostTitleCard.shared.repin(tv) }
         // Frames that follow this TV get the same photos. Their problems (a Fraimic asleep, say)
         // show in the Other Frames window and don't make the TV retry, unless there's no TV.
         if !followers.isEmpty {
