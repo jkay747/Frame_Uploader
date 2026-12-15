@@ -77,6 +77,10 @@ struct TVFinderView: View {
                 Text("Check that the TV is on and connected to the same network as this Mac, then search again, or enter the TV's IP address below.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                Text("If this Mac is on a guest Wi-Fi network, or the router keeps Wi-Fi devices from seeing each other (often called AP or client isolation), the Mac can't reach the TV. Join the main network, or turn that setting off in the router's app.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button("Search Again") { Task { await search() } }
                 manualEntry(intro: "To find your TV's IP address:")
 

@@ -19,10 +19,13 @@
 	<string>PixtureFrame reads the albums you choose so it can resize those photos and send them to your Frame TV.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PixtureFrame connects to your Samsung Frame TV and other frames, such as a Fraimic canvas, on your home network to send them photos.</string>
-	<!-- A Fraimic canvas announces itself over Bonjour as an _http._tcp service named "fraimic…". -->
+	<!-- A Fraimic canvas announces itself over Bonjour as an _http._tcp service named "fraimic…".
+	     Frame TVs are also looked for through their AirPlay and Google Cast announcements. -->
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_http._tcp</string>
+		<string>_airplay._tcp</string>
+		<string>_googlecast._tcp</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
