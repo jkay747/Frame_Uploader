@@ -490,6 +490,19 @@ actor FrameArtClient {
         }
     }
 
+    /// The content ID of the picture Art Mode is showing, if the TV says.
+    func currentArtworkID() async throws -> String? {
+        let reply = try await request("get_current_artwork")
+        return reply["content_id"] as? String
+    }
+
+    /// Whether Art Mode is on: false while the TV shows a channel, an input or an app. Nil if the TV didn't say.
+    func artModeIsOn() async throws -> Bool? {
+        let reply = try await request("get_artmode_status")
+        guard let value = reply["value"] as? String else { return nil }
+        return value.lowercased() == "on"
+    }
+
     /// Mat styles and colors the TV supports.
     func matteOptions() async throws -> (types: [String], colors: [String]) {
         let reply = try await request("get_matte_list")

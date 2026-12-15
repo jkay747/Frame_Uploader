@@ -71,7 +71,7 @@ struct GuestModeView: View {
         }
         .frame(width: 640, height: 680)
         .task {
-            if HostWelcome.shared.info.enabled {
+            if HostWelcome.shared.info.enabled || HostWelcome.shared.info.titleCardEnabled {
                 setUp = .host
             } else {
                 setUp = guest.mode == .guest ? .guest : .party

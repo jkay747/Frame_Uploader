@@ -96,6 +96,15 @@ struct HostInfo: Codable, Equatable, Sendable {
     var showCheckout = true
     var showTips = true
 
+    /// A title card that stays on the TV, with no slideshow, until the guest moves on from it
+    /// (see `HostTitleCard`).
+    var titleCardEnabled = false
+    /// Put the Wi-Fi name, password and join code on the title card too.
+    var titleShowsWifi = true
+    /// Goes up for each new stay (a new guest name, Guest mode turned on, or the host asking), so the
+    /// title card comes back after a guest dismissed it.
+    var titleRound = 0
+
     init() {}
 
     // Missing keys fall back to the defaults, so fields added later don't lose a saved setup.
@@ -122,6 +131,9 @@ struct HostInfo: Codable, Equatable, Sendable {
         showRules = try c.decodeIfPresent(Bool.self, forKey: .showRules) ?? d.showRules
         showCheckout = try c.decodeIfPresent(Bool.self, forKey: .showCheckout) ?? d.showCheckout
         showTips = try c.decodeIfPresent(Bool.self, forKey: .showTips) ?? d.showTips
+        titleCardEnabled = try c.decodeIfPresent(Bool.self, forKey: .titleCardEnabled) ?? d.titleCardEnabled
+        titleShowsWifi = try c.decodeIfPresent(Bool.self, forKey: .titleShowsWifi) ?? d.titleShowsWifi
+        titleRound = try c.decodeIfPresent(Int.self, forKey: .titleRound) ?? d.titleRound
     }
 
     /// The guest's name, if it should still be on the welcome card.
@@ -147,26 +159,55 @@ struct HostInfo: Codable, Equatable, Sendable {
             .filter { !$0.isEmpty }
     }
 
+    /// The welcome card's heading: the guest's name while they're staying, else the property's.
+    func welcomeHeading(now: Date = Date()) -> (title: String, subtitle: String?) {
+        let property = propertyName.trimmed
+        if let guest = activeGuestName(now: now) {
+            return ("Welcome, \(guest)!", property.isEmpty ? nil : "to \(property)")
+        }
+        return (property.isEmpty ? "Welcome" : "Welcome to \(property)", nil)
+    }
+
+    /// The welcome message's paragraphs, signed with the host's name.
+    var welcomeLines: [String] {
+        var lines = welcomeMessage
+            .components(separatedBy: "\n\n")
+            .map(\.trimmed)
+            .filter { !$0.isEmpty }
+        let host = hostName.trimmed
+        if !host.isEmpty { lines.append("– \(host)") }
+        return lines
+    }
+
+    /// What the title card tells the guest to do to get past it.
+    static let titleHint = "Press OK on the remote to start the slideshow"
+
+    /// The title card: the welcome, and the Wi-Fi if the host wants it there. It stays on the TV until the
+    /// guest moves on, so it carries what a guest needs first.
+    func titleCard(now: Date = Date()) -> HostCard {
+        let heading = welcomeHeading(now: now)
+        var lines = welcomeLines
+        var qr: HostCard.QR?
+        let network = wifiName.trimmed
+        if titleShowsWifi, !network.isEmpty {
+            let password = wifiPassword.trimmed
+            lines.append(password.isEmpty ? "Wi-Fi:  \(network)" : "Wi-Fi:  \(network)    Password:  \(password)")
+            qr = HostCard.QR(payload: Self.wifiPayload(network: network, password: password), caption: "Scan to join the Wi-Fi")
+        } else if !guideLink.trimmed.isEmpty {
+            qr = HostCard.QR(payload: guideLink.trimmed, caption: "Scan for the house guide")
+        }
+        return HostCard(kind: .title, symbol: "sparkles", title: heading.title, subtitle: heading.subtitle, lines: lines, bullets: false, qr: qr)
+    }
+
     /// The cards that go on the TV, in order.
     func cards(now: Date = Date()) -> [HostCard] {
         var cards: [HostCard] = []
-        let property = propertyName.trimmed
 
         if showWelcome {
-            let title: String
-            var subtitle: String?
-            if let guest = activeGuestName(now: now) {
-                title = "Welcome, \(guest)!"
-                subtitle = property.isEmpty ? nil : "to \(property)"
-            } else {
-                title = property.isEmpty ? "Welcome" : "Welcome to \(property)"
-            }
-            var lines = welcomeMessage
-                .components(separatedBy: "\n\n")
-                .map(\.trimmed)
-                .filter { !$0.isEmpty }
-            let host = hostName.trimmed
-            if !host.isEmpty { lines.append("– \(host)") }
+            let heading = welcomeHeading(now: now)
+            let title = heading.title
+            let subtitle = heading.subtitle
+            let lines = welcomeLines
             let link = guideLink.trimmed
             cards.append(HostCard(
                 kind: .welcome,
@@ -244,10 +285,11 @@ struct HostInfo: Codable, Equatable, Sendable {
 /// One info card, drawn as a 3840 × 2160 picture for the TV.
 struct HostCard: Hashable, Sendable {
     enum Kind: String, Sendable {
-        case welcome, wifi, rules, checkout, tips
+        case welcome, wifi, rules, checkout, tips, title
 
         var displayName: String {
             switch self {
+            case .title: return "Title card"
             case .welcome: return "Welcome"
             case .wifi: return "Wi-Fi"
             case .rules: return "House rules"
@@ -282,7 +324,17 @@ final class HostWelcome: ObservableObject {
     static let shared = HostWelcome()
 
     @Published var info = HostInfo() {
-        didSet { if info != oldValue { save() } }
+        didSet {
+            // A new guest's name means a new stay: the title card comes back for them.
+            let name = info.guestName.trimmed
+            if name != oldValue.guestName.trimmed, !name.isEmpty { info.titleRound = oldValue.titleRound + 1 }
+            if info != oldValue { save() }
+        }
+    }
+
+    /// A new stay: the title card goes back on the TVs, even if the last guest dismissed it.
+    func newStay() {
+        info.titleRound += 1
     }
 
     nonisolated static let fileURL = AppSupport.directory.appendingPathComponent("host-welcome.json")
@@ -434,11 +486,13 @@ enum HostCardRenderer {
         top -= 80
 
         // Footer: the property's name, on every card but the welcome (which already says it).
+        // On the title card it's what to press to get past it, so it stands out more.
         var bottom: CGFloat = margin - 60
         if card.kind != .welcome, !footer.isEmpty {
+            let isHint = card.kind == .title
             let text = NSAttributedString(string: footer, attributes: [
-                .font: NSFont.systemFont(ofSize: 60, weight: .regular),
-                .foregroundColor: style.body.withAlphaComponent(0.6),
+                .font: NSFont.systemFont(ofSize: isHint ? 72 : 60, weight: isHint ? .semibold : .regular),
+                .foregroundColor: isHint ? style.accent : style.body.withAlphaComponent(0.6),
             ])
             text.draw(in: NSRect(x: margin, y: bottom, width: width - margin * 2, height: 90))
             bottom += 150

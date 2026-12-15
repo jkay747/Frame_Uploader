@@ -287,6 +287,8 @@ final class GuestMode: ObservableObject {
             guard Premium.guestModeUnlocked else { return "Party mode is part of PixtureFrame Plus." }
             guard !partyPhotos.isEmpty else { return "Pick some party photos first." }
         }
+        // Guests arriving: Host mode's title card goes up for them.
+        if mode == .home, new != .home { HostWelcome.shared.newStay() }
         mode = new
         save()
         return nil
