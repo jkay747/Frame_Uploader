@@ -100,6 +100,14 @@ enum TVLocator {
             status("Looking for \(whose) on the network…")
         }
 
+        // A TV on Wi-Fi often drops off the network in standby. If its MAC address is known, ask it to
+        // wake up (works when "Power On with Mobile" is on) while the search gets going.
+        if let mac = wanted?.mac {
+            let lastHost = host.isEmpty ? nil : host
+            await Task.detached(priority: .userInitiated) {
+                LANScan.wake(mac: mac, lastHost: lastHost, on: LANScan.interfaces())
+            }.value
+        }
         let search = await TVDiscovery.findFrameTVs(wanted: wanted, lastHost: host.isEmpty ? nil : host)
         // TVs on this network that aren't already saved as one of the other TVs.
         let unclaimed = search.tvs.filter { store.savedTV(matching: $0.identity, excluding: tvID) == nil }
