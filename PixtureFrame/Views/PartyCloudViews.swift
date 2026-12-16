@@ -17,6 +17,9 @@ struct CloudSignInView: View {
         } else {
             TextField("Party Host's Email", text: $email, prompt: Text("you@example.com"))
             if codeSent {
+                Text("Type the 6-digit code from the email here. Don't tap the link in the email, especially on your phone: it can't sign in this Mac, and it uses up the code.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
                 TextField("Code from the email", text: $code)
                 HStack {
                     Button("Sign In") { Task { await cloud.verify(email: email.trimmingCharacters(in: .whitespaces), code: code.trimmingCharacters(in: .whitespaces)) } }
