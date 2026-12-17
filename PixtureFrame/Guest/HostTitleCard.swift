@@ -52,6 +52,17 @@ final class HostTitleCard: ObservableObject {
         tv.defaults.string(forKey: Key.contentID) != nil
     }
 
+    /// The card should be on this TV but isn't yet (the TV was asleep or the Mac is elsewhere).
+    func isWaiting(on tv: FrameTV) -> Bool {
+        isDue(on: tv) && !isUp(on: tv)
+    }
+
+    /// The guest got past the card for this stay.
+    func wasDismissed(on tv: FrameTV) -> Bool {
+        let info = HostWelcome.shared.info
+        return wanted(info) && info.titleRound <= dismissedRound(tv)
+    }
+
     /// Puts the card up, checks whether the guest got past it, or takes it down, on each of these TVs.
     /// Call when nothing else is talking to the TVs.
     func check(_ tvs: [FrameTV]) async {

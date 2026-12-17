@@ -25,6 +25,7 @@ struct ContentView: View {
     @State private var showingDisplays = false
     @State private var showingSendToDisplays = false
     @State private var showingGuestMode = false
+    @State private var showingGodMode = false
     /// A party link (pixtureframe://party/<code>) waiting to be opened.
     @State private var openPartyCode: String?
     @ObservedObject private var guestMode = GuestMode.shared
@@ -110,6 +111,12 @@ struct ContentView: View {
                     Label(guestMode.isOn ? "\(guestMode.mode.title) Mode On" : "Home, Guest & Party", systemImage: guestMode.mode == .home ? "party.popper" : guestMode.mode.systemImage)
                 }
                 .help("Switch the TVs between Home (your albums), Guest (scenery with no faces) and Party (only the photos you pick for an event)")
+                Button {
+                    showingGodMode = true
+                } label: {
+                    Label("God Mode", systemImage: "square.grid.3x3.topleft.filled")
+                }
+                .help("See every location and the TVs and frames in each; double-click one to see its pictures, guest messages and parties")
                 Button(role: .destructive) {
                     coordinator.clear()
                 } label: {
@@ -228,6 +235,10 @@ struct ContentView: View {
         )) {
             OpenPartyView(code: openPartyCode ?? "") { openPartyCode = nil }
                 .environmentObject(coordinator)
+        }
+        .sheet(isPresented: $showingGodMode) {
+            GodModeView { showingGodMode = false }
+                .environmentObject(tvStore)
         }
         .sheet(isPresented: $showingGuestMode) {
             GuestModeView { showingGuestMode = false }
