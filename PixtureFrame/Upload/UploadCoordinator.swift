@@ -96,7 +96,7 @@ struct UploadSummary: Identifiable {
 
         Please check that your Frame is turned on and connected to the same network as this Mac, then try again.
 
-        Tip: if the Frame drops off the network in Art Mode, turn on “Power On with Mobile” in the TV's Settings › General › Network › Expert Settings.
+        Tip: if the Frame drops off the network in Art Mode, turn on “Power On with Mobile” in the TV's Settings › All Settings › Connection › Network › Expert Settings (on 2021 and older Frames: Settings › General › Network › Expert Settings).
         """
     }
 }

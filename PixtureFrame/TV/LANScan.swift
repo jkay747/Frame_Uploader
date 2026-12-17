@@ -111,7 +111,7 @@ enum LANScan {
 
     /// Sends a Wake-on-LAN magic packet for `mac` to the broadcast address of every interface (and to
     /// `lastHost` directly, if given). A Samsung TV only wakes from this if "Power On with Mobile"
-    /// (Settings › General › Network › Expert Settings) is turned on.
+    /// (Settings › All Settings › Connection › Network › Expert Settings; General › Network on 2021 and older) is turned on.
     static func wake(mac: String, lastHost: String? = nil, on interfaces: [LocalInterface]) {
         let hex = mac.lowercased().filter(\.isHexDigit)
         guard hex.count == 12, hex != "000000000000" else { return }

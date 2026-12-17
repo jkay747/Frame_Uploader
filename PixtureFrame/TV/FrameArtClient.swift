@@ -6,6 +6,9 @@ enum FrameTVError: LocalizedError {
     case invalidHost(String)
     case notConnected
     case unauthorized
+    /// The TV accepted the connection but never let it through: it's waiting for someone to choose
+    /// Allow on screen (which it can't show in Art Mode), or PixtureFrame is on its blocked list.
+    case awaitingApproval
     case connectionLost(String)
     case timeout(String)
     case tvError(request: String, code: String)
@@ -27,6 +30,8 @@ enum FrameTVError: LocalizedError {
             return "Not connected to the TV."
         case .unauthorized:
             return "The TV refused the connection. Try again and select Allow on the TV when it asks."
+        case .awaitingApproval:
+            return "Your Frame is waiting for you to allow PixtureFrame. Press the power button on the TV remote to leave Art Mode, try again, and select Allow when the TV asks. If it never asks, open Settings › All Settings › Connection › External Device Manager › Device Connection Manager › Device List on the TV and set PixtureFrame to Allow."
         case .connectionLost(let reason):
             return "Lost the connection to the TV (\(reason)). Make sure the TV is on or in Art Mode."
         case .timeout(let what):
@@ -70,7 +75,7 @@ enum FrameTVError: LocalizedError {
     /// Errors that mean the connection itself is unusable, so the rest of a batch should stop.
     var isConnectionFatal: Bool {
         switch self {
-        case .invalidHost, .notConnected, .unauthorized, .connectionLost, .localNetworkDenied,
+        case .invalidHost, .notConnected, .unauthorized, .awaitingApproval, .connectionLost, .localNetworkDenied,
              .tvNotFound, .severalTVsFound: return true
         case .timeout, .tvError, .badResponse, .uploadNotConfirmed: return false
         }
@@ -207,6 +212,7 @@ actor FrameArtClient {
 
         socket.resume()
         startReceiving(socket)
+        let started = ContinuousClock.now
 
         do {
             let message = try await wait(for: connected, timeout: .seconds(60), label: "waiting for the TV to allow the connection")
@@ -216,6 +222,11 @@ actor FrameArtClient {
         } catch {
             resolve(ready, with: .failure(CancellationError()))
             disconnect()
+            // A TV that's waiting for Allow holds the socket open silently and closes it after about
+            // 30 seconds. An unreachable TV fails within a few seconds, so a late drop means approval.
+            if case FrameTVError.connectionLost = error, ContinuousClock.now - started > .seconds(20) {
+                throw FrameTVError.awaitingApproval
+            }
             throw error
         }
     }
