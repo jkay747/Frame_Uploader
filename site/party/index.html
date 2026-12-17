@@ -39,7 +39,7 @@
 </section>
 
 <section id="verify" class="hidden">
-  <p>We emailed you a 6-digit code. Enter it here.</p>
+  <p>We emailed you a 6-digit code. Enter it here, or tap the link in the email.</p>
   <label for="code">Code</label>
   <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
   <button id="verifyCode">Sign Up</button>
@@ -96,7 +96,12 @@ async function join() {
 async function start() {
   if (!partyCode) { say("This link is missing its party code. Scan the QR code again.", true); return; }
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session) { show("signup"); return; }
+  const linkError = new URLSearchParams(location.hash.slice(1)).get("error_description");
+  if (!session) {
+    if (linkError) say("That sign-in link has expired or was already used. Send yourself a new code below.", true);
+    show("signup");
+    return;
+  }
   try {
     await join();
     if (params.get("view") === "gallery") { await showGallery(); } else { show("upload"); }
@@ -110,7 +115,11 @@ $("sendCode").onclick = async () => {
   if (!email.includes("@")) { say("Enter your email address.", true); return; }
   localStorage.setItem("fu-name", $("name").value.trim());
   $("sendCode").disabled = true;
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    // If they tap the link in the email instead of typing the code, come back to this party page.
+    options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname + location.search },
+  });
   $("sendCode").disabled = false;
   if (error) { say(error.message, true); return; }
   say("");

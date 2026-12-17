@@ -10,6 +10,9 @@ enum PartyCloudConfig {
     static let publishableKey = "sb_publishable_sVLNlqabNpEMcMf5nwXYoA_2RaUDLoU"
     /// The guest page (site/party, served by Cloudflare Pages at pixtureframe.com).
     static let guestPageURL = "https://pixtureframe.com/party/"
+    /// Where the link in a sign-in email lands. The Mac signs in with the code, so this page tells anyone who
+    /// tapped the link (often on a phone) to type the code into PixtureFrame instead, and can send a new one.
+    static let signInLinkURL = "https://pixtureframe.com/signin/"
 
     static var isConfigured: Bool { !supabaseURL.contains("YOUR-PROJECT") && !publishableKey.hasPrefix("YOUR-") }
 }
@@ -108,14 +111,19 @@ final class PartyCloud: ObservableObject {
 
     func sendCode(to email: String) async {
         await run {
-            _ = try await self.call("POST", "/auth/v1/otp", body: ["email": email, "create_user": true], authorized: false)
+            let redirect = PartyCloudConfig.signInLinkURL.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+            _ = try await self.call("POST", "/auth/v1/otp?redirect_to=" + redirect, body: ["email": email, "create_user": true], authorized: false)
         }
     }
 
     func verify(email: String, code: String) async {
         await run {
-            let reply = try await self.call("POST", "/auth/v1/verify", body: ["type": "email", "email": email, "token": code], authorized: false)
-            try self.takeSession(reply)
+            do {
+                let reply = try await self.call("POST", "/auth/v1/verify", body: ["type": "email", "email": email, "token": code], authorized: false)
+                try self.takeSession(reply)
+            } catch PartyCloudError.server(let message) where message.range(of: "expired|invalid", options: [.regularExpression, .caseInsensitive]) != nil {
+                throw PartyCloudError.server("That code has expired or was already used. Tapping the link in the email (on a phone, say) uses up the code. Click Send a New Code and type the new code here.")
+            }
         }
     }
 

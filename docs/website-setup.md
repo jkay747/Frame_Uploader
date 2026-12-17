@@ -46,3 +46,22 @@ Party mode emails then send from an address such as `party@pixtureframe.com`:
 ## 4. Receiving mail at the domain (optional)
 
 Moving DNS to Cloudflare turns off Porkbun's email forwarding. To get mail at, say, `hello@pixtureframe.com`, use Cloudflare → `pixtureframe.com` → **Email** → **Email Routing** and forward it to your inbox. This doesn't conflict with Resend, which only uses the `send` subdomain.
+
+## 5. Sign-in emails (Supabase Auth)
+
+The Mac app and the party page sign in with the 6-digit code in the email. The email also has a link; without these settings it points at `localhost`, which fails on a phone.
+
+1. Supabase → **Authentication** → **URL Configuration**:
+   - **Site URL**: `https://pixtureframe.com/signin/`
+   - **Redirect URLs**: add `https://pixtureframe.com/**`
+2. Supabase → **Authentication** → **Emails** → **Magic Link** (the template the code emails use). Put the code first, for example:
+   - Subject: `Your PixtureFrame code: {{ .Token }}`
+   - Body:
+     ```html
+     <h2>Your PixtureFrame code</h2>
+     <p style="font-size:28px;font-weight:700;letter-spacing:4px">{{ .Token }}</p>
+     <p>Type this code into PixtureFrame on your Mac, or on the party page. It works once, for a short time.</p>
+     <p style="color:#888">Signing up as a party guest on this device? You can <a href="{{ .ConfirmationURL }}">tap here instead</a>.</p>
+     ```
+
+`https://pixtureframe.com/signin/` is where a tapped link lands when it isn't for a party guest: it tells the host to type the code into the Mac app instead and can email a new code.
