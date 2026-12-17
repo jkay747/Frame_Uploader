@@ -31,7 +31,7 @@ enum FrameTVError: LocalizedError {
         case .unauthorized:
             return "The TV refused the connection. Try again and select Allow on the TV when it asks."
         case .awaitingApproval:
-            return "Your Frame is waiting for you to allow PixtureFrame. Press the power button on the TV remote to leave Art Mode, try again, and select Allow when the TV asks. If it never asks, open Settings › All Settings › Connection › External Device Manager › Device Connection Manager › Device List on the TV and set PixtureFrame to Allow."
+            return "Your Frame is waiting for you to allow PixtureFrame. Press the power button on the TV remote to leave Art Mode, try again, and select Allow when the TV asks. If it never asks, open Settings › All Settings › Connection › External Device Manager › Device Connection Manager on the TV: set Access Notification to First Time Only (when it's Off, the TV ignores new apps without asking), and in Device List set PixtureFrame to Allow."
         case .connectionLost(let reason):
             return "Lost the connection to the TV (\(reason)). Make sure the TV is on or in Art Mode."
         case .timeout(let what):
@@ -60,6 +60,14 @@ enum FrameTVError: LocalizedError {
     var isUnreachable: Bool {
         switch self {
         case .connectionLost, .timeout: return true
+        default: return false
+        }
+    }
+
+    /// The TV is there but is waiting on, or has refused, the Allow prompt.
+    var needsPersonAtTV: Bool {
+        switch self {
+        case .unauthorized, .awaitingApproval: return true
         default: return false
         }
     }

@@ -92,6 +92,9 @@ enum TVLocator {
                 }
             } catch FrameTVError.localNetworkDenied {
                 throw FrameTVError.localNetworkDenied
+            } catch let error as FrameTVError where error.needsPersonAtTV {
+                // The TV answered; searching the network won't help until someone allows PixtureFrame.
+                throw error
             } catch {
                 log.info("Nothing answered at \(host, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
