@@ -11,6 +11,13 @@ enum Premium {
     static var guestModeUnlocked: Bool {
         UserDefaults.standard.bool(forKey: guestModeKey)
     }
+
+    /// God Mode (every location and its devices in one window) is paid too, unlocked separately for testing.
+    static let godModeKey = "premiumGodModeUnlocked"
+
+    static var godModeUnlocked: Bool {
+        UserDefaults.standard.bool(forKey: godModeKey)
+    }
 }
 
 /// What the TVs (and frames following them) show.
