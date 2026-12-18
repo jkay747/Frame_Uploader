@@ -16,6 +16,8 @@ struct HostWelcomeForm: View {
         var id: HostCard.Kind { kind }
     }
     @State private var sentNote: String?
+    @State private var readingWiFi = false
+    @State private var wifiNote: String?
 
     var body: some View {
         Form {
@@ -139,6 +141,18 @@ struct HostWelcomeForm: View {
         Section("Wi-Fi") {
             TextField("Network name", text: $host.info.wifiName, prompt: Text("LakeHouse-Guest"))
             TextField("Password", text: $host.info.wifiPassword, prompt: Text("Leave blank for an open network"))
+            HStack {
+                Button("Use This Mac's Wi-Fi") { fillFromMac() }
+                    .disabled(readingWiFi)
+                    .help("Fills in the network this Mac is on, and its saved password if you allow it")
+                if readingWiFi { ProgressView().controlSize(.small) }
+                Spacer()
+            }
+            if let wifiNote {
+                Text(wifiNote)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Toggle("Show the Wi-Fi on the title card", isOn: $host.info.titleShowsWifi)
                 .disabled(!host.info.titleCardEnabled)
             Toggle("Show a Wi-Fi card in the slideshow", isOn: $host.info.showWifi)
@@ -226,6 +240,32 @@ struct HostWelcomeForm: View {
                 .foregroundStyle(.secondary)
         } header: {
             Text("On the TV")
+        }
+    }
+
+    /// Fills the Wi-Fi fields from the network this Mac is on. macOS may ask for Location Services
+    /// (for the name) and show a keychain prompt (for the password).
+    private func fillFromMac() {
+        readingWiFi = true
+        wifiNote = nil
+        Task {
+            defer { readingWiFi = false }
+            do {
+                let reading = try await MacWiFi.shared.read()
+                // A password typed for another network doesn't belong with this one.
+                if reading.password == nil, host.info.wifiName != reading.network { host.info.wifiPassword = "" }
+                host.info.wifiName = reading.network
+                if let password = reading.password {
+                    host.info.wifiPassword = password
+                    wifiNote = password.isEmpty
+                        ? "Filled in \(reading.network), an open network with no password. Check this is the network guests use."
+                        : "Filled in \(reading.network) and its password. Check this is the network guests use."
+                } else {
+                    wifiNote = "Filled in \(reading.network). \(reading.passwordNote ?? "Type the password.")"
+                }
+            } catch {
+                wifiNote = error.localizedDescription
+            }
         }
     }
 
