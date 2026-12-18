@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var isDropTargeted = false
     @State private var showingTVSetup = false
     @State private var showingFirstRunSetup = false
+    @State private var showingFrameSetup = false
     @AppStorage(FirstRunSetupView.doneKey, store: .standard) private var firstRunSetupDone = false
     @State private var showingTVManager = false
     @State private var showingTVCheck = false
@@ -165,6 +166,18 @@ struct ContentView: View {
         .sheet(isPresented: $showingTVSetup) {
             TVSetupSheet()
         }
+        .sheet(isPresented: $showingFrameSetup) {
+            FirstRunSetupView(isFirstRun: false) { showingFrameSetup = false }
+                .environmentObject(tvStore)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: FrameSetupAction.notification)) { note in
+            guard !otherSheetShowing, let action = (note.object as? String).flatMap(FrameSetupAction.init(rawValue:)) else { return }
+            switch action {
+            case .wizard: showingFrameSetup = true
+            case .otherFrames: showingDisplays = true
+            case .manageTVs: showingTVManager = true
+            }
+        }
         .sheet(isPresented: $showingFirstRunSetup) {
             FirstRunSetupView { showingFirstRunSetup = false }
                 .environmentObject(tvStore)
@@ -284,7 +297,7 @@ struct ContentView: View {
     }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingTVSetup || showingFirstRunSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || openPartyCode != nil
+        showingAlbumPicker || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || openPartyCode != nil
     }
 
     private var emptyState: some View {

@@ -42,7 +42,7 @@ struct DisplaysView: View {
             if selection == nil { selection = store.displays.first?.id }
         }
         .sheet(isPresented: $showingSetup) {
-            FirstRunSetupView { showingSetup = false }
+            FirstRunSetupView(isFirstRun: false) { showingSetup = false }
                 .environmentObject(TVStore.shared)
         }
         .sheet(isPresented: $showingWizard) {

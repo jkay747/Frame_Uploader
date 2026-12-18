@@ -25,6 +25,7 @@ struct PixtureFrameApp: App {
                 .frame(minWidth: 820, minHeight: 540)
         }
         .defaultSize(width: 1040, height: 700)
+        .commands { FrameSetupCommands() }
 
         Settings {
             SettingsView()
@@ -107,5 +108,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Closing the window quits the app, unless it has scheduled refreshes to run.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         !UserDefaults.standard.bool(forKey: SettingsKey.autoRefreshEnabled)
+    }
+}
+
+/// The "Frame Setup" menu: the setup wizard, Other Frames and the TV manager, for any installation.
+/// The main window opens the sheets when it hears these notifications.
+enum FrameSetupAction: String {
+    case wizard
+    case otherFrames
+    case manageTVs
+
+    static let notification = Notification.Name("PixtureFrame.frameSetup")
+
+    func post() {
+        NotificationCenter.default.post(name: Self.notification, object: rawValue)
+    }
+}
+
+private struct FrameSetupCommands: Commands {
+    var body: some Commands {
+        CommandMenu("Frame Setup") {
+            Button("Find All Frames (Setup Wizard)…") { FrameSetupAction.wizard.post() }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+            Divider()
+            Button("Other Frames…") { FrameSetupAction.otherFrames.post() }
+            Button("Manage TVs & Locations…") { FrameSetupAction.manageTVs.post() }
+        }
     }
 }
