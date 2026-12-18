@@ -1,9 +1,16 @@
 import AppKit
 import SwiftUI
 
+/// Where "Add Photos" in Other Frames takes the user.
+enum AddPhotosRoute {
+    case folders, photosAlbums, art
+}
+
 /// "Other Frames": set up frames besides the Samsung TV (Fraimic, Meural, Google Photos album, email, folder).
 struct DisplaysView: View {
     let onDone: () -> Void
+    /// Points the main window at the frame and opens a photo chooser.
+    var onAddPhotos: ((UUID, AddPhotosRoute) -> Void)?
     @ObservedObject private var store = DisplayStore.shared
     @State private var selection: UUID?
     @State private var showingWizard = false
@@ -31,6 +38,15 @@ struct DisplaysView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
+                if let onAddPhotos, let id = selection, let display = store.display(id) {
+                    Menu("Add Photos to \(display.name)…") {
+                        Button("Choose Folders…") { onAddPhotos(id, .folders) }
+                        Button("Choose Photos Albums…") { onAddPhotos(id, .photosAlbums) }
+                        Button("Browse Public Domain Art…") { onAddPhotos(id, .art) }
+                    }
+                    .fixedSize()
+                    .help("Switches the main window to this frame and opens a chooser. Tick the photos you want, then click Send.")
+                }
                 Button("Search for All Frames…") { showingSetup = true }
                     .help("Runs the setup wizard again: finds every Frame TV and other frame on this network and sets up the ones you pick")
                 Button("Done", action: onDone)

@@ -33,6 +33,9 @@ struct ContentView: View {
     @State private var openPartyCode: String?
     @ObservedObject private var guestMode = GuestMode.shared
     @ObservedObject private var displayStore = DisplayStore.shared
+    /// Same settings as the Send to Frames sheet.
+    @AppStorage("displaySendSkipDuplicates", store: .standard) private var frameSkipDuplicates = true
+    @AppStorage("displaySendReplacePrevious", store: .standard) private var frameReplacePrevious = false
     @AppStorage(SettingsKey.artMixInEnabled, store: .standard) private var artMixIn = AppSettings.defaultArtMixInEnabled
     @AppStorage(SettingsKey.artMixInCount, store: .standard) private var artMixInCount = AppSettings.defaultArtMixInCount
     @AppStorage(SettingsKey.artMixInSource, store: .standard) private var artMixInSource = AppSettings.defaultArtMixInSource
@@ -65,7 +68,7 @@ struct ContentView: View {
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                TVMenu(onCheck: { showingTVCheck = true }, onManage: { showingTVManager = true })
+                TVMenu(onCheck: { showingTVCheck = true }, onManage: { showingTVManager = true }, onManageFrames: { showingDisplays = true })
             }
             ToolbarItemGroup {
                 Button(action: chooseFolders) {
@@ -246,7 +249,7 @@ struct ContentView: View {
                 .environmentObject(coordinator)
         }
         .sheet(isPresented: $showingDisplays) {
-            DisplaysView { showingDisplays = false }
+            DisplaysView(onDone: { showingDisplays = false }, onAddPhotos: addPhotos(to:from:))
                 .frame(width: 720, height: 540)
         }
         .onOpenURL { url in
@@ -287,7 +290,7 @@ struct ContentView: View {
                 set: { if !$0 { coordinator.summary = nil } }
             )
         ) {
-            if (coordinator.summary?.failed ?? 0) > 0, coordinator.failedCount > 0 {
+            if (coordinator.summary?.failed ?? 0) > 0, coordinator.failedCount > 0, activeFrame == nil {
                 Button("Retry Failed") { coordinator.retryFailed() }
             }
             Button("OK") {}
@@ -295,6 +298,22 @@ struct ContentView: View {
             Text(coordinator.summary?.message ?? "")
         }
     }
+
+    /// "Add Photos" in Other Frames: point the window at that frame, close the sheet, then open the chooser.
+    private func addPhotos(to frameID: UUID, from route: AddPhotosRoute) {
+        displayStore.selectFrame(frameID)
+        showingDisplays = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            switch route {
+            case .folders: chooseFolders()
+            case .photosAlbums: showingAlbumPicker = true
+            case .art: showingArtBrowser = true
+            }
+        }
+    }
+
+    /// The ticked photos go to this frame instead of the TV.
+    private var activeFrame: SavedDisplay? { displayStore.activeFrame }
 
     private var otherSheetShowing: Bool {
         showingAlbumPicker || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || openPartyCode != nil
@@ -324,7 +343,12 @@ struct ContentView: View {
     private var bottomBar: some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                if tvHost.isEmpty {
+                if let frame = activeFrame {
+                    Text(coordinator.statusText.isEmpty ? (displayStore.statusLines[frame.id] ?? "\(frame.kind.title): \(frame.destinationLabel)") : coordinator.statusText)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .foregroundStyle(.secondary)
+                } else if tvHost.isEmpty {
                     HStack(spacing: 6) {
                         Image(systemName: "exclamationmark.circle")
                             .foregroundStyle(.orange)
@@ -347,11 +371,20 @@ struct ContentView: View {
             Spacer()
 
             VStack(alignment: .leading, spacing: 4) {
-                Toggle("Skip photos already on the TV", isOn: $skipDuplicates)
+                if activeFrame != nil {
+                    Toggle("Skip photos the frame already has", isOn: $frameSkipDuplicates)
+                } else {
+                    Toggle("Skip photos already on the TV", isOn: $skipDuplicates)
+                }
                 Toggle(similarToggleTitle, isOn: $skipSimilar)
                     .help("Finds photos that look alike, such as bursts or near-identical shots, and uploads only one of each set. Click a skipped photo to upload it anyway. How alike they must be is in Settings › Uploads.")
-                Toggle("Replace my previous upload", isOn: $replacePrevious)
-                    .help("Removes photos you uploaded earlier with this app that aren't in this batch. Photos from connected albums, and photos added to the TV any other way, are never touched.")
+                if activeFrame != nil {
+                    Toggle("Replace my previous send", isOn: $frameReplacePrevious)
+                        .help("Removes photos this app sent to the frame earlier that aren't in this batch. Works for Fraimic, Meural, Google Photos albums and folders; email can't take photos back.")
+                } else {
+                    Toggle("Replace my previous upload", isOn: $replacePrevious)
+                        .help("Removes photos you uploaded earlier with this app that aren't in this batch. Photos from connected albums, and photos added to the TV any other way, are never touched.")
+                }
                 HStack(spacing: 4) {
                     Toggle(artMixInTitle, isOn: $artMixIn)
                         .help("Mixes copyright-free artworks, picked at random, in among your photos. They show in the list first, so you can skip any you don't want.")
@@ -379,30 +412,43 @@ struct ContentView: View {
                 Button("Stop") { coordinator.cancelUpload() }
                     .controlSize(.large)
             } else {
-                if coordinator.failedCount > 0 {
+                if coordinator.failedCount > 0, activeFrame == nil {
                     Button("Retry \(coordinator.failedCount) Failed") { coordinator.retryFailed() }
                         .controlSize(.large)
                         .help("Upload only the photos marked with a warning. Previous uploads are left in place.")
                 }
-                if !displayStore.displays.isEmpty {
+                if let frame = activeFrame {
                     Button {
-                        showingSendToDisplays = true
+                        coordinator.sendToDisplays(DisplaySendOptions(displayIDs: [frame.id], skipDuplicates: frameSkipDuplicates, replacePrevious: frameReplacePrevious))
                     } label: {
-                        Label("Send to Frames…", systemImage: "photo.artframe")
+                        Label(sendToFrameTitle(frame), systemImage: frame.kind.systemImage)
                     }
                     .controlSize(.large)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
                     .disabled(coordinator.includedCount == 0)
-                    .help("Send the ticked photos to your other frames, each sized for its own screen")
+                    .help("Send the ticked photos to \(frame.destinationLabel), sized for its screen. Choose the TV again in the menu at the top left to upload to the TV.")
+                } else {
+                    if !displayStore.displays.isEmpty {
+                        Button {
+                            showingSendToDisplays = true
+                        } label: {
+                            Label("Send to Frames…", systemImage: "photo.artframe")
+                        }
+                        .controlSize(.large)
+                        .disabled(coordinator.includedCount == 0)
+                        .help("Send the ticked photos to your other frames, each sized for its own screen")
+                    }
+                    Button {
+                        coordinator.startUpload()
+                    } label: {
+                        Label(uploadButtonTitle, systemImage: "tv")
+                    }
+                    .controlSize(.large)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(coordinator.includedCount == 0 || tvHost.isEmpty)
                 }
-                Button {
-                    coordinator.startUpload()
-                } label: {
-                    Label(uploadButtonTitle, systemImage: "tv")
-                }
-                .controlSize(.large)
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
-                .disabled(coordinator.includedCount == 0 || tvHost.isEmpty)
             }
         }
         .padding(.horizontal, 16)
@@ -426,6 +472,11 @@ struct ContentView: View {
         if artMixIn, !coordinator.items.isEmpty || !coordinator.mixedInArt.isEmpty {
             coordinator.mixInArt(count: artMixInCount, from: artMixInSource)
         }
+    }
+
+    private func sendToFrameTitle(_ frame: SavedDisplay) -> String {
+        let count = coordinator.includedCount
+        return count == 0 ? "Send to \(frame.name)" : "Send \(count) Photo\(count == 1 ? "" : "s") to \(frame.name)"
     }
 
     private var uploadButtonTitle: String {
