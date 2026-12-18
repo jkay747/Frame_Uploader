@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>PixtureFrame</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 1.2s ease; }
+  img.shown { opacity: 1; }
+  #note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 520px; padding: 24px;
+          font: 18px/1.45 -apple-system, system-ui, sans-serif; color: #ccc; text-align: center; }
+</style>
+</head>
+<body>
+<img id="a" alt=""><img id="b" alt="">
+<div id="note"></div>
+<script src="../party/config.js"></script>
+<script>
+// A full-screen PixtureFrame web feed, for browsers on an Echo Show, Fire TV, iPad or Raspberry Pi.
+// ?f=<account id>/<feed id> follows the picture the Mac puts up (current.jpg), checking every minute.
+// Add &cycle=1 to step through every photo in the feed here instead, so it keeps changing while the Mac sleeps.
+(function () {
+  const params = new URLSearchParams(location.search);
+  const feed = params.get("f") || "";
+  const cycle = params.get("cycle") === "1";
+  const note = document.getElementById("note");
+  if (!/^[0-9a-f-]{36}\/[A-Za-z0-9]{22}$/.test(feed)) {
+    note.textContent = "This link is missing its frame. Copy the slideshow link from PixtureFrame's Other Frames window.";
+    return;
+  }
+  const base = window.FRAME_UPLOADER.supabaseURL + "/storage/v1/object/public/frame-feeds/" + feed + "/";
+  const layers = [document.getElementById("a"), document.getElementById("b")];
+  let front = 0, shownURL = null, index = -1;
+
+  function show(url) {
+    if (url === shownURL) return;
+    const next = layers[1 - front];
+    next.onload = () => {
+      next.classList.add("shown");
+      layers[front].classList.remove("shown");
+      front = 1 - front;
+      shownURL = url;
+      note.textContent = "";
+    };
+    next.src = url;
+  }
+
+  async function tick() {
+    try {
+      const reply = await fetch(base + "feed.json?t=" + Date.now(), { cache: "no-store" });
+      if (!reply.ok) throw new Error(String(reply.status));
+      const data = await reply.json();
+      document.title = data.name || "PixtureFrame";
+      if (cycle && Array.isArray(data.photos) && data.photos.length) {
+        index = (index + 1) % data.photos.length;
+        show(data.photos[index]);
+      } else if (data.current) {
+        // The name stays current.jpg, so ask for this version by the feed's update time.
+        show(data.current + "?v=" + encodeURIComponent(data.updated || ""));
+      }
+    } catch (error) {
+      if (!shownURL) note.textContent = "No pictures yet. Send photos to this web feed from PixtureFrame on your Mac.";
+    }
+  }
+
+  tick();
+  let minutes = 1;
+  if (cycle) {
+    minutes = Math.max(1, parseInt(params.get("minutes") || "5", 10) || 5);
+  }
+  setInterval(tick, minutes * 60 * 1000);
+
+  // Keep the screen on where the browser allows it.
+  async function stayAwake() {
+    try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e) {}
+  }
+  stayAwake();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") stayAwake(); });
+})();
+</script>
+</body>
+</html>

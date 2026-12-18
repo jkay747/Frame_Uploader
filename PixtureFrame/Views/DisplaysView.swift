@@ -6,6 +6,7 @@ struct DisplaysView: View {
     let onDone: () -> Void
     @ObservedObject private var store = DisplayStore.shared
     @State private var selection: UUID?
+    @State private var showingWizard = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -37,6 +38,12 @@ struct DisplaysView: View {
         .onAppear {
             if selection == nil { selection = store.displays.first?.id }
         }
+        .sheet(isPresented: $showingWizard) {
+            AddFrameWizard { added in
+                showingWizard = false
+                if let added { selection = added }
+            }
+        }
     }
 
     private var list: some View {
@@ -50,6 +57,8 @@ struct DisplaysView: View {
             Divider()
             HStack(spacing: 4) {
                 Menu {
+                    Button("Find My Frames…") { showingWizard = true }
+                    Divider()
                     ForEach(DisplayKind.allCases) { kind in
                         Button {
                             selection = store.add(kind).id
@@ -82,8 +91,10 @@ struct DisplaysView: View {
 
     private var emptyDetail: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Add a frame with the + button.")
+            Text("Add a frame with the + button, or let PixtureFrame look for it.")
                 .font(.headline)
+            Button("Find My Frames…") { showingWizard = true }
+                .controlSize(.large)
             ForEach(DisplayKind.allCases) { kind in
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
@@ -128,6 +139,7 @@ private struct DisplayEditor: View {
             case .googlePhotosAlbum: googleSection
             case .email: emailSection
             case .folderExport: folderSection
+            case .webFeed: webFeedSection
             }
             if display.canFollowSchedule {
                 followSection
@@ -442,6 +454,56 @@ private struct DisplayEditor: View {
             Text("Sending opens new messages in your mail app with the photos attached, up to about 17 MB each (Skylight takes 25 MB). Press Send in each one. The frame adds them; this app can't remove them later.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Web feed
+
+    @ObservedObject private var cloud = PartyCloud.shared
+
+    @ViewBuilder
+    private var webFeedSection: some View {
+        Section("PixtureFrame Account") {
+            CloudSignInView()
+        }
+        Section("Links") {
+            if let userID = cloud.userID, cloud.isSignedIn, let feedID = display.feedID {
+                feedLink("Image (TRMNL, DAKboard, Home Assistant)", WebFeedTarget.imageLink(userID: userID, feedID: feedID))
+                feedLink("Slideshow page (Echo Show, Fire TV, iPad, Raspberry Pi)", WebFeedTarget.pageLink(userID: userID, feedID: feedID))
+                feedLink("Feed (JSON)", WebFeedTarget.feedLink(userID: userID, feedID: feedID))
+            } else {
+                Text("Sign in above to get this frame's links.")
+                    .foregroundStyle(.secondary)
+            }
+            Text("Anyone with a link can see the pictures on it, so share it only with your own frames. The links work once you've sent photos here.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        Section("Picture") {
+            presetPicker
+            orientationPicker
+            Text("TRMNL: add the Image Display plugin and paste the image link. DAKboard and Home Assistant: use the image link as a photo or picture URL. Echo Show or Fire TV: open the slideshow page in the Silk browser.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        rotationSection
+    }
+
+    private func feedLink(_ title: String, _ url: URL?) -> some View {
+        LabeledContent(title) {
+            if let url {
+                HStack {
+                    Text(url.absoluteString)
+                        .font(.caption.monospaced())
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                    Button("Copy") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+                    }
+                }
+            }
         }
     }
 

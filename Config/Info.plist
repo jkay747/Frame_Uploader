@@ -24,12 +24,14 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PixtureFrame connects to your Samsung Frame TV and other frames, such as a Fraimic canvas, on your home network to send them photos.</string>
 	<!-- A Fraimic canvas announces itself over Bonjour as an _http._tcp service named "fraimic…".
-	     Frame TVs are also looked for through their AirPlay and Google Cast announcements. -->
+	     Frame TVs are also looked for through their AirPlay and Google Cast announcements, and the
+	     Add a Frame wizard recognises Nest Hubs, Google TVs, Apple TVs and Amazon Fire TV / Echo Show. -->
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_http._tcp</string>
 		<string>_airplay._tcp</string>
 		<string>_googlecast._tcp</string>
+		<string>_amzn-wplay._tcp</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>

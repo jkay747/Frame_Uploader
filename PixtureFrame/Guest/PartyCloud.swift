@@ -65,7 +65,7 @@ final class PartyCloud: ObservableObject {
 
     var isSignedIn: Bool { email != nil }
 
-    private var userID: String?
+    private(set) var userID: String?
     private var accessToken: String?
     private var accessExpiry = Date.distantPast
     private var importedPhotoIDs: Set<String> = []
@@ -163,6 +163,14 @@ final class PartyCloud: ObservableObject {
         try takeSession(reply)
         guard let accessToken else { throw PartyCloudError.signedOut }
         return accessToken
+    }
+
+    /// A signed-in token and the account's ID, for other cloud features (the frame web feed).
+    func session() async throws -> (token: String, userID: String) {
+        guard PartyCloudConfig.isConfigured else { throw PartyCloudError.notConfigured }
+        let token = try await validToken()
+        guard let userID else { throw PartyCloudError.signedOut }
+        return (token, userID)
     }
 
     // MARK: - Hosting a party
