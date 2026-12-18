@@ -17,6 +17,10 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>PixtureFrame reads the albums you choose so it can resize those photos and send them to your Frame TV.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>PixtureFrame listens when you press the mic in AI Art, so you can describe pictures for your frame out loud.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>PixtureFrame turns what you say in AI Art into words, so it can paint the picture you describe.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>PixtureFrame uses this only to read the name of the Wi-Fi network your Mac is on, when you fill in Host mode's Wi-Fi card from this Mac. It doesn't track where you are.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
