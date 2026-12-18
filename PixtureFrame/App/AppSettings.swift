@@ -243,7 +243,7 @@ struct SlideshowInterval: Identifiable {
     ]
 
     static func label(for minutes: Int) -> String {
-        options.first { $0.minutes == minutes }?.label.lowercased() ?? "every \(minutes) minutes"
+        options.first { $0.minutes == minutes }?.label.lowercased() ?? "every \(IntervalUnit.describe(minutes))"
     }
 }
 
