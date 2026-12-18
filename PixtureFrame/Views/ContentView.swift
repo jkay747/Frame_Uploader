@@ -24,6 +24,7 @@ struct ContentView: View {
     @State private var showingTVPhotos = false
     @State private var showingSmartFolders = false
     @State private var showingArtBrowser = false
+    @State private var showingAIArt = false
     @State private var showingMixInOptions = false
     @State private var showingDisplays = false
     @State private var showingSendToDisplays = false
@@ -100,6 +101,12 @@ struct ContentView: View {
                 }
                 .help("Browse copyright-free art and photos from museums, the Library of Congress and NASA")
                 Button {
+                    showingAIArt = true
+                } label: {
+                    Label("AI Art", systemImage: "wand.and.stars")
+                }
+                .help("Say or type ideas for pictures; OpenAI or your Fraimic credits paint them one after another and send them to a frame")
+                Button {
                     showingTVPhotos = true
                 } label: {
                     Label("Photos on TV", systemImage: "tv")
@@ -160,6 +167,9 @@ struct ContentView: View {
             if !isEmpty, artMixIn, coordinator.mixedInArt.isEmpty, !coordinator.isMixingInArt {
                 coordinator.mixInArt(count: artMixInCount, from: artMixInSource)
             }
+        }
+        .sheet(isPresented: $showingAIArt) {
+            AIArtView()
         }
         .sheet(isPresented: $showingArtBrowser) {
             ArtBrowserView { works in
@@ -316,7 +326,7 @@ struct ContentView: View {
     private var activeFrame: SavedDisplay? { displayStore.activeFrame }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || openPartyCode != nil
+        showingAlbumPicker || showingAIArt || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || openPartyCode != nil
     }
 
     private var emptyState: some View {

@@ -1,0 +1,354 @@
+import AppKit
+import SwiftUI
+
+/// Say or type ideas for pictures; each one joins a queue that OpenAI or Fraimic paints, one after
+/// another, and goes to the chosen frame.
+struct AIArtView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var queue = AIArtQueue.shared
+    @ObservedObject private var displays = DisplayStore.shared
+    @StateObject private var voice = VoiceCapture()
+
+    @State private var typed = ""
+    @State private var showingSettings = false
+    @State private var openAIKey = ""
+    @State private var deviceKey = ""
+    @State private var userID = ""
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            composer
+                .padding(16)
+            Divider()
+            list
+            Divider()
+            footer
+        }
+        .frame(minWidth: 720, idealWidth: 820, minHeight: 600, idealHeight: 720)
+        .onAppear {
+            if queue.selectedFrame == nil {
+                queue.settings.frameID = displays.activeFrameID ?? displays.displays.first { $0.kind == .fraimic }?.id ?? displays.displays.first?.id
+            }
+            loadKeys()
+            showingSettings = queue.setupProblem != nil && queue.selectedFrame != nil
+        }
+        .onChange(of: queue.settings.frameID) { _, _ in loadKeys() }
+        .onDisappear { voice.cancel() }
+    }
+
+    // MARK: - Header
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("AI Art", systemImage: "wand.and.stars")
+                    .font(.title2.weight(.semibold))
+                Spacer()
+                if queue.isWorking {
+                    ProgressView().controlSize(.small)
+                    Text("Painting…").foregroundStyle(.secondary)
+                }
+            }
+            HStack(spacing: 16) {
+                Picker("Frame", selection: $queue.settings.frameID) {
+                    if displays.displays.isEmpty { Text("No frames yet").tag(UUID?.none) }
+                    ForEach(displays.displays) { frame in
+                        Text(frame.name).tag(Optional(frame.id))
+                    }
+                }
+                .frame(maxWidth: 260)
+                Picker("Painted by", selection: $queue.settings.provider) {
+                    ForEach(AIArtProvider.allCases) { Text($0.title).tag($0) }
+                }
+                .frame(maxWidth: 280)
+            }
+            HStack(spacing: 16) {
+                Picker("Style", selection: $queue.settings.style) {
+                    ForEach(AIArtStyle.allCases) { Text($0.title).tag($0) }
+                }
+                .frame(maxWidth: 260)
+                Picker("When ready", selection: $queue.settings.delivery) {
+                    ForEach(AIArtDelivery.allCases) { Text($0.title).tag($0) }
+                }
+                .frame(maxWidth: 340)
+            }
+            if let problem = queue.setupProblem {
+                Label(problem, systemImage: "exclamationmark.circle")
+                    .foregroundStyle(.orange)
+            }
+        }
+        .padding(16)
+    }
+
+    // MARK: - Composer
+
+    private var composer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Button(action: toggleRecording) {
+                    ZStack {
+                        Circle()
+                            .fill(voice.isRecording ? Color.red : Color.accentColor)
+                            .frame(width: 52, height: 52)
+                            .scaleEffect(voice.isRecording ? 1 + CGFloat(voice.level) * 0.25 : 1)
+                            .animation(.easeOut(duration: 0.1), value: voice.level)
+                        Image(systemName: voice.isRecording ? "stop.fill" : "mic.fill")
+                            .font(.title2)
+                            .foregroundStyle(.white)
+                    }
+                }
+                .buttonStyle(.plain)
+                .help(voice.isRecording ? "Stop and add this picture to the queue" : "Say what to paint")
+                .disabled(queue.setupProblem != nil && !voice.isRecording)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    if voice.isRecording {
+                        Text(voice.transcript.isEmpty ? "Listening… describe a picture, then press stop." : voice.transcript)
+                            .foregroundStyle(voice.transcript.isEmpty ? .secondary : .primary)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    } else {
+                        HStack {
+                            TextField("Or type a picture, e.g. a lighthouse at dusk in a storm", text: $typed, axis: .vertical)
+                                .lineLimit(1...3)
+                                .textFieldStyle(.roundedBorder)
+                                .onSubmit(addTyped)
+                            Button("Add to Queue", action: addTyped)
+                                .disabled(typed.trimmingCharacters(in: .whitespaces).isEmpty || queue.setupProblem != nil)
+                                .keyboardShortcut(.return, modifiers: .command)
+                        }
+                    }
+                    Text("Press the mic for each picture. Each one joins the queue and is painted in turn, so you can keep talking.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if let problem = voice.problem {
+                Text(problem).font(.caption).foregroundStyle(.orange)
+            }
+        }
+    }
+
+    // MARK: - Queue list
+
+    private var list: some View {
+        Group {
+            if queue.items.isEmpty {
+                VStack(spacing: 10) {
+                    Image(systemName: "paintpalette")
+                        .font(.system(size: 44, weight: .light))
+                        .foregroundStyle(.secondary)
+                    Text("Nothing in the queue yet")
+                        .font(.headline)
+                    Text("Say or type a few ideas. They're painted one after another and sent to your frame.")
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    ForEach(queue.items) { item in
+                        AIArtRow(item: item, queue: queue)
+                    }
+                }
+                .listStyle(.inset)
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    // MARK: - Footer and settings
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            DisclosureGroup("Settings", isExpanded: $showingSettings) {
+                settingsForm
+                    .padding(.top, 6)
+            }
+            HStack {
+                Button("Clear Sent") { queue.clearSent() }
+                    .disabled(!queue.items.contains { $0.state == .sent })
+                Spacer()
+                Button("Done") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(16)
+    }
+
+    @ViewBuilder
+    private var settingsForm: some View {
+        Form {
+            Section("OpenAI") {
+                SecureField("API key", text: $openAIKey, prompt: Text("sk-…"))
+                    .onSubmit { queue.openAIKey = openAIKey }
+                    .onChange(of: openAIKey) { _, value in queue.openAIKey = value }
+                HStack {
+                    TextField("Model", text: $queue.settings.openAIModel)
+                        .frame(maxWidth: 220)
+                    Picker("Quality", selection: $queue.settings.openAIQuality) {
+                        Text("Low").tag("low")
+                        Text("Medium").tag("medium")
+                        Text("High").tag("high")
+                    }
+                    .frame(maxWidth: 200)
+                }
+                Text("Pictures are billed to your OpenAI account, about 4 to 17 cents each depending on quality. Create a key at platform.openai.com.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if let frame = queue.selectedFrame, frame.kind == .fraimic {
+                Section("Fraimic credits for \(frame.name)") {
+                    SecureField("Device key", text: $deviceKey)
+                        .onChange(of: deviceKey) { _, value in queue.setFraimicDeviceKey(value, for: frame.id) }
+                    TextField("Account user ID (optional)", text: $userID)
+                        .onChange(of: userID) { _, value in
+                            queue.settings.fraimicUserIDs[frame.id.uuidString] = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                        }
+                    Text("Uses your Fraimic account's AI credits, the same as speaking to the frame. The device key is on the frame's sticker or QR code, or Fraimic support can give it to you. This uses Fraimic's voice service the way the frame does; Fraimic doesn't publish it, so it may stop working if they change it. Typed prompts are read aloud by this Mac for Fraimic to hear.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(maxHeight: 340)
+    }
+
+    // MARK: - Actions
+
+    private func loadKeys() {
+        openAIKey = queue.openAIKey
+        if let frame = queue.selectedFrame {
+            deviceKey = queue.fraimicDeviceKey(for: frame.id)
+            userID = queue.settings.fraimicUserIDs[frame.id.uuidString] ?? ""
+        } else {
+            deviceKey = ""
+            userID = ""
+        }
+    }
+
+    private func toggleRecording() {
+        Task {
+            if voice.isRecording {
+                let result = await voice.stop()
+                // OpenAI needs words; Fraimic can work from the recording alone.
+                if !result.transcript.isEmpty || (queue.settings.provider == .fraimicCredits && result.wav != nil) {
+                    queue.enqueue(prompt: result.transcript, recording: result.wav)
+                } else if voice.problem == nil {
+                    voice.problem = "Didn't catch that. Try again a little closer to the Mac, or type it."
+                }
+            } else {
+                await voice.start()
+            }
+        }
+    }
+
+    private func addTyped() {
+        let words = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !words.isEmpty, queue.setupProblem == nil else { return }
+        queue.enqueue(prompt: words, recording: nil)
+        typed = ""
+    }
+}
+
+/// One picture in the queue: its words, preview, state and actions.
+private struct AIArtRow: View {
+    let item: AIArtItem
+    @ObservedObject var queue: AIArtQueue
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            preview
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.prompt)
+                    .font(.body)
+                    .lineLimit(3)
+                HStack(spacing: 6) {
+                    stateBadge
+                    Text(detailLine)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if let message = item.message {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(item.state == .failed ? .red : .secondary)
+                }
+                actions
+                    .padding(.top, 2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var preview: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color.secondary.opacity(0.12))
+            if let image = queue.thumbnail(for: item) {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+            } else if item.state == .generating {
+                ProgressView().controlSize(.small)
+            } else {
+                Image(systemName: item.hasRecording ? "waveform" : "text.quote")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: item.portrait ? 72 : 120, height: item.portrait ? 120 : 72)
+    }
+
+    private var detailLine: String {
+        var parts = [item.provider.shortTitle]
+        if item.style != .none { parts.append(item.style.title) }
+        if let frame = item.frameID.flatMap({ DisplayStore.shared.display($0) }) { parts.append(frame.name) }
+        parts.append(item.createdAt.formatted(date: .omitted, time: .shortened))
+        return parts.joined(separator: " · ")
+    }
+
+    private var stateBadge: some View {
+        let (text, color): (String, Color) = {
+            switch item.state {
+            case .queued: return ("Queued", .secondary)
+            case .generating: return ("Painting", .blue)
+            case .ready: return ("Ready", .green)
+            case .sending: return ("Sending", .blue)
+            case .sent: return ("Sent", .green)
+            case .failed: return ("Failed", .red)
+            }
+        }()
+        return Text(text)
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .background(color.opacity(0.15), in: Capsule())
+            .foregroundStyle(color)
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        HStack(spacing: 8) {
+            switch item.state {
+            case .ready:
+                Button("Show Now") { queue.send(item.id, show: true) }
+                Button("Add to Rotation") { queue.send(item.id, show: false) }
+                Button("Paint Again") { queue.regenerate(item.id) }
+            case .sent:
+                if item.remoteID != nil { Button("Show Again") { queue.showAgain(item.id) } }
+                Button("Paint Again") { queue.regenerate(item.id) }
+            case .failed:
+                Button("Try Again") { queue.retry(item.id) }
+            case .queued, .generating, .sending:
+                EmptyView()
+            }
+            if item.state != .generating && item.state != .sending {
+                Button(role: .destructive) { queue.remove(item.id) } label: { Text("Delete") }
+            }
+        }
+        .controlSize(.small)
+    }
+}
