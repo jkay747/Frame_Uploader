@@ -10,6 +10,8 @@ final class AIArtQueue: ObservableObject {
 
     struct Settings: Codable, Equatable {
         var frameID: UUID?
+        /// Set when the destination is a Samsung Frame TV (then `frameID` is nil).
+        var tvID: UUID?
         var provider: AIArtProvider = .openAI
         var style: AIArtStyle = .none
         var delivery: AIArtDelivery = .addToRotation
@@ -72,16 +74,45 @@ final class AIArtQueue: ObservableObject {
 
     // MARK: - Frames
 
-    /// The frames AI art can go to: every frame in Other Frames. (Samsung TVs take photos from the main list.)
-    var frames: [SavedDisplay] { DisplayStore.shared.displays }
-
     var selectedFrame: SavedDisplay? {
-        settings.frameID.flatMap { DisplayStore.shared.display($0) }
+        guard settings.tvID == nil else { return nil }
+        return settings.frameID.flatMap { DisplayStore.shared.display($0) }
+    }
+
+    var selectedTV: FrameTV? {
+        settings.tvID.flatMap { TVStore.shared.tv($0) }
+    }
+
+    /// Where new pictures go, for the window's picker.
+    var destination: AIArtDestination? {
+        get {
+            if let tv = selectedTV { return .tv(tv.id) }
+            return selectedFrame.map { .frame($0.id) }
+        }
+        set {
+            switch newValue {
+            case .tv(let id):
+                settings.tvID = id
+            case .frame(let id):
+                settings.tvID = nil
+                settings.frameID = id
+            case nil:
+                settings.tvID = nil
+                settings.frameID = nil
+            }
+        }
     }
 
     /// Why the current settings can't paint yet, or nil when they can.
     var setupProblem: String? {
-        guard let frame = selectedFrame else { return "Pick a frame first. Add one in Other Frames if the list is empty." }
+        if let tv = selectedTV {
+            if settings.provider == .fraimicCredits {
+                return "Fraimic credits only paint for a Fraimic canvas. Switch to OpenAI for \(tv.name)."
+            }
+            if tv.host.isEmpty { return "\(tv.name) isn't set up yet. Use Find My TV in the main window first." }
+            return openAIKey.isEmpty ? "Add your OpenAI API key in Settings below." : nil
+        }
+        guard let frame = selectedFrame else { return "Pick a TV or frame first." }
         switch settings.provider {
         case .openAI:
             if openAIKey.isEmpty { return "Add your OpenAI API key in Settings below." }
@@ -97,10 +128,17 @@ final class AIArtQueue: ObservableObject {
     /// Adds a prompt to the queue. `recording` is the user's voice, used as-is by Fraimic.
     func enqueue(prompt: String, recording: Data?) {
         let words = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !words.isEmpty || recording != nil, let frame = selectedFrame else { return }
+        guard !words.isEmpty || recording != nil else { return }
         var item = AIArtItem(prompt: words.isEmpty ? "(voice recording)" : words, style: settings.style, provider: settings.provider)
-        item.frameID = frame.id
-        item.portrait = frame.resolvedOrientation.isPortrait
+        if let tv = selectedTV {
+            // The Frame TV hangs landscape; the TV path fits other shapes on a blurred background.
+            item.tvID = tv.id
+        } else if let frame = selectedFrame {
+            item.frameID = frame.id
+            item.portrait = frame.resolvedOrientation.isPortrait
+        } else {
+            return
+        }
         if let recording {
             try? recording.write(to: recordingURL(item.id), options: .atomic)
             item.hasRecording = true
@@ -176,14 +214,16 @@ final class AIArtQueue: ObservableObject {
     }
 
     private func generate(_ item: AIArtItem) async throws {
-        guard let frameID = item.frameID, let frame = DisplayStore.shared.display(frameID) else {
-            throw AIArtError.notSetUp("Its frame was removed. Pick a frame and add the prompt again.")
+        let frame = item.frameID.flatMap { DisplayStore.shared.display($0) }
+        let tv = item.tvID.flatMap { TVStore.shared.tv($0) }
+        guard frame != nil || tv != nil else {
+            throw AIArtError.notSetUp("Its TV or frame was removed. Pick another and add the prompt again.")
         }
         switch item.provider {
         case .openAI:
             let client = OpenAIImageClient(apiKey: openAIKey, model: settings.openAIModel, quality: settings.openAIQuality)
             var prompt = item.style.apply(to: item.prompt)
-            if frame.kind == .fraimic {
+            if frame?.kind == .fraimic {
                 // Six inks and no greys: strong shapes and contrast survive the dithering best.
                 prompt += ". Wall art for a six-colour E Ink frame: strong composition, clear shapes, good contrast."
             }
@@ -192,7 +232,7 @@ final class AIArtQueue: ObservableObject {
             modify(item.id) { $0.hasImage = true }
 
         case .fraimicCredits:
-            guard frame.kind == .fraimic else {
+            guard let frame, frame.kind == .fraimic else {
                 throw AIArtError.notSetUp("Fraimic credits only paint for a Fraimic canvas.")
             }
             let deviceKey = fraimicDeviceKey(for: frame.id)
@@ -230,6 +270,10 @@ final class AIArtQueue: ObservableObject {
     }
 
     private func deliver(_ item: AIArtItem, show: Bool) async {
+        if let tvID = item.tvID {
+            await deliverToTV(item, tvID: tvID, show: show)
+            return
+        }
         let store = DisplayStore.shared
         guard let frameID = item.frameID, let listed = store.display(frameID) else {
             modify(item.id) { $0.state = .failed; $0.message = "Its frame was removed." }
@@ -284,9 +328,77 @@ final class AIArtQueue: ObservableObject {
         }
     }
 
+    /// Uploads to a Samsung Frame TV's My Photos, with the TV's own mat setting, like the main window.
+    private func deliverToTV(_ item: AIArtItem, tvID: UUID, show: Bool) async {
+        guard let tv = TVStore.shared.tv(tvID) else {
+            modify(item.id) { $0.state = .failed; $0.message = "Its TV was removed." }
+            return
+        }
+        modify(item.id) { $0.state = .sending; $0.message = "Connecting to \(tv.name)…" }
+        let options = UploadOptions.current(for: tv)
+        let name = "AI: " + String(item.prompt.prefix(60))
+        var connected: FrameArtClient?
+        do {
+            let png = try Data(contentsOf: imageURL(item.id))
+            let jpeg = try await Task.detached(priority: .userInitiated) {
+                try PhotoProcessor.shared.makeTVImage(from: png).jpeg
+            }.value
+            let (client, _) = try await TVLocator.connect(tvID: tvID) { [weak self] text in
+                self?.modify(item.id) { $0.message = text }
+            }
+            connected = client
+            var matteID = options.matteID
+            let contentID: String
+            do {
+                contentID = try await client.upload(jpeg: jpeg, matteID: matteID)
+            } catch FrameTVError.tvError("send_image", _) where matteID != "none" {
+                // The TV refused the mat: send it full screen instead.
+                matteID = "none"
+                contentID = try await client.upload(jpeg: jpeg, matteID: matteID)
+            }
+            UploadRegistry.shared.add(UploadRecord(
+                contentID: contentID,
+                fingerprint: "aiart-\(item.id.uuidString)",
+                sourceFingerprint: nil,
+                matteID: matteID,
+                sourceName: name,
+                uploadedAt: Date()
+            ), for: options.tvKey)
+            var message = "Added to \(tv.name)'s My Photos."
+            if show {
+                do {
+                    try await client.selectImage(contentID: contentID)
+                    message = "On \(tv.name) now (in Art Mode)."
+                } catch {
+                    message = "Added to \(tv.name)'s My Photos, but it couldn't be put on screen: \(error.localizedDescription)"
+                }
+            }
+            await client.disconnect()
+            modify(item.id) { $0.remoteID = contentID; $0.sentAt = Date(); $0.state = .sent; $0.message = message }
+        } catch {
+            await connected?.disconnect()
+            log.error("Sending AI art to the TV failed: \(error.localizedDescription, privacy: .public)")
+            modify(item.id) { $0.state = .failed; $0.message = error.localizedDescription }
+        }
+    }
+
     /// Puts an already-sent picture back on screen.
     func showAgain(_ id: UUID) {
-        guard let item = items.first(where: { $0.id == id }), let remote = item.remoteID, let frameID = item.frameID else { return }
+        guard let item = items.first(where: { $0.id == id }), let remote = item.remoteID else { return }
+        if let tvID = item.tvID {
+            Task {
+                do {
+                    let (client, _) = try await TVLocator.connect(tvID: tvID)
+                    try await client.selectImage(contentID: remote)
+                    await client.disconnect()
+                    modify(id) { $0.message = "On the TV now (in Art Mode)." }
+                } catch {
+                    modify(id) { $0.message = "Couldn't show it: \(error.localizedDescription)" }
+                }
+            }
+            return
+        }
+        guard let frameID = item.frameID else { return }
         Task {
             let shown = await DisplayStore.shared.show(remote, on: frameID)
             modify(id) { $0.message = shown ? "On the frame now." : DisplayStore.shared.statusLines[frameID] }

@@ -7,6 +7,7 @@ struct AIArtView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var queue = AIArtQueue.shared
     @ObservedObject private var displays = DisplayStore.shared
+    @ObservedObject private var tvStore = TVStore.shared
     @StateObject private var voice = VoiceCapture()
 
     @State private var typed = ""
@@ -28,13 +29,17 @@ struct AIArtView: View {
         }
         .frame(minWidth: 720, idealWidth: 820, minHeight: 600, idealHeight: 720)
         .onAppear {
-            if queue.selectedFrame == nil {
-                queue.settings.frameID = displays.activeFrameID ?? displays.displays.first { $0.kind == .fraimic }?.id ?? displays.displays.first?.id
+            if queue.destination == nil {
+                if let frameID = displays.activeFrameID ?? displays.displays.first(where: { $0.kind == .fraimic })?.id {
+                    queue.destination = .frame(frameID)
+                } else if !tvStore.tvs.isEmpty {
+                    queue.destination = .tv(tvStore.activeTV.id)
+                }
             }
             loadKeys()
             showingSettings = queue.setupProblem != nil && queue.selectedFrame != nil
         }
-        .onChange(of: queue.settings.frameID) { _, _ in loadKeys() }
+        .onChange(of: queue.destination) { _, _ in loadKeys() }
         .onDisappear { voice.cancel() }
     }
 
@@ -52,10 +57,21 @@ struct AIArtView: View {
                 }
             }
             HStack(spacing: 16) {
-                Picker("Frame", selection: $queue.settings.frameID) {
-                    if displays.displays.isEmpty { Text("No frames yet").tag(UUID?.none) }
-                    ForEach(displays.displays) { frame in
-                        Text(frame.name).tag(Optional(frame.id))
+                Picker("Send to", selection: $queue.destination) {
+                    if tvStore.tvs.isEmpty && displays.displays.isEmpty { Text("No TVs or frames yet").tag(AIArtDestination?.none) }
+                    if !tvStore.tvs.isEmpty {
+                        Section("Frame TVs") {
+                            ForEach(tvStore.tvs) { tv in
+                                Text(tv.name).tag(Optional(AIArtDestination.tv(tv.id)))
+                            }
+                        }
+                    }
+                    if !displays.displays.isEmpty {
+                        Section("Other Frames") {
+                            ForEach(displays.displays) { frame in
+                                Text(frame.name).tag(Optional(AIArtDestination.frame(frame.id)))
+                            }
+                        }
                     }
                 }
                 .frame(maxWidth: 260)
@@ -306,6 +322,7 @@ private struct AIArtRow: View {
         var parts = [item.provider.shortTitle]
         if item.style != .none { parts.append(item.style.title) }
         if let frame = item.frameID.flatMap({ DisplayStore.shared.display($0) }) { parts.append(frame.name) }
+        if let tv = item.tvID.flatMap({ TVStore.shared.tv($0) }) { parts.append(tv.name) }
         parts.append(item.createdAt.formatted(date: .omitted, time: .shortened))
         return parts.joined(separator: " · ")
     }
@@ -335,7 +352,7 @@ private struct AIArtRow: View {
             switch item.state {
             case .ready:
                 Button("Show Now") { queue.send(item.id, show: true) }
-                Button("Add to Rotation") { queue.send(item.id, show: false) }
+                Button(item.tvID == nil ? "Add to Rotation" : "Add to My Photos") { queue.send(item.id, show: false) }
                 Button("Paint Again") { queue.regenerate(item.id) }
             case .sent:
                 if item.remoteID != nil { Button("Show Again") { queue.showAgain(item.id) } }

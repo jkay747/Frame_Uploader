@@ -105,7 +105,7 @@ struct ContentView: View {
                 } label: {
                     Label("AI Art", systemImage: "wand.and.stars")
                 }
-                .help("Say or type ideas for pictures; OpenAI or your Fraimic credits paint them one after another and send them to a frame")
+                .help("Say or type ideas for pictures; OpenAI (or your Fraimic credits) paints them one after another and sends them to a Frame TV or another frame")
                 Button {
                     showingTVPhotos = true
                 } label: {

@@ -78,6 +78,12 @@ enum AIArtStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Where AI art goes: a Samsung Frame TV, or a frame from Other Frames.
+enum AIArtDestination: Hashable {
+    case tv(UUID)
+    case frame(UUID)
+}
+
 /// What happens when a picture is ready.
 enum AIArtDelivery: String, Codable, CaseIterable, Identifiable, Sendable {
     /// Adds it to the frame's pictures; the frame's rotation shows it in turn.
@@ -110,8 +116,10 @@ struct AIArtItem: Codable, Identifiable, Hashable {
     var style: AIArtStyle
     var provider: AIArtProvider
     var state: State = .queued
-    /// The frame it's for.
+    /// The frame it's for (Other Frames), or…
     var frameID: UUID?
+    /// …the Samsung Frame TV it's for.
+    var tvID: UUID?
     /// "portrait" or "landscape", decided when it was queued.
     var portrait: Bool = false
     /// A 16 kHz mono WAV of the user's voice, kept for Fraimic, which works from the recording.
