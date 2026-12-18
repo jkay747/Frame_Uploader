@@ -17,6 +17,10 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>PixtureFrame reads the albums you choose so it can resize those photos and send them to your Frame TV.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>PixtureFrame uses this only to read the name of the Wi-Fi network your Mac is on, when you fill in Host mode's Wi-Fi card from this Mac. It doesn't track where you are.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>PixtureFrame uses this only to read the name of the Wi-Fi network your Mac is on, when you fill in Host mode's Wi-Fi card from this Mac. It doesn't track where you are.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>PixtureFrame connects to your Samsung Frame TV and other frames, such as a Fraimic canvas, on your home network to send them photos.</string>
 	<!-- A Fraimic canvas announces itself over Bonjour as an _http._tcp service named "fraimic…".
