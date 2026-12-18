@@ -107,6 +107,8 @@ enum CloudBrand: String, CaseIterable, Identifiable {
 /// "Add a Frame": searches this network for frames and screens, then offers the cloud routes for
 /// frames that can only be reached through the internet.
 struct AddFrameWizard: View {
+    /// Opens straight on the cloud frames (the first-run wizard has already searched the network).
+    var startWithCloud = false
     /// Called with the last frame added (if any) when the wizard closes.
     let onClose: (UUID?) -> Void
 
@@ -137,6 +139,9 @@ struct AddFrameWizard: View {
             footer.padding(14)
         }
         .frame(width: 640, height: 540)
+        .onAppear {
+            if startWithCloud, step == .start { step = .cloud }
+        }
     }
 
     // MARK: Steps

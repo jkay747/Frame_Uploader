@@ -7,6 +7,7 @@ struct DisplaysView: View {
     @ObservedObject private var store = DisplayStore.shared
     @State private var selection: UUID?
     @State private var showingWizard = false
+    @State private var showingSetup = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -30,6 +31,8 @@ struct DisplaysView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer()
+                Button("Search for All Frames…") { showingSetup = true }
+                    .help("Runs the setup wizard again: finds every Frame TV and other frame on this network and sets up the ones you pick")
                 Button("Done", action: onDone)
                     .keyboardShortcut(.defaultAction)
             }
@@ -37,6 +40,10 @@ struct DisplaysView: View {
         }
         .onAppear {
             if selection == nil { selection = store.displays.first?.id }
+        }
+        .sheet(isPresented: $showingSetup) {
+            FirstRunSetupView { showingSetup = false }
+                .environmentObject(TVStore.shared)
         }
         .sheet(isPresented: $showingWizard) {
             AddFrameWizard { added in

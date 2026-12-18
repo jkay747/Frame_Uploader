@@ -15,6 +15,8 @@ struct ContentView: View {
     @State private var showingAlbumPicker = false
     @State private var isDropTargeted = false
     @State private var showingTVSetup = false
+    @State private var showingFirstRunSetup = false
+    @AppStorage(FirstRunSetupView.doneKey, store: .standard) private var firstRunSetupDone = false
     @State private var showingTVManager = false
     @State private var showingTVCheck = false
     @State private var showingConnectedAlbums = false
@@ -163,6 +165,11 @@ struct ContentView: View {
         .sheet(isPresented: $showingTVSetup) {
             TVSetupSheet()
         }
+        .sheet(isPresented: $showingFirstRunSetup) {
+            FirstRunSetupView { showingFirstRunSetup = false }
+                .environmentObject(tvStore)
+                .interactiveDismissDisabled()
+        }
         .sheet(isPresented: $showingTVCheck) {
             TVCheckView(
                 onManage: {
@@ -183,8 +190,13 @@ struct ContentView: View {
             await PartyUploads.shared.syncWithMode()
             DisplayStore.shared.startRotation()
             tvStore.startWatchingNetwork()
-            // First launch: look for the TV before asking the user for anything.
-            if tvHost.isEmpty { showingTVSetup = true }
+            // A new installation: search for every Frame TV and other frame before asking for anything.
+            // Someone who skipped that and still has nothing set up gets the plain TV search, as before.
+            if tvHost.isEmpty, !firstRunSetupDone, tvStore.tvs.count == 1, DisplayStore.shared.displays.isEmpty {
+                showingFirstRunSetup = true
+            } else if tvHost.isEmpty, DisplayStore.shared.displays.isEmpty {
+                showingTVSetup = true
+            }
         }
         .sheet(isPresented: $showingAlbumPicker) {
             AlbumPickerView { albums in
@@ -272,7 +284,7 @@ struct ContentView: View {
     }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingTVSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || openPartyCode != nil
+        showingAlbumPicker || showingTVSetup || showingFirstRunSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || openPartyCode != nil
     }
 
     private var emptyState: some View {
