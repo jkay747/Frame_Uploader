@@ -42,6 +42,7 @@ struct TVMenu: View {
                 }
             }
             Divider()
+            Button("Find All Frames (Setup Wizard)…") { FrameSetupAction.wizard.post() }
             Button("Check Which TVs Are Here…", action: onCheck)
             Button("Manage TVs & Locations…", action: onManage)
         } label: {

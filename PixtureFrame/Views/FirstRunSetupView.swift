@@ -7,6 +7,8 @@ struct FirstRunSetupView: View {
     /// Saved once the wizard is finished or skipped, so it only opens by itself on a new installation.
     static let doneKey = "firstRunSetupDone"
 
+    /// False when opened from the Frame Setup menu on an installation that's already set up.
+    var isFirstRun = true
     let onFinish: () -> Void
 
     private enum Step { case welcome, searching, results, done }
@@ -52,8 +54,8 @@ struct FirstRunSetupView: View {
             Image(systemName: "photo.artframe")
                 .font(.system(size: 44))
                 .foregroundStyle(.tint)
-            Text("Welcome to PixtureFrame").font(.largeTitle.bold())
-            Text("Let's find your frames. PixtureFrame will look on this Wi-Fi for Samsung Frame TVs, Fraimic and Meural canvases, Google Nest Hubs and Google TVs, Apple TVs and Amazon Echo Show or Fire TV, then set up the ones you pick.")
+            Text(isFirstRun ? "Welcome to PixtureFrame" : "Frame Setup").font(.largeTitle.bold())
+            Text("\(isFirstRun ? "Let's find your frames." : "Let's look for frames you haven't set up yet.") PixtureFrame will look on this Wi-Fi for Samsung Frame TVs, Fraimic and Meural canvases, Google Nest Hubs and Google TVs, Apple TVs and Amazon Echo Show or Fire TV, then set up the ones you pick.")
                 .font(.title3)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -93,7 +95,7 @@ struct FirstRunSetupView: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Tick the ones to use with PixtureFrame. Frames and TVs are ticked for you.")
+                Text("Tick the ones to use with PixtureFrame. Frames and TVs are ticked for you; ones already set up aren't listed.")
                     .foregroundStyle(.secondary)
             }
             List(devices) { device in
@@ -160,7 +162,8 @@ struct FirstRunSetupView: View {
         HStack {
             switch step {
             case .welcome:
-                Button("Skip Setup") { finish() }
+                Button(isFirstRun ? "Skip Setup" : "Cancel") { finish() }
+                    .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Search for Frames") { Task { await search() } }
                     .keyboardShortcut(.defaultAction)
@@ -173,7 +176,7 @@ struct FirstRunSetupView: View {
                     .keyboardShortcut(.defaultAction)
             case .done:
                 Spacer()
-                Button("Start Using PixtureFrame") { finish() }
+                Button(isFirstRun ? "Start Using PixtureFrame" : "Done") { finish() }
                     .keyboardShortcut(.defaultAction)
             }
         }
