@@ -279,7 +279,7 @@ enum FrameSetup {
             let display = store.add(.folderExport, named: "\(device.name) Folder") { $0.sizePreset = .uhd4K }
             return "\(device.name): added \(display.name). Choose the folder in Other Frames."
         case .amazon:
-            let display = store.add(.webFeed, named: device.name) { $0.sizePreset = .fullHD }
+            store.add(.webFeed, named: device.name) { $0.sizePreset = .fullHD }
             return "\(device.name): added a web feed. Sign in to PixtureFrame in Other Frames for its link."
         }
     }
