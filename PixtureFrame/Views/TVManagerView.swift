@@ -22,7 +22,9 @@ struct TVPicker: View {
 struct TVMenu: View {
     let onCheck: () -> Void
     let onManage: () -> Void
+    var onManageFrames: () -> Void = {}
     @ObservedObject private var tvStore = TVStore.shared
+    @ObservedObject private var displayStore = DisplayStore.shared
 
     var body: some View {
         Menu {
@@ -31,11 +33,27 @@ struct TVMenu: View {
                     ForEach(tvStore.tvs(in: location.id)) { tv in
                         Button {
                             tvStore.select(tv.id)
+                            displayStore.selectFrame(nil)
                         } label: {
-                            if tv.id == tvStore.activeTVID {
+                            if tv.id == tvStore.activeTVID && displayStore.activeFrame == nil {
                                 Label(rowTitle(tv), systemImage: "checkmark")
                             } else {
                                 Text(rowTitle(tv))
+                            }
+                        }
+                    }
+                }
+            }
+            if !displayStore.displays.isEmpty {
+                Section("Other Frames") {
+                    ForEach(displayStore.displays) { display in
+                        Button {
+                            displayStore.selectFrame(display.id)
+                        } label: {
+                            if display.id == displayStore.activeFrameID {
+                                Label(display.destinationLabel, systemImage: "checkmark")
+                            } else {
+                                Text(display.destinationLabel)
                             }
                         }
                     }
@@ -45,11 +63,17 @@ struct TVMenu: View {
             Button("Find All Frames (Setup Wizard)…") { FrameSetupAction.wizard.post() }
             Button("Check Which TVs Are Here…", action: onCheck)
             Button("Manage TVs & Locations…", action: onManage)
+            Button("Set Up Other Frames…", action: onManageFrames)
         } label: {
-            Label(tvStore.activeTV.name, systemImage: tvStore.reachable.contains(tvStore.activeTVID) ? "tv.fill" : "tv")
-                .labelStyle(.titleAndIcon)
+            if let frame = displayStore.activeFrame {
+                Label(frame.destinationLabel, systemImage: frame.kind.systemImage)
+                    .labelStyle(.titleAndIcon)
+            } else {
+                Label(tvStore.activeTV.name, systemImage: tvStore.reachable.contains(tvStore.activeTVID) ? "tv.fill" : "tv")
+                    .labelStyle(.titleAndIcon)
+            }
         }
-        .help("Choose which TV to work with. Each TV has its own albums, schedule and settings.")
+        .help("Choose which TV or frame to work with. Each TV has its own albums, schedule and settings; other frames get the photos you send them.")
     }
 
     private func sectionTitle(_ location: TVLocation) -> String {

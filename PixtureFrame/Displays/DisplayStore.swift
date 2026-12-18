@@ -211,6 +211,9 @@ final class DisplayStore: ObservableObject {
     @Published private(set) var sendRecords: [UUID: [DisplaySendRecord]] = [:]
     /// Last thing that happened with each display, for the window.
     @Published var statusLines: [UUID: String] = [:]
+    /// The frame the main window is working with instead of the selected TV (nil = the TV).
+    @Published private(set) var activeFrameID: UUID?
+    private static let activeFrameKey = "activeFrameID"
 
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "displays")
     private let fileURL = AppSupport.directory.appendingPathComponent("displays.json")
@@ -227,6 +230,25 @@ final class DisplayStore: ObservableObject {
            let saved = try? JSONDecoder().decode(Saved.self, from: data) {
             displays = saved.displays
             sendRecords = saved.records
+        }
+        if let raw = UserDefaults.standard.string(forKey: Self.activeFrameKey),
+           let id = UUID(uuidString: raw), displays.contains(where: { $0.id == id }) {
+            activeFrameID = id
+        }
+    }
+
+    /// The frame the main window sends to, if one is chosen in the toolbar menu instead of a TV.
+    var activeFrame: SavedDisplay? { activeFrameID.flatMap { self.display($0) } }
+
+    /// Points the main window at this frame (nil goes back to the selected TV).
+    func selectFrame(_ id: UUID?) {
+        let id = id.flatMap { self.display($0) == nil ? nil : $0 }
+        guard id != activeFrameID else { return }
+        activeFrameID = id
+        if let id {
+            UserDefaults.standard.set(id.uuidString, forKey: Self.activeFrameKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.activeFrameKey)
         }
     }
 
@@ -293,6 +315,7 @@ final class DisplayStore: ObservableObject {
     }
 
     func remove(_ id: UUID) {
+        if activeFrameID == id { selectFrame(nil) }
         displays.removeAll { $0.id == id }
         sendRecords[id] = nil
         statusLines[id] = nil
