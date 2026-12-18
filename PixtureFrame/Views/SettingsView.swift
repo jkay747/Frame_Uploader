@@ -202,11 +202,12 @@ private struct DisplaySettingsView: View {
 
             Section("Slideshow") {
                 Toggle("Start a slideshow after uploading", isOn: $slideshowEnabled)
-                Picker("Change photo", selection: $slideshowMinutes) {
-                    ForEach(SlideshowInterval.options) { option in
-                        Text(option.label).tag(option.minutes)
-                    }
-                }
+                IntervalPicker(
+                    title: "Change photo",
+                    minutes: $slideshowMinutes,
+                    presets: SlideshowInterval.options.map { IntervalPreset($0.minutes, $0.label) },
+                    customNote: "The TV's own menu only offers the times above. A custom time is sent to the TV as is; if the TV refuses it, the upload summary says so."
+                )
                 .disabled(!slideshowEnabled)
                 Toggle("Shuffle", isOn: $slideshowShuffle)
                     .disabled(!slideshowEnabled)

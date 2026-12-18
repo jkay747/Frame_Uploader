@@ -298,20 +298,21 @@ private struct DisplayEditor: View {
     @ViewBuilder
     private var rotationSection: some View {
         Section("Rotation") {
-            Picker("Change picture", selection: Binding(
-                get: { display.rotationMinutes ?? 0 },
-                set: { display.rotationMinutes = $0 }
-            )) {
-                Text("Only when I send photos").tag(0)
-                Text("Every 5 minutes").tag(5)
-                Text("Every 15 minutes").tag(15)
-                Text("Every 30 minutes").tag(30)
-                Text("Every hour").tag(60)
-                Text("Every 3 hours").tag(180)
-                Text("Every 6 hours").tag(360)
-                Text("Every 12 hours").tag(720)
-                Text("Once a day").tag(1440)
-            }
+            IntervalPicker(
+                title: "Change picture",
+                minutes: Binding(get: { display.rotationMinutes ?? 0 }, set: { display.rotationMinutes = $0 }),
+                presets: [
+                    IntervalPreset(0, "Only when I send photos"),
+                    IntervalPreset(5, "Every 5 minutes"),
+                    IntervalPreset(15, "Every 15 minutes"),
+                    IntervalPreset(30, "Every 30 minutes"),
+                    IntervalPreset(60, "Every hour"),
+                    IntervalPreset(180, "Every 3 hours"),
+                    IntervalPreset(360, "Every 6 hours"),
+                    IntervalPreset(720, "Every 12 hours"),
+                    IntervalPreset(1440, "Once a day"),
+                ]
+            )
             Toggle("Shuffle", isOn: Binding(get: { display.shuffle ?? false }, set: { display.shuffle = $0 }))
             let count = FraimicLibrary.itemIDs(for: display.id, records: store.records(for: display.id)).count
             LabeledContent("Pictures in rotation", value: "\(count)")
