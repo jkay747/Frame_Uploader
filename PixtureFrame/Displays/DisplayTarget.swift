@@ -12,6 +12,7 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case googlePhotosAlbum
     case email
     case folderExport
+    case webFeed
 
     var id: String { rawValue }
 
@@ -22,6 +23,7 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .googlePhotosAlbum: return "Google Photos Album"
         case .email: return "Email to a Frame"
         case .folderExport: return "Folder, USB Drive or SD Card"
+        case .webFeed: return "Web Feed Link"
         }
     }
 
@@ -32,12 +34,13 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .googlePhotosAlbum: return "photo.on.rectangle"
         case .email: return "envelope"
         case .folderExport: return "externaldrive"
+        case .webFeed: return "link"
         }
     }
 
     /// One line for the "Add a Frame" list: which frames this reaches.
     /// Shows one picture at a time, chosen and rotated by this Mac.
-    var showsOneImage: Bool { self == .fraimic || self == .meural }
+    var showsOneImage: Bool { self == .fraimic || self == .meural || self == .webFeed }
 
     var reaches: String {
         switch self {
@@ -46,6 +49,7 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .googlePhotosAlbum: return "Aura frames (Auto-Add), Google TV ambient mode (TCL and others), Nest Hub."
         case .email: return "Skylight and other frames with their own email address."
         case .folderExport: return "Pexar and other Frameo frames, TCL USB, any frame that reads a card or drive."
+        case .webFeed: return "TRMNL, DAKboard, Home Assistant, and browsers on an Echo Show, Fire TV, iPad or Raspberry Pi."
         }
     }
 }

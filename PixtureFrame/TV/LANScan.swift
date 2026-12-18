@@ -214,7 +214,7 @@ enum LANScan {
     }
 
     /// Connects to a Bonjour service just long enough to learn its IPv4 address.
-    private static func resolve(_ endpoint: NWEndpoint, timeout: TimeInterval) async -> String? {
+    static func resolve(_ endpoint: NWEndpoint, timeout: TimeInterval) async -> String? {
         await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
             let parameters = NWParameters.tcp
             if let ip = parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options {

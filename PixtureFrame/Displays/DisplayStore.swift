@@ -112,6 +112,9 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
     var folderBookmark: Data?
     var folderPath: String?
 
+    // Web feed: the random part of its public link.
+    var feedID: String?
+
     /// The Samsung TV whose connected albums, day schedule and Guest mode this frame follows: each
     /// scheduled refresh of that TV sends the same photos here too. Nil: only manual sends.
     var followsTVID: UUID?
@@ -162,7 +165,7 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
             return RenderSpec(size: size, format: .jpeg(quality: 0.9), maxBytes: 3_000_000)
         case .googlePhotosAlbum:
             return .keepShape
-        case .email, .folderExport:
+        case .email, .folderExport, .webFeed:
             return resolvedPreset.spec(orientation: resolvedOrientation)
         }
     }
@@ -180,6 +183,11 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
         case .folderExport:
             display.name = "Photo Frame Card"
             display.sizePreset = .pexar2K
+        case .webFeed:
+            display.name = "Web Feed"
+            display.sizePreset = .fullHD
+            display.rotationMinutes = 60
+            display.feedID = WebFeedID.make()
         }
         return display
     }
@@ -230,8 +238,10 @@ final class DisplayStore: ObservableObject {
     }
 
     @discardableResult
-    func add(_ kind: DisplayKind) -> SavedDisplay {
+    func add(_ kind: DisplayKind, named name: String? = nil, configure: (inout SavedDisplay) -> Void = { _ in }) -> SavedDisplay {
         var display = SavedDisplay.new(kind)
+        if let name, !name.isEmpty { display.name = name }
+        configure(&display)
         let taken = Set(displays.map(\.name))
         var number = 2
         let base = display.name
@@ -327,6 +337,7 @@ final class DisplayStore: ObservableObject {
         case .googlePhotosAlbum: return GooglePhotosAlbumTarget(display: display, store: self)
         case .email: return EmailTarget(display: display)
         case .folderExport: return FolderExportTarget(display: display)
+        case .webFeed: return WebFeedTarget(display: display)
         }
     }
 
@@ -428,5 +439,14 @@ final class DisplayStore: ObservableObject {
         } catch {
             log.error("Couldn't save displays: \(error.localizedDescription, privacy: .public)")
         }
+    }
+}
+
+/// A random, unguessable part for a web feed's link (22 letters and digits, about 128 bits).
+enum WebFeedID {
+    static func make() -> String {
+        let letters = Array("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+        var generator = SystemRandomNumberGenerator()
+        return String((0..<22).map { _ in letters[Int(generator.next(upperBound: UInt64(letters.count)))] })
     }
 }
