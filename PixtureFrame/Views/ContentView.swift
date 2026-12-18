@@ -103,7 +103,7 @@ struct ContentView: View {
                 Button {
                     showingAIArt = true
                 } label: {
-                    Label("AI Art", systemImage: "wand.and.stars")
+                    Label("Curate Generative AI Art", systemImage: "wand.and.stars")
                 }
                 .help("Say or type ideas for pictures; OpenAI (or your Fraimic credits) paints them one after another and sends them to a Frame TV or another frame")
                 Button {
@@ -346,6 +346,14 @@ struct ContentView: View {
                 Button("Browse Public Domain Art…") { showingArtBrowser = true }
             }
             .controlSize(.large)
+            Button {
+                showingAIArt = true
+            } label: {
+                Label("Curate Generative AI Art…", systemImage: "wand.and.stars")
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .help("Type or say a picture; OpenAI or your Fraimic credits paint it for your Frame TV, Fraimic or other frames")
         }
         .padding(40)
     }
@@ -379,6 +387,13 @@ struct ContentView: View {
             }
 
             Spacer()
+
+            Button {
+                showingAIArt = true
+            } label: {
+                Label("Curate Generative AI Art", systemImage: "wand.and.stars")
+            }
+            .help("Type or say a picture; OpenAI or your Fraimic credits paint it for your Frame TV, Fraimic or other frames")
 
             VStack(alignment: .leading, spacing: 4) {
                 if activeFrame != nil {
