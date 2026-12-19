@@ -26,6 +26,8 @@ final class AIArtQueue: ObservableObject {
         didSet { if settings != oldValue { save() } }
     }
     @Published private(set) var isWorking = false
+    /// The picture that just finished painting, so the window can open its preview.
+    @Published var justFinished: UUID?
 
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "aiart")
     private let directory: URL
@@ -46,6 +48,20 @@ final class AIArtQueue: ObservableObject {
     func thumbnail(for item: AIArtItem) -> NSImage? {
         guard item.hasImage else { return nil }
         return NSImage(contentsOf: imageURL(item.id))
+    }
+
+    /// The picture as the frame will show it: dithered to the Fraimic's six inks, or cropped to
+    /// another frame's shape. Nil for a Samsung TV (it shows the picture as painted) or if it can't be drawn.
+    func framePreview(for item: AIArtItem) async -> NSImage? {
+        guard item.hasImage, let frameID = item.frameID, let frame = DisplayStore.shared.display(frameID) else { return nil }
+        let url = imageURL(item.id)
+        if item.hasPanel { return NSImage(contentsOf: url) }
+        let spec = frame.renderSpec
+        let drawn: CGImage? = await Task.detached(priority: .userInitiated) {
+            guard let image = try? ImageLoader.image(from: url, maxPixelSize: 2048) else { return nil }
+            return try? PhotoProcessor.shared.makeDisplayPreview(from: image, spec: spec, maxSide: 1200)
+        }.value
+        return drawn.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
     }
 
     // MARK: - Keys
@@ -203,6 +219,7 @@ final class AIArtQueue: ObservableObject {
             do {
                 try await generate(next)
                 modify(next.id) { $0.state = .ready }
+                justFinished = next.id
                 if settings.delivery != .wait, let ready = items.first(where: { $0.id == next.id }) {
                     await deliver(ready, show: settings.delivery == .showNow)
                 }
