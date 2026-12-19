@@ -15,6 +15,8 @@ struct AIArtView: View {
     @State private var openAIKey = ""
     @State private var deviceKey = ""
     @State private var userID = ""
+    /// The picture open in the big preview.
+    @State private var previewID: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,6 +42,18 @@ struct AIArtView: View {
             showingSettings = queue.setupProblem != nil && queue.selectedFrame != nil
         }
         .onChange(of: queue.destination) { _, _ in loadKeys() }
+        .onChange(of: queue.justFinished) { _, id in
+            // A new picture is ready: open it big, unless another is already open.
+            guard let id, previewID == nil else { return }
+            previewID = id
+            queue.justFinished = nil
+        }
+        .sheet(item: Binding(
+            get: { previewID.map(PreviewTarget.init) },
+            set: { previewID = $0?.id }
+        )) { target in
+            AIArtPreviewView(itemID: target.id, queue: queue)
+        }
         .onDisappear { voice.cancel() }
     }
 
@@ -164,7 +178,7 @@ struct AIArtView: View {
             } else {
                 List {
                     ForEach(queue.items) { item in
-                        AIArtRow(item: item, queue: queue)
+                        AIArtRow(item: item, queue: queue) { previewID = item.id }
                     }
                 }
                 .listStyle(.inset)
@@ -269,9 +283,14 @@ struct AIArtView: View {
 }
 
 /// One picture in the queue: its words, preview, state and actions.
+private struct PreviewTarget: Identifiable {
+    let id: UUID
+}
+
 private struct AIArtRow: View {
     let item: AIArtItem
     @ObservedObject var queue: AIArtQueue
+    let onPreview: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -315,7 +334,10 @@ private struct AIArtRow: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .frame(width: item.portrait ? 72 : 120, height: item.portrait ? 120 : 72)
+        .frame(width: item.portrait ? 96 : 170, height: item.portrait ? 170 : 96)
+        .contentShape(Rectangle())
+        .onTapGesture { if item.hasImage { onPreview() } }
+        .help(item.hasImage ? "Click to see it big" : "")
     }
 
     private var detailLine: String {
@@ -349,6 +371,7 @@ private struct AIArtRow: View {
     @ViewBuilder
     private var actions: some View {
         HStack(spacing: 8) {
+            if item.hasImage { Button("Preview", action: onPreview) }
             switch item.state {
             case .ready:
                 Button("Show Now") { queue.send(item.id, show: true) }
@@ -367,5 +390,110 @@ private struct AIArtRow: View {
             }
         }
         .controlSize(.small)
+    }
+}
+
+/// A painted picture, big: as painted, and as the frame will show it.
+struct AIArtPreviewView: View {
+    let itemID: UUID
+    @ObservedObject var queue: AIArtQueue
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var onFrame = true
+    @State private var framePicture: NSImage?
+    @State private var loadingFrame = false
+
+    private var item: AIArtItem? { queue.items.first { $0.id == itemID } }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if let item {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(item.prompt)
+                        .font(.title3.weight(.semibold))
+                        .lineLimit(3)
+                    Spacer()
+                    if canShowFrameView(item) {
+                        Picker("", selection: $onFrame) {
+                            Text("On the frame").tag(true)
+                            Text("As painted").tag(false)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 230)
+                    }
+                }
+                picture(for: item)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let message = item.message {
+                    Text(message)
+                        .font(.callout)
+                        .foregroundStyle(item.state == .failed ? .red : .secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack {
+                    Button("Delete", role: .destructive) {
+                        queue.remove(item.id)
+                        dismiss()
+                    }
+                    .disabled(item.state == .generating || item.state == .sending)
+                    Button("Paint Again") {
+                        queue.regenerate(item.id)
+                        dismiss()
+                    }
+                    .disabled(item.state == .generating || item.state == .sending)
+                    Spacer()
+                    if item.state == .ready {
+                        Button(item.tvID == nil ? "Add to Rotation" : "Add to My Photos") { queue.send(item.id, show: false) }
+                        Button("Show Now") { queue.send(item.id, show: true) }
+                            .keyboardShortcut(.defaultAction)
+                    } else if item.state == .sent, item.remoteID != nil {
+                        Button("Show Again") { queue.showAgain(item.id) }
+                    } else if item.state == .sending {
+                        ProgressView().controlSize(.small)
+                        Text("Sending…").foregroundStyle(.secondary)
+                    }
+                    Button("Close") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
+            } else {
+                Text("This picture was deleted.")
+                Button("Close") { dismiss() }
+            }
+        }
+        .padding(16)
+        .frame(minWidth: 760, idealWidth: 960, minHeight: 600, idealHeight: 760)
+        .task(id: itemID) { await loadFramePicture() }
+    }
+
+    private func canShowFrameView(_ item: AIArtItem) -> Bool {
+        item.frameID != nil && !item.hasPanel
+    }
+
+    @ViewBuilder
+    private func picture(for item: AIArtItem) -> some View {
+        let showFrame = canShowFrameView(item) && onFrame
+        if showFrame, let framePicture {
+            Image(nsImage: framePicture)
+                .resizable()
+                .interpolation(.none)
+                .scaledToFit()
+                .shadow(radius: 4)
+        } else if showFrame, loadingFrame {
+            ProgressView("Drawing it for the frame…")
+        } else if let image = queue.thumbnail(for: item) {
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFit()
+                .shadow(radius: 4)
+        } else {
+            Text("No picture yet.").foregroundStyle(.secondary)
+        }
+    }
+
+    private func loadFramePicture() async {
+        guard let item, canShowFrameView(item) else { return }
+        loadingFrame = true
+        framePicture = await queue.framePreview(for: item)
+        loadingFrame = false
     }
 }
