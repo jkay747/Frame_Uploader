@@ -48,7 +48,7 @@ struct AIArtView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("AI Art", systemImage: "wand.and.stars")
+                Label("Curate Generative AI Art", systemImage: "wand.and.stars")
                     .font(.title2.weight(.semibold))
                 Spacer()
                 if queue.isWorking {
@@ -126,7 +126,7 @@ struct AIArtView: View {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     } else {
                         HStack {
-                            TextField("Or type a picture, e.g. a lighthouse at dusk in a storm", text: $typed, axis: .vertical)
+                            TextField("Describe a picture, e.g. a lighthouse at dusk in a storm", text: $typed, axis: .vertical)
                                 .lineLimit(1...3)
                                 .textFieldStyle(.roundedBorder)
                                 .onSubmit(addTyped)
@@ -135,7 +135,7 @@ struct AIArtView: View {
                                 .keyboardShortcut(.return, modifiers: .command)
                         }
                     }
-                    Text("Press the mic for each picture. Each one joins the queue and is painted in turn, so you can keep talking.")
+                    Text(queue.settings.provider == .fraimicCredits ? "Type a description or press the mic. Typed text is read aloud to Fraimic, which only takes speech. Each picture joins the queue and is painted in turn." : "Type a description or press the mic. Each picture joins the queue and is painted in turn, so you can keep going.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
