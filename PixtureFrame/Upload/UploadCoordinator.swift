@@ -607,6 +607,34 @@ final class UploadCoordinator: ObservableObject {
         }
     }
 
+    /// Puts a TV's saved slideshow settings into effect now, without uploading anything (a hub was asked to).
+    /// Returns a problem, if any.
+    func applySlideshow(tvID: UUID) async -> String? {
+        guard !isBusy else { return "The hub is busy with this TV. It will try again in a few minutes." }
+        guard let tv = tvStore.tv(tvID) else { return "This TV was removed on the hub." }
+        let options = UploadOptions.current(for: tv)
+        isWorking = true
+        defer {
+            isWorking = false
+            statusText = ""
+        }
+        do {
+            let (connected, _) = try await connectToTV(tvID)
+            do {
+                try await connected.setSlideshow(minutes: options.slideshowEnabled ? options.slideshowMinutes : 0, shuffle: options.slideshowShuffle)
+                await connected.disconnect()
+            } catch {
+                await connected.disconnect()
+                throw error
+            }
+        } catch {
+            return "Couldn't change the slideshow: \(error.localizedDescription)"
+        }
+        // A title card still waiting for the guest stays up.
+        await HostTitleCard.shared.repin(tv)
+        return nil
+    }
+
     /// Plays the day's photos: turns the slideshow on, shuffled or in order. Returns a problem, if any.
     private func startDaySlideshow(shuffle: Bool, tvID: UUID) async -> String? {
         guard let tv = tvStore.tv(tvID) else { return nil }
@@ -640,7 +668,8 @@ final class UploadCoordinator: ObservableObject {
             sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: summary.stopReason!, failed: true)
             return summary
         }
-        guard !snapshot.items.isEmpty else {
+        // (Pictures sent to a hub are the exception: there, an empty list means they were all taken back.)
+        guard !snapshot.items.isEmpty || source.kind == .sentRemotely else {
             // Leave the TV alone: an empty read is more likely a hiccup than an emptied album.
             var summary = UploadSummary()
             summary.notes.append("The album has no photos right now, so nothing on the TV was changed.")
@@ -661,7 +690,8 @@ final class UploadCoordinator: ObservableObject {
             } catch {
                 summary.stopReason = "Couldn't update the TV: \(error.localizedDescription)"
             }
-            let result = summary.stopReason ?? "Every photo is unticked, so none are on the TV."
+            let emptied = snapshot.items.isEmpty ? "None sent right now, so none are on the TV." : "Every photo is unticked, so none are on the TV."
+            let result = summary.stopReason ?? emptied
             sourceStore.recordRefresh(source.id, title: snapshot.title, photoCount: snapshot.items.count, result: result, failed: summary.stopReason != nil)
             return summary
         }

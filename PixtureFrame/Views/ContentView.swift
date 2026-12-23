@@ -30,6 +30,7 @@ struct ContentView: View {
     @State private var showingSendToDisplays = false
     @State private var showingGuestMode = false
     @State private var showingGodMode = false
+    @State private var showingRemoteFrames = false
     /// A party link (pixtureframe://party/<code>) waiting to be opened.
     @State private var openPartyCode: String?
     @ObservedObject private var guestMode = GuestMode.shared
@@ -189,6 +190,7 @@ struct ContentView: View {
             case .wizard: showingFrameSetup = true
             case .otherFrames: showingDisplays = true
             case .manageTVs: showingTVManager = true
+            case .remoteFrames: showingRemoteFrames = true
             }
         }
         .sheet(isPresented: $showingFirstRunSetup) {
@@ -212,6 +214,7 @@ struct ContentView: View {
         }
         .task {
             scheduler.start(with: coordinator)
+            HubService.shared.start(coordinator: coordinator, scheduler: scheduler)
             PartyUploads.shared.scheduler = scheduler
             await PartyUploads.shared.syncWithMode()
             DisplayStore.shared.startRotation()
@@ -278,6 +281,10 @@ struct ContentView: View {
             GodModeView { showingGodMode = false }
                 .environmentObject(tvStore)
         }
+        .sheet(isPresented: $showingRemoteFrames) {
+            RemoteFramesView { showingRemoteFrames = false }
+                .environmentObject(coordinator)
+        }
         .sheet(isPresented: $showingGuestMode) {
             GuestModeView { showingGuestMode = false }
                 .environmentObject(scheduler)
@@ -326,7 +333,7 @@ struct ContentView: View {
     private var activeFrame: SavedDisplay? { displayStore.activeFrame }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingAIArt || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || openPartyCode != nil
+        showingAlbumPicker || showingAIArt || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || showingRemoteFrames || openPartyCode != nil
     }
 
     private var emptyState: some View {

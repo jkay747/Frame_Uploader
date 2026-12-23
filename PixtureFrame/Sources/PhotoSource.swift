@@ -13,7 +13,11 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case smartFolder(id: UUID)
         /// Guest mode's showcase for one TV (see `GuestMode`). Hidden from the connected albums list.
         case guestShowcase
+        /// Pictures sent to this Mac, a hub, from another one (see `HubLibrary`). One per TV.
+        case sentRemotely
     }
+
+    static let sentRemotelyTitle = "Sent from my other Mac"
 
     var id = UUID()
     var kind: Kind
@@ -44,6 +48,7 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case .artAlbum: return "Public Domain Art"
         case .smartFolder: return "Smart Folder"
         case .guestShowcase: return "Guest Mode"
+        case .sentRemotely: return "Hub"
         }
     }
 
@@ -54,6 +59,7 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case .artAlbum: return "building.columns"
         case .smartFolder: return "sparkles.rectangle.stack"
         case .guestShowcase: return "person.2.slash"
+        case .sentRemotely: return "antenna.radiowaves.left.and.right"
         }
     }
 }
@@ -219,6 +225,10 @@ final class SourceStore: ObservableObject {
 
         case .guestShowcase:
             return Snapshot(title: "Guest showcase", items: await GuestMode.photoItems(sourceID: source.id))
+
+        case .sentRemotely:
+            let items = try HubLibrary.photoItems(tvID: source.tvID, sourceID: source.id, group: source.title)
+            return Snapshot(title: source.title, items: items)
 
         case .smartFolder(let folderID):
             guard await PhotoLibrary.requestAccess() else { throw PhotoSourceError.photosAccessDenied }

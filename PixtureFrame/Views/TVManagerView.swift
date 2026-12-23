@@ -64,6 +64,7 @@ struct TVMenu: View {
             Button("Check Which TVs Are Here…", action: onCheck)
             Button("Manage TVs & Locations…", action: onManage)
             Button("Set Up Other Frames…", action: onManageFrames)
+            Button("Remote Frames & Hub…") { FrameSetupAction.remoteFrames.post() }
         } label: {
             if let frame = displayStore.activeFrame {
                 Label(frame.destinationLabel, systemImage: frame.kind.systemImage)

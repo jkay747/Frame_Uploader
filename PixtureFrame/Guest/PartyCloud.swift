@@ -156,8 +156,19 @@ final class PartyCloud: ObservableObject {
         save()
     }
 
+    /// A renewal in progress. The refresh token works once, so everyone who needs a new session waits for the same one.
+    private var renewal: Task<String, Error>?
+
     private func validToken() async throws -> String {
         if let accessToken, Date() < accessExpiry { return accessToken }
+        if let renewal { return try await renewal.value }
+        let task = Task { try await renewSession() }
+        renewal = task
+        defer { renewal = nil }
+        return try await task.value
+    }
+
+    private func renewSession() async throws -> String {
         guard let refresh = Keychain.read(Self.refreshAccount) else { throw PartyCloudError.signedOut }
         let reply = try await call("POST", "/auth/v1/token?grant_type=refresh_token", body: ["refresh_token": refresh], authorized: false)
         try takeSession(reply)
@@ -368,8 +379,9 @@ final class PartyCloud: ObservableObject {
         return data
     }
 
+    /// Also used by hub mode (`HubCloud`).
     @discardableResult
-    private func call(
+    func call(
         _ method: String,
         _ path: String,
         body: [String: Any]? = nil,

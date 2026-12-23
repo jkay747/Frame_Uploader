@@ -1,0 +1,190 @@
+import AppKit
+import Foundation
+
+/// The owner's side of hub mode: every hub on the account and its frames, and the changes to make on them.
+///
+/// A change is written down in the cloud and the hub picks it up within half a minute, so it works even
+/// if the hub or the TV is off right now.
+@MainActor
+final class RemoteFrames: ObservableObject {
+    static let shared = RemoteFrames()
+
+    @Published private(set) var hubs: [HubInfo] = []
+    @Published private(set) var frames: [HubFrame] = []
+    /// Pictures sent to each frame, by `key(_:)`.
+    @Published private(set) var photos: [String: [HubPhoto]] = [:]
+    @Published private(set) var thumbnails: [UUID: NSImage] = [:]
+    @Published private(set) var hasLoaded = false
+    /// What's being done now, e.g. "Sending 3 of 12…".
+    @Published private(set) var progress: String?
+    @Published private(set) var problem: String?
+    @Published private(set) var note: String?
+
+    var isBusy: Bool { progress != nil }
+
+    /// A frame's ID is only unique within its hub.
+    static func key(_ frame: HubFrame) -> String { "\(frame.hubId)/\(frame.id)" }
+
+    func frames(of hub: HubInfo) -> [HubFrame] { frames.filter { $0.hubId == hub.id } }
+    func photos(on frame: HubFrame) -> [HubPhoto] { photos[Self.key(frame)] ?? [] }
+
+    /// After signing out, or in to another account.
+    func forget() {
+        hubs = []
+        frames = []
+        photos = [:]
+        thumbnails = [:]
+        hasLoaded = false
+        problem = nil
+        note = nil
+    }
+
+    func refresh() async {
+        guard PartyCloud.shared.isSignedIn else { return }
+        do {
+            let hubs = try await HubCloud.hubs()
+            let frames = try await HubCloud.frames()
+            var photos: [String: [HubPhoto]] = [:]
+            for frame in frames {
+                photos[Self.key(frame)] = try await HubCloud.photos(hubID: frame.hubId, frameID: frame.id)
+            }
+            guard PartyCloud.shared.isSignedIn, !Task.isCancelled else { return }
+            self.hubs = hubs
+            self.frames = frames
+            self.photos = photos
+            hasLoaded = true
+            if !isBusy { problem = nil }
+        } catch {
+            if !Task.isCancelled { problem = error.localizedDescription }
+        }
+    }
+
+    func loadThumbnail(_ photo: HubPhoto) async {
+        guard thumbnails[photo.id] == nil, let data = try? await HubCloud.download(photo.thumbPath) else { return }
+        thumbnails[photo.id] = NSImage(data: data)
+    }
+
+    // MARK: - Pictures
+
+    /// Sends photos to a hub's frame, cropped as they are in the list. Ones already sent are skipped.
+    func send(_ items: [PhotoItem], to frame: HubFrame) async {
+        await run("Getting ready…") {
+            let folder = try await HubCloud.folder(hubID: frame.hubId, frameID: frame.id)
+            var known = Set(try await HubCloud.photos(hubID: frame.hubId, frameID: frame.id).map(\.fingerprint))
+            var sent = 0, skipped = 0
+            var failures: [String] = []
+            for (index, item) in items.enumerated() {
+                self.progress = "Sending \(index + 1) of \(items.count)…"
+                do {
+                    if try await self.send(item, to: frame, folder: folder, known: &known) { sent += 1 } else { skipped += 1 }
+                } catch PartyCloudError.signedOut {
+                    throw PartyCloudError.signedOut
+                } catch {
+                    failures.append("\(item.name): \(error.localizedDescription)")
+                }
+            }
+            var parts: [String] = []
+            if sent > 0 { parts.append("Sent \(sent) photo\(sent == 1 ? "" : "s"). The hub puts \(sent == 1 ? "it" : "them") on “\(frame.name)” next time it checks.") }
+            if skipped > 0 { parts.append("\(skipped) had already been sent.") }
+            self.note = parts.isEmpty ? nil : parts.joined(separator: " ")
+            if let first = failures.first {
+                let more = failures.count > 1 ? " (and \(failures.count - 1) more)" : ""
+                throw PartyCloudError.server("Couldn't send \(first)\(more)")
+            }
+        }
+    }
+
+    /// Returns false if the frame already has it.
+    private func send(_ item: PhotoItem, to frame: HubFrame, folder: String, known: inout Set<String>) async throws -> Bool {
+        let data = try await PhotoLoader.data(for: item.origin)
+        let adjustment = item.adjustment
+        let (fingerprint, jpeg, thumbnail) = try await Task.detached(priority: .userInitiated) {
+            let processor = PhotoProcessor.shared
+            let jpeg = try processor.makeTVImage(from: data, adjustment: adjustment).jpeg
+            let small = try ImageLoader.image(from: jpeg, maxPixelSize: 480)
+            return (PhotoLoader.fingerprint(of: data) + adjustment.key, jpeg, try processor.jpegData(small, quality: 0.7))
+        }.value
+        guard !known.contains(fingerprint) else { return false }
+
+        let id = UUID()
+        let path = "\(folder)/\(id.uuidString.lowercased()).jpg"
+        let thumbPath = "\(folder)/\(id.uuidString.lowercased())-small.jpg"
+        do {
+            try await HubCloud.upload(jpeg, to: path)
+            try await HubCloud.upload(thumbnail, to: thumbPath)
+            // Last, so the hub never sees a picture that isn't there yet.
+            try await HubCloud.insert("hub_photos", [
+                "id": id.uuidString, "hub_id": frame.hubId.uuidString, "frame_id": frame.id.uuidString,
+                "name": String(item.name.prefix(300)), "fingerprint": fingerprint,
+                "storage_path": path, "thumb_path": thumbPath,
+            ])
+        } catch {
+            try? await HubCloud.deleteFiles([path, thumbPath])
+            throw error
+        }
+        known.insert(fingerprint)
+        return true
+    }
+
+    /// Takes sent pictures back; the hub removes them from the TV.
+    func remove(_ doomed: [HubPhoto]) async {
+        await run("Removing…") {
+            for start in stride(from: 0, to: doomed.count, by: 100) {
+                let batch = doomed[start..<min(start + 100, doomed.count)]
+                try await HubCloud.delete("hub_photos", where: "id=in.(\(batch.map(\.id.uuidString).joined(separator: ",")))")
+                try await HubCloud.deleteFiles(batch.flatMap { [$0.storagePath, $0.thumbPath] })
+            }
+        }
+    }
+
+    // MARK: - Settings
+
+    func setMode(_ mode: FrameMode, on hub: HubInfo) async {
+        await run("Saving…") {
+            try await HubCloud.update("hubs", where: "id=eq.\(hub.id.uuidString)", [
+                "wanted": try HubCloud.json(HubWanted(mode: mode.rawValue)),
+                "wanted_id": UUID().uuidString,
+                "problem": NSNull(),
+            ])
+        }
+    }
+
+    func change(_ frame: HubFrame, _ wanted: HubWanted) async {
+        await run("Saving…") {
+            let merged = frame.isPending ? wanted.merged(over: frame.wanted) : wanted
+            try await HubCloud.update("hub_frames", where: "hub_id=eq.\(frame.hubId.uuidString)&id=eq.\(frame.id.uuidString)", [
+                "wanted": try HubCloud.json(merged),
+                "wanted_id": UUID().uuidString,
+                "problem": NSNull(),
+            ])
+        }
+    }
+
+    /// Removes a hub and everything sent to it from the account. The hub switches itself off;
+    /// pictures already on its TVs stay.
+    func removeHub(_ hub: HubInfo) async {
+        await run("Removing…") {
+            var files: [String] = []
+            for frame in try await HubCloud.frames(of: hub.id) {
+                files += try await HubCloud.photos(hubID: hub.id, frameID: frame.id).flatMap { [$0.storagePath, $0.thumbPath] }
+            }
+            try await HubCloud.delete("hubs", where: "id=eq.\(hub.id.uuidString)")
+            try await HubCloud.deleteFiles(files)
+        }
+    }
+
+    private func run(_ start: String, _ work: () async throws -> Void) async {
+        guard !isBusy else { return }
+        progress = start
+        note = nil
+        var trouble: String?
+        do {
+            try await work()
+        } catch {
+            trouble = error.localizedDescription
+        }
+        await refresh()
+        progress = nil
+        problem = trouble ?? problem
+    }
+}
