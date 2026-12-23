@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Signing in to a PixtureFrame account with a code sent by email.
 struct CloudSignInView: View {
+    var emailLabel = "Party Host's Email"
     @ObservedObject private var cloud = PartyCloud.shared
     @State private var email = ""
     @State private var code = ""
@@ -15,7 +16,7 @@ struct CloudSignInView: View {
                 Button("Sign Out") { cloud.signOut() }
             }
         } else {
-            TextField("Party Host's Email", text: $email, prompt: Text("you@example.com"))
+            TextField(emailLabel, text: $email, prompt: Text("you@example.com"))
             if codeSent {
                 Text("Type the 6-digit code from the email here. Don't tap the link in the email, especially on your phone: it can't sign in this Mac, and it uses up the code.")
                     .font(.callout)

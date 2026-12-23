@@ -8,6 +8,7 @@ struct PixtureFrameApp: App {
     @StateObject private var scheduler = RefreshScheduler()
     @StateObject private var tvStore = TVStore.shared
     @AppStorage(SettingsKey.autoRefreshEnabled, store: .standard) private var autoRefreshEnabled = AppSettings.defaultAutoRefreshEnabled
+    @AppStorage(HubService.onKey, store: .standard) private var hubModeOn = false
 
     init() {
         AppSettings.registerDefaults()
@@ -34,8 +35,11 @@ struct PixtureFrameApp: App {
                 .id(tvStore.activeTVID)
         }
 
-        // While automatic refresh is on, the app stays here after its window is closed.
-        MenuBarExtra("PixtureFrame", systemImage: "photo.artframe", isInserted: $autoRefreshEnabled) {
+        // While automatic refresh or hub mode is on, the app stays here after its window is closed.
+        MenuBarExtra("PixtureFrame", systemImage: "photo.artframe", isInserted: Binding(
+            get: { autoRefreshEnabled || hubModeOn },
+            set: { if !$0 { autoRefreshEnabled = false } }
+        )) {
             MenuBarContent()
                 .environmentObject(coordinator)
                 .environmentObject(scheduler)
@@ -49,6 +53,7 @@ private struct MenuBarContent: View {
     @EnvironmentObject private var scheduler: RefreshScheduler
     @EnvironmentObject private var tvStore: TVStore
     @ObservedObject private var guestMode = GuestMode.shared
+    @ObservedObject private var hub = HubService.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -61,6 +66,9 @@ private struct MenuBarContent: View {
         }
         if let last = scheduler.lastRunSummary {
             Text(last)
+        }
+        if hub.isOn {
+            Text(hub.problem == nil ? "Hub: \(hub.name)" : "Hub: \(hub.name) has a problem")
         }
         Divider()
         if tvStore.locations.count > 1, let here = tvStore.location(tvStore.currentLocationID) {
@@ -105,9 +113,9 @@ private struct MenuBarContent: View {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Closing the window quits the app, unless it has scheduled refreshes to run.
+    /// Closing the window quits the app, unless it has scheduled refreshes to run or is a hub.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        !UserDefaults.standard.bool(forKey: SettingsKey.autoRefreshEnabled)
+        !UserDefaults.standard.bool(forKey: SettingsKey.autoRefreshEnabled) && !UserDefaults.standard.bool(forKey: HubService.onKey)
     }
 }
 
@@ -117,6 +125,7 @@ enum FrameSetupAction: String {
     case wizard
     case otherFrames
     case manageTVs
+    case remoteFrames
 
     static let notification = Notification.Name("PixtureFrame.frameSetup")
 
@@ -133,6 +142,9 @@ private struct FrameSetupCommands: Commands {
             Divider()
             Button("Other Frames…") { FrameSetupAction.otherFrames.post() }
             Button("Manage TVs & Locations…") { FrameSetupAction.manageTVs.post() }
+            Divider()
+            Button("Remote Frames & Hub…") { FrameSetupAction.remoteFrames.post() }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
         }
     }
 }
