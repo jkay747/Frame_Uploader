@@ -332,7 +332,7 @@ enum AgentText {
         replace("(?m)^\\s{0,3}#{1,6}\\s+", "")
         replace("\\*\\*|__|`+", "")
         replace("(?m)^\\s*[*•-]\\s+", "• ")
-        replace("(?<![\\w*])\\*([^*\\n]+)\\*(?![\\w*])", "$1")
+        replace("(?<![\\w*])\\*(?=\\S)([^*\\n]+)(?<=\\S)\\*(?![\\w*])", "$1")
         replace("[ \\t]+(\\n|$)", "$1")
         replace("\\n{2,}", "\n")
         return text.trimmingCharacters(in: .whitespacesAndNewlines)

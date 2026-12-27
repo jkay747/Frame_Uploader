@@ -83,15 +83,21 @@ struct AgentCard {
     }
 
     private func text(_ string: String, size: CGFloat, weight: NSFont.Weight, color: NSColor) -> NSAttributedString {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineSpacing = size * 0.1
-        paragraph.paragraphSpacing = size * 0.25
-        if string.contains("• ") { paragraph.headIndent = size * 0.6 }
-        return NSAttributedString(string: string, attributes: [
-            .font: NSFont.systemFont(ofSize: size, weight: weight),
-            .foregroundColor: color,
-            .paragraphStyle: paragraph,
-        ])
+        let result = NSMutableAttributedString()
+        let lines = string.components(separatedBy: "\n")
+        for (index, line) in lines.enumerated() {
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.lineSpacing = size * 0.1
+            paragraph.paragraphSpacing = size * 0.25
+            // A bullet's wrapped lines sit under its text.
+            if line.hasPrefix("• ") { paragraph.headIndent = size * 0.6 }
+            result.append(NSAttributedString(string: line + (index < lines.count - 1 ? "\n" : ""), attributes: [
+                .font: NSFont.systemFont(ofSize: size, weight: weight),
+                .foregroundColor: color,
+                .paragraphStyle: paragraph,
+            ]))
+        }
+        return result
     }
 
     private func height(_ text: NSAttributedString, width: CGFloat, limit: CGFloat = .greatestFiniteMagnitude) -> CGFloat {
