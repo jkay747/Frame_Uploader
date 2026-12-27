@@ -1,0 +1,21 @@
+[Unit]
+Description=PixtureFrame hub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=pixturehub
+StateDirectory=pixturehub
+StateDirectoryMode=0700
+WorkingDirectory=/opt/pixturehub
+ExecStart=/usr/bin/python3 -m pixturehub run
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+[Install]
+WantedBy=multi-user.target
