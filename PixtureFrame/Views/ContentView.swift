@@ -31,6 +31,7 @@ struct ContentView: View {
     @State private var showingGuestMode = false
     @State private var showingGodMode = false
     @State private var showingRemoteFrames = false
+    @State private var showingMorningScreen = false
     /// A party link (pixtureframe://party/<code>) waiting to be opened.
     @State private var openPartyCode: String?
     @ObservedObject private var guestMode = GuestMode.shared
@@ -126,6 +127,12 @@ struct ContentView: View {
                 }
                 .help("Switch the TVs between Home (your albums), Guest (scenery with no faces) and Party (only the photos you pick for an event)")
                 Button {
+                    showingMorningScreen = true
+                } label: {
+                    Label("Morning Calendar", systemImage: "calendar")
+                }
+                .help("Show the day's calendar and your Kay2-dos on your frames each morning")
+                Button {
                     showingGodMode = true
                 } label: {
                     Label("God Mode", systemImage: "square.grid.3x3.topleft.filled")
@@ -191,6 +198,7 @@ struct ContentView: View {
             case .otherFrames: showingDisplays = true
             case .manageTVs: showingTVManager = true
             case .remoteFrames: showingRemoteFrames = true
+            case .morningScreen: showingMorningScreen = true
             }
         }
         .sheet(isPresented: $showingFirstRunSetup) {
@@ -285,6 +293,11 @@ struct ContentView: View {
             RemoteFramesView { showingRemoteFrames = false }
                 .environmentObject(coordinator)
         }
+        .sheet(isPresented: $showingMorningScreen) {
+            MorningScreenView { showingMorningScreen = false }
+                .environmentObject(scheduler)
+                .environmentObject(tvStore)
+        }
         .sheet(isPresented: $showingGuestMode) {
             GuestModeView { showingGuestMode = false }
                 .environmentObject(scheduler)
@@ -333,7 +346,7 @@ struct ContentView: View {
     private var activeFrame: SavedDisplay? { displayStore.activeFrame }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingAIArt || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || showingRemoteFrames || openPartyCode != nil
+        showingAlbumPicker || showingAIArt || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || showingRemoteFrames || showingMorningScreen || openPartyCode != nil
     }
 
     private var emptyState: some View {

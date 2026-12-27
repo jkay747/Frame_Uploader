@@ -17,6 +17,8 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>PixtureFrame reads the albums you choose so it can resize those photos and send them to your Frame TV.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>PixtureFrame reads the calendars you choose (Google, Outlook, iCloud) so it can show the day's events on your frames in the morning. It never changes them.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>PixtureFrame listens when you press the mic in AI Art, so you can describe pictures for your frame out loud.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

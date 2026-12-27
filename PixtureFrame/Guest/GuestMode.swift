@@ -3,7 +3,7 @@ import Foundation
 import os
 import Vision
 
-/// Paid (Plus) features: Guest mode and Party mode, both unlocked by `guestModeUnlocked`. There's no App Store purchase yet, so each one is a switch that the Guest Mode
+/// Paid (Plus) features: Guest mode, Party mode and the morning screen, all unlocked by `guestModeUnlocked`. There's no App Store purchase yet, so each one is a switch that the Guest Mode
 /// window can turn on for testing. When StoreKit arrives, `isUnlocked` reads the purchase instead.
 enum Premium {
     static let guestModeKey = "premiumGuestModeUnlocked"

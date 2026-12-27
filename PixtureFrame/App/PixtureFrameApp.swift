@@ -9,6 +9,7 @@ struct PixtureFrameApp: App {
     @StateObject private var tvStore = TVStore.shared
     @AppStorage(SettingsKey.autoRefreshEnabled, store: .standard) private var autoRefreshEnabled = AppSettings.defaultAutoRefreshEnabled
     @AppStorage(HubService.onKey, store: .standard) private var hubModeOn = false
+    @AppStorage(MorningScreen.onKey, store: .standard) private var morningScreenOn = false
 
     init() {
         AppSettings.registerDefaults()
@@ -35,9 +36,9 @@ struct PixtureFrameApp: App {
                 .id(tvStore.activeTVID)
         }
 
-        // While automatic refresh or hub mode is on, the app stays here after its window is closed.
+        // While automatic refresh, hub mode or the morning screen is on, the app stays here after its window is closed.
         MenuBarExtra("PixtureFrame", systemImage: "photo.artframe", isInserted: Binding(
-            get: { autoRefreshEnabled || hubModeOn },
+            get: { autoRefreshEnabled || hubModeOn || morningScreenOn },
             set: { if !$0 { autoRefreshEnabled = false } }
         )) {
             MenuBarContent()
@@ -113,9 +114,9 @@ private struct MenuBarContent: View {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Closing the window quits the app, unless it has scheduled refreshes to run or is a hub.
+    /// Closing the window quits the app, unless it has scheduled refreshes or a morning screen to run, or is a hub.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        !UserDefaults.standard.bool(forKey: SettingsKey.autoRefreshEnabled) && !UserDefaults.standard.bool(forKey: HubService.onKey)
+        ![SettingsKey.autoRefreshEnabled, HubService.onKey, MorningScreen.onKey].contains { UserDefaults.standard.bool(forKey: $0) }
     }
 }
 
@@ -126,6 +127,7 @@ enum FrameSetupAction: String {
     case otherFrames
     case manageTVs
     case remoteFrames
+    case morningScreen
 
     static let notification = Notification.Name("PixtureFrame.frameSetup")
 
@@ -143,6 +145,8 @@ private struct FrameSetupCommands: Commands {
             Button("Other Frames…") { FrameSetupAction.otherFrames.post() }
             Button("Manage TVs & Locations…") { FrameSetupAction.manageTVs.post() }
             Divider()
+            Button("Morning Calendar & Kay2-dos…") { FrameSetupAction.morningScreen.post() }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
             Button("Remote Frames & Hub…") { FrameSetupAction.remoteFrames.post() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
         }
