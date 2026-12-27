@@ -51,18 +51,21 @@ enum MorningCardRenderer {
         for (index, section) in agenda.sections.enumerated() {
             let area: NSRect
             if portrait {
-                let height = (bottom - top - gap * (count - 1)) / count
-                area = NSRect(x: margin, y: top + CGFloat(index) * (height + gap), width: size.width - margin * 2, height: height)
+                // Each one starts right under the last, with an equal share of what's left.
+                let left = count - CGFloat(index)
+                let height = (bottom - top - gap * (left - 1)) / left
+                area = NSRect(x: margin, y: top, width: size.width - margin * 2, height: height)
             } else {
                 let width = (size.width - margin * 2 - gap * (count - 1)) / count
                 area = NSRect(x: margin + CGFloat(index) * (width + gap), y: top, width: width, height: bottom - top)
             }
-            draw(section, in: area, style: style, unit: unit, canvas: size)
+            let end = draw(section, in: area, style: style, unit: unit, canvas: size)
+            if portrait { top = end + gap }
         }
     }
 
-    /// `area` is measured from the top left too.
-    private static func draw(_ section: MorningAgenda.Section, in area: NSRect, style: HostCardStyle, unit: CGFloat, canvas: CGSize) {
+    /// `area` is measured from the top left too. Returns where the section ended.
+    private static func draw(_ section: MorningAgenda.Section, in area: NSRect, style: HostCardStyle, unit: CGFloat, canvas: CGSize) -> CGFloat {
         var top = area.minY
         top += text(section.title.uppercased(), font: .systemFont(ofSize: 50 * unit, weight: .semibold), color: style.accent,
                     x: area.minX, top: top, width: area.width, canvas: canvas, kern: 5 * unit)
@@ -78,14 +81,14 @@ enum MorningCardRenderer {
         let detailFont = NSFont.systemFont(ofSize: fontSize * 0.68, weight: .regular)
         let leadFont = NSFont.monospacedDigitSystemFont(ofSize: fontSize * 0.82, weight: .regular)
         let leadWidth = section.rows
-            .map { ceil(NSAttributedString(string: $0.lead, attributes: [.font: leadFont]).size().width) }
+            .map { width(of: $0.lead, font: leadFont) }
             .max() ?? 0
 
         for row in section.rows {
             var x = area.minX
             let middle = top + rowHeight / 2
             if leadWidth > 0 {
-                line(row.lead, font: leadFont, color: style.body, x: x, middle: middle, width: leadWidth + 2, canvas: canvas)
+                line(row.lead, font: leadFont, color: style.body, x: x, middle: middle, width: leadWidth, canvas: canvas)
                 x += leadWidth + 36 * unit
             }
             if let color = row.color {
@@ -97,30 +100,32 @@ enum MorningCardRenderer {
                 checkbox(NSRect(x: x, y: middle - side / 2, width: side, height: side), style: style, unit: unit, canvas: canvas)
                 x += side + 34 * unit
             }
-            let width = area.maxX - x
+            let room = area.maxX - x
             let title = (row.isStarred ? "★ " : "") + row.title
             let detailColor = row.isLate ? lateColor(style) : style.body
             if row.color == nil {
                 // A task's "Late" or "Today" sits at the right end of its line.
-                var titleWidth = width
+                var titleWidth = room
                 if let detail = row.detail {
-                    let labelWidth = ceil(NSAttributedString(string: detail, attributes: [.font: detailFont]).size().width) + 2
+                    let labelWidth = width(of: detail, font: detailFont)
                     line(detail, font: detailFont, color: detailColor, x: area.maxX - labelWidth, middle: middle, width: labelWidth, canvas: canvas)
                     titleWidth -= labelWidth + 30 * unit
                 }
                 line(title, font: titleFont, color: style.heading, x: x, middle: middle, width: titleWidth, canvas: canvas)
             } else if let detail = row.detail {
-                line(title, font: titleFont, color: style.heading, x: x, middle: top + rowHeight * 0.34, width: width, canvas: canvas)
-                line(detail, font: detailFont, color: detailColor, x: x, middle: top + rowHeight * 0.72, width: width, canvas: canvas)
+                line(title, font: titleFont, color: style.heading, x: x, middle: top + rowHeight * 0.34, width: room, canvas: canvas)
+                line(detail, font: detailFont, color: detailColor, x: x, middle: top + rowHeight * 0.72, width: room, canvas: canvas)
             } else {
-                line(title, font: titleFont, color: style.heading, x: x, middle: middle, width: width, canvas: canvas)
+                line(title, font: titleFont, color: style.heading, x: x, middle: middle, width: room, canvas: canvas)
             }
             top += rowHeight
         }
         if let note = section.note {
             let font = NSFont.systemFont(ofSize: section.rows.isEmpty ? 64 * unit : fontSize * 0.8, weight: .regular)
             line(note, font: font, color: style.body, x: area.minX, middle: top + rowHeight * 0.35, width: area.width, canvas: canvas)
+            top += rowHeight * 0.7
         }
+        return top
     }
 
     private static func lateColor(_ style: HostCardStyle) -> NSColor {
@@ -145,8 +150,11 @@ enum MorningCardRenderer {
     }
 
     private static func checkbox(_ rect: NSRect, style: HostCardStyle, unit: CGFloat, canvas: CGSize) {
-        let path = NSBezierPath(roundedRect: flip(rect, canvas), xRadius: rect.width * 0.22, yRadius: rect.width * 0.22)
-        path.lineWidth = max(2, 6 * unit)
+        // Inset by half the line, so the outline stays inside and lines up with the heading's rule.
+        let lineWidth = max(2, 6 * unit)
+        let box = flip(rect.insetBy(dx: lineWidth / 2, dy: lineWidth / 2), canvas)
+        let path = NSBezierPath(roundedRect: box, xRadius: rect.width * 0.22, yRadius: rect.width * 0.22)
+        path.lineWidth = lineWidth
         style.accent.setStroke()
         path.stroke()
     }
@@ -156,7 +164,16 @@ enum MorningCardRenderer {
         paragraph.lineBreakMode = .byTruncatingTail
         // An event or task title can hold line breaks; each one gets a single line here.
         let single = string.split(whereSeparator: \.isNewline).joined(separator: " ")
-        return NSAttributedString(string: single, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: paragraph, .kern: kern])
+        var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: paragraph]
+        // Even a kern of 0 changes the width: it turns off the font's own spacing.
+        if kern != 0 { attributes[.kern] = kern }
+        return NSAttributedString(string: single, attributes: attributes)
+    }
+
+    /// The room a line needs, measured exactly as it's drawn, with a little to spare so rounding never cuts it.
+    private static func width(of string: String, font: NSFont) -> CGFloat {
+        guard !string.isEmpty else { return 0 }
+        return ceil(attributed(string, font: font, color: .black).size().width + font.pointSize * 0.08)
     }
 
     /// One line with its top at `top`, cut short with … if it's too long. Returns its height.
