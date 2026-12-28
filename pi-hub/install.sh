@@ -17,9 +17,6 @@ fi
 
 apt-get update -qq
 apt-get install -y -qq python3 python3-websocket iproute2
-# For the morning screen. The hub does everything else without them.
-apt-get install -y -qq python3-pil python3-icalendar python3-recurring-ical-events fonts-inter tzdata \
-    || echo "The morning screen's parts didn't install, so it won't work. Run this again to retry."
 id pixturehub >/dev/null 2>&1 || useradd --system --home-dir /var/lib/pixturehub --shell /usr/sbin/nologin pixturehub
 install -d -o pixturehub -g pixturehub -m 700 /var/lib/pixturehub
 

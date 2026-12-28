@@ -103,8 +103,6 @@ class FakeTV:
             self._receive(ws, request, reply)
         elif name == "delete_image_list":
             for item in request["content_id_list"]:
-                if self.shown == item["content_id"]:
-                    self.shown = None
                 self.photos.pop(item["content_id"], None)
             reply(event=name)
         elif name in ("set_slideshow_status", "set_auto_rotation_status"):
@@ -114,8 +112,6 @@ class FakeTV:
             reply(event=name, **self.slideshow)
         elif name == "get_artmode_status":
             reply(event=name, value="on" if self.art_mode else "off")
-        elif name == "get_current_artwork":
-            reply(event=name, content_id=self.shown)
         elif name == "select_image":
             self.shown = request["content_id"]
             reply(event=name)
@@ -152,7 +148,6 @@ class FakeCloud:
 
     def __init__(self):
         self.hubs, self.frames, self.photos, self.files = {}, {}, {}, {}
-        self.tasks, self.calendars, self.down = {}, {}, False
         self.refresh, self.access, self.renewals = "refresh-0", None, 0
         self.fail_rows = False
         cloud = self
@@ -201,14 +196,10 @@ class FakeCloud:
     def answer(self, method, path, headers, body):
         url = urllib.parse.urlparse(path)
         query = dict(urllib.parse.parse_qsl(url.query))
-        if self.down:
-            return 503, {}
-        if url.path in self.calendars:
-            return 200, self.calendars[url.path].replace("\n", "\r\n").encode()
         if url.path == "/auth/v1/otp":
             return 200, {}
         if url.path == "/auth/v1/verify":
-            return (200, self.session()) if "123456" in json.loads(body).values() else (403, {"msg": "Token has expired or is invalid"})
+            return (200, self.session()) if json.loads(body)["token"] == "123456" else (403, {"msg": "Token has expired or is invalid"})
         if url.path == "/auth/v1/token":
             if json.loads(body)["refresh_token"] != self.refresh:
                 return 400, {"error_description": "Invalid Refresh Token"}
@@ -222,14 +213,14 @@ class FakeCloud:
             return 200, []
         if self.fail_rows:
             return 200, {"odd": "answer"}
-        table = getattr(self, {"hubs": "hubs", "hub_frames": "frames", "hub_photos": "photos", "tasks": "tasks"}[url.path.rsplit("/", 1)[1]])
+        table = getattr(self, {"hubs": "hubs", "hub_frames": "frames", "hub_photos": "photos"}[url.path.rsplit("/", 1)[1]])
         if method == "POST":
             values = json.loads(body)
             row = table.setdefault(values["id"], {"wanted": {}, "wanted_id": None, "applied_id": None, "problem": None})
             row.update(values)
             return 201, b""
         rows = [row for row in table.values()
-                if all(str(row.get(k)).lower() == v[3:].lower() for k, v in query.items() if re.match(r"eq\.", v))]
+                if all(row.get(k) == v[3:] for k, v in query.items() if re.match(r"eq\.", v))]
         if method == "PATCH":
             for row in rows:
                 row.update(json.loads(body))
