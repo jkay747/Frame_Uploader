@@ -17,7 +17,7 @@ enum ProFeature: CaseIterable, Identifiable {
         case .smartFolders: return "Smart Folders"
         case .morning: return "Morning Calendar & Kay2-dos"
         case .agent: return "AI Agent"
-        case .godMode: return "God Mode"
+        case .godMode: return "Omnipotent Mode"
         }
     }
 
@@ -55,7 +55,9 @@ struct ProView: View {
     @AppStorage(Premium.testUnlockKey, store: .standard) private var testUnlocked = false
     @ObservedObject private var store = ProStore.shared
     @ObservedObject private var guestMode = GuestMode.shared
+    @EnvironmentObject private var scheduler: RefreshScheduler
     @Environment(\.purchase) private var purchase
+    @State private var confirmingLock = false
 
     private var unlocked: Bool { purchased || testUnlocked }
 
@@ -71,11 +73,18 @@ struct ProView: View {
                     }
                 }
                 if testUnlocked, !purchased {
-                    Button("Lock Pro Again") { testUnlocked = false }
-                        .buttonStyle(.link)
-                        .font(.caption)
-                        .disabled(guestMode.isOn)
-                        .help(guestMode.isOn ? "Switch back to Home mode first" : "For testing: shows this tab the way it looks before Pro is unlocked")
+                    Button("Lock Pro Again") {
+                        if guestMode.isOn { confirmingLock = true } else { testUnlocked = false }
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .help("For testing: shows this tab the way it looks before Pro is unlocked")
+                    .confirmationDialog("Switch to Home and lock Pro?", isPresented: $confirmingLock) {
+                        Button("Switch to Home and Lock") { switchHomeAndLock() }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("\(guestMode.mode.title) mode is part of Pro. Your TVs go back to your albums.")
+                    }
                 }
             }
             .padding(28)
@@ -85,6 +94,15 @@ struct ProView: View {
         .task { await store.loadProduct() }
         // The wake phrase starts or stops with Pro.
         .onChange(of: unlocked) { _, _ in AgentAssistant.shared.updateListening() }
+    }
+
+    /// Guest and Party are Pro features, so the TVs go back to the albums before Pro locks.
+    private func switchHomeAndLock() {
+        Task {
+            await guestMode.setMode(.home)
+            scheduler.guestModeChanged()
+            testUnlocked = false
+        }
     }
 
     private var header: some View {

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// One device in God Mode: a Samsung Frame TV, or another frame from Other Frames.
+/// One device in Omnipotent Mode: a Samsung Frame TV, or another frame from Other Frames.
 enum GodDevice: Hashable, Identifiable {
     case tv(UUID)
     case display(UUID)
@@ -14,7 +14,7 @@ enum GodDevice: Hashable, Identifiable {
     }
 }
 
-/// God Mode (Pro): every location, with a tree of the devices in each. Double-click a device to see
+/// Omnipotent Mode (Pro): every location, with a tree of the devices in each. Double-click a device to see
 /// the pictures on it, the guest messages waiting for Guest mode and the party waiting for Party mode.
 ///
 /// Everything here is read from what the app has saved on this Mac, so a location the Mac isn't at
@@ -33,7 +33,7 @@ struct GodModeView: View {
         VStack(spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("God Mode").font(.title2.bold())
+                    Text("Omnipotent Mode").font(.title2.bold())
                     Text("Every location and the TVs and frames in it. Double-click one for its pictures, guest messages and parties.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
