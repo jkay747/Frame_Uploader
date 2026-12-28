@@ -44,6 +44,7 @@ struct ContentView: View {
     @State private var showingGuestMode = false
     @State private var showingGodMode = false
     @State private var showingRemoteFrames = false
+    @State private var showingMorningScreen = false
     /// A party link (pixtureframe://party/<code>) waiting to be opened.
     @State private var openPartyCode: String?
     @ObservedObject private var guestMode = GuestMode.shared
@@ -191,7 +192,8 @@ struct ContentView: View {
             case .otherFrames: showingDisplays = true
             case .manageTVs: showingTVManager = true
             case .remoteFrames: showingRemoteFrames = true
-            case .agent: showingAgent = true
+            case .agent: openFromMenu(.agent)
+            case .morningScreen: openFromMenu(.morning)
             }
         }
         .sheet(isPresented: $showingFirstRunSetup) {
@@ -287,6 +289,11 @@ struct ContentView: View {
             RemoteFramesView { showingRemoteFrames = false }
                 .environmentObject(coordinator)
         }
+        .sheet(isPresented: $showingMorningScreen) {
+            MorningScreenView { showingMorningScreen = false }
+                .environmentObject(scheduler)
+                .environmentObject(tvStore)
+        }
         .sheet(isPresented: $showingGuestMode) {
             GuestModeView { showingGuestMode = false }
                 .environmentObject(scheduler)
@@ -351,8 +358,16 @@ struct ContentView: View {
         switch feature {
         case .modes: showingGuestMode = true
         case .smartFolders: showingSmartFolders = true
+        case .morning: showingMorningScreen = true
+        case .agent: showingAgent = true
         case .godMode: showingGodMode = true
         }
+    }
+
+    /// The Frame Setup menu lists Pro features whether or not they're unlocked: a locked one leads to the Pro tab.
+    private func openFromMenu(_ feature: ProFeature) {
+        tab = .pro
+        if Premium.isUnlocked { open(feature) }
     }
 
     /// "Add Photos" in Other Frames: point the window at that frame, close the sheet, then open the chooser.
@@ -373,7 +388,7 @@ struct ContentView: View {
     private var activeFrame: SavedDisplay? { displayStore.activeFrame }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingAIArt || showingAgent || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || showingRemoteFrames || openPartyCode != nil
+        showingAlbumPicker || showingAIArt || showingAgent || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || showingRemoteFrames || showingMorningScreen || openPartyCode != nil
     }
 
     private var emptyState: some View {

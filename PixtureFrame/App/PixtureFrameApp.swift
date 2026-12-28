@@ -10,6 +10,7 @@ struct PixtureFrameApp: App {
     @AppStorage(SettingsKey.autoRefreshEnabled, store: .standard) private var autoRefreshEnabled = AppSettings.defaultAutoRefreshEnabled
     @AppStorage(HubService.onKey, store: .standard) private var hubModeOn = false
     @AppStorage(AgentAssistant.onKey, store: .standard) private var agentListening = false
+    @AppStorage(MorningScreen.onKey, store: .standard) private var morningScreenOn = false
 
     init() {
         AppSettings.registerDefaults()
@@ -37,10 +38,10 @@ struct PixtureFrameApp: App {
                 .id(tvStore.activeTVID)
         }
 
-        // While automatic refresh, hub mode or the wake phrase is on, the app stays here after its window is
-        // closed. The icon has a microphone while the wake phrase is on.
+        // While automatic refresh, hub mode, the wake phrase or the morning screen is on, the app stays here after
+        // its window is closed. The icon has a microphone while the wake phrase is on.
         MenuBarExtra("PixtureFrame", systemImage: agentListening ? "mic.fill" : "photo.artframe", isInserted: Binding(
-            get: { autoRefreshEnabled || hubModeOn || agentListening },
+            get: { autoRefreshEnabled || hubModeOn || agentListening || morningScreenOn },
             set: { if !$0 { autoRefreshEnabled = false } }
         )) {
             MenuBarContent()
@@ -77,7 +78,7 @@ private struct MenuBarContent: View {
         if hub.isOn {
             Text(hub.problem == nil ? "Hub: \(hub.name)" : "Hub: \(hub.name) has a problem")
         }
-        if agent.settings.listening, Premium.guestModeUnlocked {
+        if agent.settings.listening, Premium.isUnlocked {
             Text(agentListener.state == .off ? "Wake phrase is paused" : "Listening for “\(agent.settings.wakePhrase)”")
             Button("Stop Listening") { agent.settings.listening = false }
         }
@@ -128,10 +129,11 @@ private struct MenuBarContent: View {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Closing the window quits the app, unless it has scheduled refreshes to run, is a hub, or listens for the wake phrase.
+    /// Closing the window quits the app, unless it has scheduled refreshes or a morning screen to run, is a hub,
+    /// or listens for the wake phrase.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        !UserDefaults.standard.bool(forKey: SettingsKey.autoRefreshEnabled) && !UserDefaults.standard.bool(forKey: HubService.onKey)
-            && !UserDefaults.standard.bool(forKey: AgentAssistant.onKey)
+        ![SettingsKey.autoRefreshEnabled, HubService.onKey, AgentAssistant.onKey, MorningScreen.onKey]
+            .contains { UserDefaults.standard.bool(forKey: $0) }
     }
 }
 
@@ -143,6 +145,7 @@ enum FrameSetupAction: String {
     case manageTVs
     case remoteFrames
     case agent
+    case morningScreen
 
     static let notification = Notification.Name("PixtureFrame.frameSetup")
 
@@ -160,6 +163,8 @@ private struct FrameSetupCommands: Commands {
             Button("Other Frames…") { FrameSetupAction.otherFrames.post() }
             Button("Manage TVs & Locations…") { FrameSetupAction.manageTVs.post() }
             Divider()
+            Button("Morning Calendar & Kay2-dos…") { FrameSetupAction.morningScreen.post() }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
             Button("Remote Frames & Hub…") { FrameSetupAction.remoteFrames.post() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
             Button("AI Agent & Wake Phrase…") { FrameSetupAction.agent.post() }

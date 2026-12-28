@@ -21,6 +21,9 @@
 	<!-- Host mode's "Use This Mac's Wi-Fi": macOS only tells apps the Wi-Fi network's name with Location Services allowed. -->
 	<key>com.apple.security.personal-information.location</key>
 	<true/>
+	<!-- Morning screen: reads the day's events from the Mac's calendars. -->
+	<key>com.apple.security.personal-information.calendars</key>
+	<true/>
 	<!-- AI Art: the mic button records the user's spoken picture ideas. -->
 	<key>com.apple.security.device.audio-input</key>
 	<true/>

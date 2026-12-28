@@ -55,7 +55,7 @@ struct AgentExchange: Identifiable {
     var note: String?
 }
 
-/// "Hey Frame, …" (Plus): hears a question after the wake phrase, asks the agent the user chose, and shows
+/// "Hey Frame, …" (Pro): hears a question after the wake phrase, asks the agent the user chose, and shows
 /// the answer on their frame for a few minutes.
 @MainActor
 final class AgentAssistant: ObservableObject {
@@ -123,9 +123,9 @@ final class AgentAssistant: ObservableObject {
         updateListening()
     }
 
-    /// Starts, pauses or stops listening to match the settings, Plus and the mode.
+    /// Starts, pauses or stops listening to match the settings, Pro and the mode.
     func updateListening() {
-        let on = settings.listening && Premium.guestModeUnlocked
+        let on = settings.listening && Premium.isUnlocked
         if UserDefaults.standard.bool(forKey: Self.onKey) != on { UserDefaults.standard.set(on, forKey: Self.onKey) }
         if !on {
             paused = nil
@@ -216,7 +216,7 @@ final class AgentAssistant: ObservableObject {
     /// Asks the agent and shows the answer. A new question replaces one still being answered.
     func ask(_ question: String) {
         let words = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !words.isEmpty, Premium.guestModeUnlocked else { return }
+        guard !words.isEmpty, Premium.isUnlocked else { return }
         asking?.cancel()
         let exchange = AgentExchange(question: words, agent: settings.provider.shortTitle)
         exchanges.insert(exchange, at: 0)

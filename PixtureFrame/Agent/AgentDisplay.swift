@@ -130,7 +130,7 @@ final class AgentDisplay: ObservableObject {
             } catch FrameTVError.tvError {
                 // Already deleted, on the TV or in Photos on TV.
             }
-            if !HostTitleCard.shared.isUp(on: tv) {
+            if !HostTitleCard.shared.isUp(on: tv), !MorningScreen.shared.isUp(on: tv) {
                 let slideshow = Self.slideshow(for: tv)
                 if slideshow.minutes > 0 { try? await client.setSlideshow(minutes: slideshow.minutes, shuffle: slideshow.shuffle) }
             }

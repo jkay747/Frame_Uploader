@@ -4,6 +4,8 @@ import SwiftUI
 enum ProFeature: CaseIterable, Identifiable {
     case modes
     case smartFolders
+    case morning
+    case agent
     case godMode
 
     var id: Self { self }
@@ -12,6 +14,8 @@ enum ProFeature: CaseIterable, Identifiable {
         switch self {
         case .modes: return "Home, Guest & Party"
         case .smartFolders: return "Smart Folders"
+        case .morning: return "Morning Calendar & Kay2-dos"
+        case .agent: return "AI Agent"
         case .godMode: return "God Mode"
         }
     }
@@ -20,6 +24,8 @@ enum ProFeature: CaseIterable, Identifiable {
         switch self {
         case .modes: return "party.popper"
         case .smartFolders: return "sparkles.rectangle.stack"
+        case .morning: return "calendar"
+        case .agent: return "waveform.badge.mic"
         case .godMode: return "square.grid.3x3.topleft.filled"
         }
     }
@@ -30,6 +36,10 @@ enum ProFeature: CaseIterable, Identifiable {
             return "One switch swaps your albums for scenery with no faces, or for only the photos from a party. Rental hosts can add a welcome, the Wi-Fi and house rules."
         case .smartFolders:
             return "Pick a few photos you love and PixtureFrame finds more like them in Apple Photos, on this Mac, and keeps looking as you take new ones."
+        case .morning:
+            return "Each morning your frames show the day's events from your Google, Outlook and iCloud calendars, and your Kay2-dos if you like. Then your pictures come back."
+        case .agent:
+            return "Say “Hey Frame” and a question. ChatGPT, Claude, Gemini or your own agent answers on your frame for a few minutes."
         case .godMode:
             return "Every location and the TVs and frames in it, in one window. Open one to see its pictures, guest messages and parties."
         }
@@ -66,6 +76,8 @@ struct ProView: View {
             .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The wake phrase starts or stops with Pro.
+        .onChange(of: unlocked) { _, _ in AgentAssistant.shared.updateListening() }
     }
 
     private var header: some View {

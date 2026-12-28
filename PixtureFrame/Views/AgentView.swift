@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sets up the AI agent (Plus): which one, its wake phrase, and the frame its answers go on.
+/// Sets up the AI agent (Pro): which one, its wake phrase, and the frame its answers go on.
 struct AgentView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var assistant = AgentAssistant.shared
@@ -8,7 +8,6 @@ struct AgentView: View {
     @ObservedObject private var display = AgentDisplay.shared
     @ObservedObject private var displays = DisplayStore.shared
     @ObservedObject private var tvStore = TVStore.shared
-    @AppStorage(Premium.guestModeKey, store: .standard) private var unlocked = false
 
     @State private var key = ""
     @State private var phrase = ""
@@ -18,7 +17,7 @@ struct AgentView: View {
         VStack(spacing: 0) {
             HStack {
                 Text("AI Agent").font(.title2.bold())
-                Text("PLUS")
+                Text("PRO")
                     .font(.caption2.bold())
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -28,11 +27,7 @@ struct AgentView: View {
             }
             .padding()
             Divider()
-            if unlocked {
-                form
-            } else {
-                locked
-            }
+            form
         }
         .frame(width: 640, height: 700)
         .onAppear {
@@ -51,27 +46,6 @@ struct AgentView: View {
             assistant.setAPIKey(key, for: old)
             key = assistant.apiKey(for: new)
         }
-    }
-
-    private var locked: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "waveform.badge.mic").font(.system(size: 44)).foregroundStyle(.secondary)
-            Text("Ask out loud, read the answer on your frame")
-                .font(.title3.bold())
-            Text("Say “Hey Frame” and a question. ChatGPT, Claude, Gemini or your own agent answers, and the answer goes on your Frame TV or another frame for a few minutes.")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: 460)
-            Text("This will be part of PixtureFrame Plus. Purchasing isn't built yet.")
-                .font(.callout)
-            Button("Unlock for Testing") {
-                unlocked = true
-                assistant.updateListening()
-            }
-            .buttonStyle(.borderedProminent)
-        }
-        .padding(30)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var form: some View {

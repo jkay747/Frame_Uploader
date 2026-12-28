@@ -69,6 +69,8 @@ final class RefreshScheduler: ObservableObject {
         Task {
             // The guest upload page runs only in Party mode.
             await PartyUploads.shared.syncWithMode()
+            // First of all: the family's calendar comes off before guests see anything.
+            await checkMorningScreen()
             await refreshNow(showSummary: false)
             await checkHostTitleCard()
         }
@@ -197,12 +199,21 @@ final class RefreshScheduler: ObservableObject {
 
     private func tick() async {
         updateNextRun()
+        // Before the refreshes: a mode change takes it off before the guests' pictures go up.
+        await checkMorningScreen()
         let now = Date()
         for tv in scheduledTVs {
             guard let due = nextRuns[tv.id], now >= due else { continue }
             await run(tv, showSummary: false)
         }
         await checkHostTitleCard()
+    }
+
+    /// The morning calendar and Kay2-dos: up, kept current, or taken down. Only between refreshes and
+    /// uploads, like the title card.
+    func checkMorningScreen() async {
+        guard let coordinator, !coordinator.isBusy, !isRefreshing else { return }
+        await MorningScreen.shared.check(tvStore.tvsHere)
     }
 
     /// Host mode's title card: up, still waiting for the guest, or done. Only between refreshes and uploads,
@@ -274,6 +285,8 @@ final class RefreshScheduler: ObservableObject {
             let fed = await coordinator.feedFollowers(of: tv.id, sourceIDs: refreshing.map(\.id))
             if !hasTV { succeeded = fed }
         }
+        // The same goes for the morning screen, on the TV and the frames that follow it.
+        await MorningScreen.shared.repin(tv, displays: followers)
         isRefreshing = false
         var retry = retries[tv.id] ?? Retry()
         // Today's albums are up. If the TV couldn't be reached, retries below keep trying,
