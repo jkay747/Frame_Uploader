@@ -107,6 +107,8 @@ struct ProView: View {
                         .foregroundStyle(.tint)
                 }
             }
+            // The icons differ in height; this keeps the titles level across cards.
+            .frame(height: 32)
             Text(feature.title).font(.headline)
             Text(feature.summary)
                 .font(.callout)
