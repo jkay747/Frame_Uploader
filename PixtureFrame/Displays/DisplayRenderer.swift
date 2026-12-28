@@ -5,8 +5,12 @@ import UniformTypeIdentifiers
 
 extension PhotoProcessor {
     /// Draws a photo for any display: its canvas size, shape and file format.
-    /// The Samsung Frame keeps using `makeTVImage`, which this matches for `RenderSpec.samsungFrame`.
+    /// The Samsung Frame has its own tuned path, `makeTVImage`.
     func makeImage(from data: Data, spec: RenderSpec, adjustment: PhotoAdjustment = PhotoAdjustment()) throws -> RenderedImage {
+        if spec == .samsungFrame {
+            let (jpeg, mode) = try makeTVImage(from: data, adjustment: adjustment)
+            return .jpeg(jpeg, mode: mode)
+        }
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
             throw PhotoProcessingError.unreadableImage
         }

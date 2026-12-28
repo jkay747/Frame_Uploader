@@ -200,10 +200,10 @@ final class MorningScreen: ObservableObject {
         guard window(at: Date()) != nil else { return }
         if isChosen(tv), let contentID = tv.defaults.string(forKey: Key.contentID) {
             do {
-                try await withClient(tv) { client in
-                    guard (try? await client.artModeIsOn()) != false else { return }
-                    try await client.setSlideshow(minutes: 0, shuffle: false)
-                    try await client.selectImage(contentID: contentID)
+                try await withTarget(tv) { target in
+                    guard (try? await target.artModeIsOn()) != false else { return }
+                    try await target.setSlideshow(minutes: 0, shuffle: false)
+                    try await target.show(contentID)
                 }
             } catch {
                 log.error("Couldn't put the morning screen back on \(tv.name, privacy: .public): \(error.localizedDescription, privacy: .public)")
@@ -235,22 +235,25 @@ final class MorningScreen: ObservableObject {
         let content = Self.contentKey(agenda, style: style)
 
         // A quick look first: an unreachable TV is asleep, and gets the screen when it wakes.
-        let answers = (try? await TVDeviceInfo.fetch(host: tv.host, timeout: 4)) != nil
+        let target = SamsungFrameTarget(tvID: tv.id)
+        let answers = await target.isReachable() == true
         if contentID != nil {
             guard answers else { return }
         } else if !answers {
             if let at = retryAt[tv.id], Date() < at { return }
         }
         do {
-            let client = answers
-                ? try await FrameArtClient.connected(to: tv.host, tvID: tv.id)
-                : try await TVLocator.connect(tvID: tv.id).client
+            if answers {
+                try await target.connectAtSavedAddress()
+            } else {
+                try await target.prepare()
+            }
             do {
-                try await update(tv, contentID: contentID, agenda: agenda, content: content, today: today, using: client)
-                await client.disconnect()
+                try await update(tv, contentID: contentID, agenda: agenda, content: content, today: today, using: target)
+                await target.finish()
                 retryAt[tv.id] = nil
             } catch {
-                await client.disconnect()
+                await target.finish()
                 throw error
             }
         } catch {
@@ -261,21 +264,21 @@ final class MorningScreen: ObservableObject {
     }
 
     private func update(
-        _ tv: FrameTV, contentID: String?, agenda: MorningAgenda, content: String, today: String, using client: FrameArtClient
+        _ tv: FrameTV, contentID: String?, agenda: MorningAgenda, content: String, today: String, using target: SamsungFrameTarget
     ) async throws {
         // Each on its own: older firmware may not answer one of them.
-        guard (try? await client.artModeIsOn()) != false else {
+        guard (try? await target.artModeIsOn()) != false else {
             status[tv.id] = String(localized: "Someone's using the TV. The morning screen waits for Art Mode.")
             return
         }
-        let current = try? await client.currentArtworkID()
+        let current = try? await target.currentItemID()
         let defaults = tv.defaults
         if let contentID, let current, current != contentID {
             // Someone picked another picture: they're done with it for today.
             defaults.set(today, forKey: Key.dismissedDay)
-            try? await client.delete(contentIDs: [contentID])
+            try? await target.remove([contentID])
             clear(tv)
-            await restoreSlideshow(tv, previous: nil, using: client)
+            await restoreSlideshow(tv, previous: nil, using: target)
             status[tv.id] = String(localized: "Put away on the TV at \(Self.time()). It's back tomorrow.")
             log.info("Morning screen put away on \(tv.name, privacy: .public)")
             return
@@ -285,34 +288,34 @@ final class MorningScreen: ObservableObject {
             log.error("Couldn't draw the morning screen")
             return
         }
-        let newID = try await client.upload(jpeg: jpeg, matteID: "none")
+        let newID = try await target.send(.jpeg(jpeg), name: String(localized: "Morning screen"))
         // The mode can change during the upload: a family calendar mustn't go up in front of guests.
         guard window(at: Date()) != nil else {
-            try? await client.delete(contentIDs: [newID])
+            try? await target.remove([newID])
             return
         }
         if contentID == nil, let current { defaults.set(current, forKey: Key.previousID) }
         defaults.set(newID, forKey: Key.contentID)
         defaults.set(content, forKey: Key.content)
-        try await client.setSlideshow(minutes: 0, shuffle: false)
-        try await client.selectImage(contentID: newID)
-        if let contentID { try? await client.delete(contentIDs: [contentID]) }
+        try await target.setSlideshow(minutes: 0, shuffle: false)
+        try await target.show(newID)
+        if let contentID { try? await target.remove([contentID]) }
         status[tv.id] = String(localized: "On the TV, updated at \(Self.time()).")
         log.info("Morning screen up on \(tv.name, privacy: .public) (\(newID, privacy: .public))")
     }
 
     private func takeDown(_ tv: FrameTV, contentID: String) async {
-        guard (try? await TVDeviceInfo.fetch(host: tv.host, timeout: 4)) != nil else { return }
+        guard await SamsungFrameTarget(tvID: tv.id).isReachable() == true else { return }
         do {
-            try await withClient(tv) { client in
+            try await withTarget(tv) { target in
                 let previous = tv.defaults.string(forKey: Key.previousID)
-                let artMode = try? await client.artModeIsOn()
-                let current = try? await client.currentArtworkID()
+                let artMode = try? await target.artModeIsOn()
+                let current = try? await target.currentItemID()
                 // Bring the earlier picture back only if the morning screen is what's showing: selecting
                 // a picture would pull someone out of what they're watching.
                 let showing = artMode != false && (current ?? contentID) == contentID
-                await restoreSlideshow(tv, previous: showing ? previous : nil, using: client)
-                try await client.delete(contentIDs: [contentID])
+                await restoreSlideshow(tv, previous: showing ? previous : nil, using: target)
+                try await target.remove([contentID])
             }
             clear(tv)
             status[tv.id] = nil
@@ -324,26 +327,27 @@ final class MorningScreen: ObservableObject {
     }
 
     /// Back to the TV's own slideshow settings (today's, with albums by day), and the picture from before.
-    private func restoreSlideshow(_ tv: FrameTV, previous: String?, using client: FrameArtClient) async {
+    private func restoreSlideshow(_ tv: FrameTV, previous: String?, using target: SamsungFrameTarget) async {
         // In Guest and Party mode the refresh that follows picks the picture and the slideshow.
         guard GuestMode.shared.mode == .home else { return }
-        if let previous { try? await client.selectImage(contentID: previous) }
+        if let previous { try? await target.show(previous) }
         let options = UploadOptions.current(for: tv)
         let day = DaySchedule.current(tv.defaults)
         if day.enabled {
-            try? await client.setSlideshow(minutes: options.slideshowMinutes, shuffle: day.shuffles(on: day.activeWeekday(at: Date())))
+            try? await target.setSlideshow(minutes: options.slideshowMinutes, shuffle: day.shuffles(on: day.activeWeekday(at: Date())))
         } else if options.slideshowEnabled {
-            try? await client.setSlideshow(minutes: options.slideshowMinutes, shuffle: options.slideshowShuffle)
+            try? await target.setSlideshow(minutes: options.slideshowMinutes, shuffle: options.slideshowShuffle)
         }
     }
 
-    private func withClient(_ tv: FrameTV, _ work: (FrameArtClient) async throws -> Void) async throws {
-        let client = try await FrameArtClient.connected(to: tv.host, tvID: tv.id)
+    private func withTarget(_ tv: FrameTV, _ work: (SamsungFrameTarget) async throws -> Void) async throws {
+        let target = SamsungFrameTarget(tvID: tv.id)
+        try await target.connectAtSavedAddress()
         do {
-            try await work(client)
-            await client.disconnect()
+            try await work(target)
+            await target.finish()
         } catch {
-            await client.disconnect()
+            await target.finish()
             throw error
         }
     }

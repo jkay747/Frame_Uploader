@@ -354,24 +354,24 @@ final class AIArtQueue: ObservableObject {
         modify(item.id) { $0.state = .sending; $0.message = String(localized: "Connecting to \(tv.name)…") }
         let options = UploadOptions.current(for: tv)
         let name = String(localized: "AI: ") + String(item.prompt.prefix(60))
-        var connected: FrameArtClient?
+        let target = SamsungFrameTarget(tvID: tvID)
+        let spec = target.renderSpec
         do {
             let png = try Data(contentsOf: imageURL(item.id))
-            let jpeg = try await Task.detached(priority: .userInitiated) {
-                try PhotoProcessor.shared.makeTVImage(from: png).jpeg
+            let image = try await Task.detached(priority: .userInitiated) {
+                try PhotoProcessor.shared.makeImage(from: png, spec: spec)
             }.value
-            let (client, _) = try await TVLocator.connect(tvID: tvID) { [weak self] text in
+            try await target.prepare { [weak self] text in
                 self?.modify(item.id) { $0.message = text }
             }
-            connected = client
             var matteID = options.matteID
             let contentID: String
             do {
-                contentID = try await client.upload(jpeg: jpeg, matteID: matteID)
+                contentID = try await target.send(image, matteID: matteID)
             } catch FrameTVError.tvError("send_image", _) where matteID != "none" {
                 // The TV refused the mat: send it full screen instead.
                 matteID = "none"
-                contentID = try await client.upload(jpeg: jpeg, matteID: matteID)
+                contentID = try await target.send(image, matteID: matteID)
             }
             UploadRegistry.shared.add(UploadRecord(
                 contentID: contentID,
@@ -384,16 +384,16 @@ final class AIArtQueue: ObservableObject {
             var message = String(localized: "Added to \(tv.name)'s My Photos.")
             if show {
                 do {
-                    try await client.selectImage(contentID: contentID)
+                    try await target.show(contentID)
                     message = String(localized: "On \(tv.name) now (in Art Mode).")
                 } catch {
                     message = String(localized: "Added to \(tv.name)'s My Photos, but it couldn't be put on screen: \(error.localizedDescription)")
                 }
             }
-            await client.disconnect()
+            await target.finish()
             modify(item.id) { $0.remoteID = contentID; $0.sentAt = Date(); $0.state = .sent; $0.message = message }
         } catch {
-            await connected?.disconnect()
+            await target.finish()
             log.error("Sending AI art to the TV failed: \(error.localizedDescription, privacy: .public)")
             modify(item.id) { $0.state = .failed; $0.message = error.localizedDescription }
         }
@@ -405,9 +405,10 @@ final class AIArtQueue: ObservableObject {
         if let tvID = item.tvID {
             Task {
                 do {
-                    let (client, _) = try await TVLocator.connect(tvID: tvID)
-                    try await client.selectImage(contentID: remote)
-                    await client.disconnect()
+                    let target = SamsungFrameTarget(tvID: tvID)
+                    try await target.prepare()
+                    try await target.show(remote)
+                    await target.finish()
                     modify(id) { $0.message = String(localized: "On the TV now (in Art Mode).") }
                 } catch {
                     modify(id) { $0.message = String(localized: "Couldn't show it: \(error.localizedDescription)") }

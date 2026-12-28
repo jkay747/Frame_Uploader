@@ -1,12 +1,13 @@
 import CoreGraphics
 import Foundation
 
-/// Every kind of display, besides the Samsung Frame, the app can send photos to.
+/// Every kind of display the app can send photos to.
 ///
-/// The Samsung Frame keeps its own full-featured path (`FrameArtClient`, `UploadCoordinator`,
-/// connected albums, day schedules). The other kinds go through `DisplayTarget`, which only
-/// promises what each one can really do; the window hides what a target's `capabilities` lack.
+/// Each is reached through a `DisplayTarget`, which only promises what that kind can really do; the
+/// window hides what a target's `capabilities` lack. Samsung Frame TVs (`SamsungFrameTarget`) are saved
+/// in `TVStore`, with their locations, connected albums and day schedules; the others in `DisplayStore`.
 enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
+    case samsungFrame
     case fraimic
     case meural
     case googlePhotosAlbum
@@ -14,10 +15,14 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case folderExport
     case webFeed
 
+    /// The kinds the "Other Frames" window adds and `DisplayStore` keeps.
+    static let otherFrames = allCases.filter { $0 != .samsungFrame }
+
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .samsungFrame: return "Samsung Frame TV"
         case .fraimic: return "Fraimic E Ink Canvas"
         case .meural: return "NETGEAR Meural Canvas"
         case .googlePhotosAlbum: return String(localized: "Google Photos Album")
@@ -29,6 +34,7 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var systemImage: String {
         switch self {
+        case .samsungFrame: return "tv"
         case .fraimic: return "photo.artframe"
         case .meural: return "rectangle.inset.filled"
         case .googlePhotosAlbum: return "photo.on.rectangle"
@@ -44,6 +50,7 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var reaches: String {
         switch self {
+        case .samsungFrame: return "" // Added in Manage TVs, so it's never in that list.
         case .fraimic: return String(localized: "Sends straight to a Fraimic 13.3\" or 31.5\" canvas on this network.")
         case .meural: return String(localized: "Sends straight to a Meural Canvas on this network, no NETGEAR sign-in.")
         case .googlePhotosAlbum: return String(localized: "Aura frames (Auto-Add), Google TV ambient mode (TCL and others), Nest Hub.")
@@ -72,6 +79,14 @@ struct DisplayCapabilities: OptionSet, Sendable {
     static let sleeps = DisplayCapabilities(rawValue: 1 << 5)
     /// The user has to finish each send (e.g. press Send in Mail).
     static let userFinishesSend = DisplayCapabilities(rawValue: 1 << 6)
+    /// It draws mats around photos.
+    static let mats = DisplayCapabilities(rawValue: 1 << 7)
+    /// It plays its photos as a slideshow by itself, without this Mac.
+    static let slideshow = DisplayCapabilities(rawValue: 1 << 8)
+    /// It can send back small pictures of what's on it.
+    static let previews = DisplayCapabilities(rawValue: 1 << 9)
+    /// It's also a TV: it says whether it's showing art or being watched.
+    static let artMode = DisplayCapabilities(rawValue: 1 << 10)
 }
 
 /// How a photo is drawn for one display: its canvas and file format.
@@ -115,6 +130,13 @@ struct RenderSpec: Equatable, Sendable {
     static let keepShape = RenderSpec(size: .zero, format: .jpeg(quality: PhotoProcessor.jpegQuality), maxBytes: 6_000_000)
 
     var keepsShape: Bool { size == .zero }
+
+    /// The Frame TV's own 4K screen.
+    static let samsungFrame = RenderSpec(
+        size: PhotoProcessor.tvSize,
+        format: .jpeg(quality: PhotoProcessor.jpegQuality),
+        maxBytes: PhotoProcessor.jpegByteBudget
+    )
 }
 
 /// A photo drawn for one display.
@@ -125,6 +147,11 @@ struct RenderedImage: Sendable {
     var viewable: Data
     var fileExtension: String
     var mode: FitMode
+
+    /// A JPEG that's already the display's size, such as a card the app drew itself.
+    static func jpeg(_ data: Data, mode: FitMode = .smartCrop) -> RenderedImage {
+        RenderedImage(payload: data, viewable: data, fileExtension: "jpg", mode: mode)
+    }
 }
 
 /// Something on a display that this app put there.
@@ -174,7 +201,7 @@ protocol DisplayTarget: AnyObject {
     func sendBatch(_ images: [(image: RenderedImage, name: String)]) async throws -> [String]
     func remove(_ ids: [String]) async throws
     func list() async throws -> [RemoteItem]
-    /// For one-image frames: puts a photo already sent (by its ID) on screen.
+    /// Puts a photo already sent (by its ID) on screen, on displays that let this Mac choose.
     func show(_ id: String) async throws
     /// Whether it answers right now. Nil when the display can't tell.
     func isReachable() async -> Bool?

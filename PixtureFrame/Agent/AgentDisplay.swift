@@ -93,50 +93,52 @@ final class AgentDisplay: ObservableObject {
         for _ in 0..<60 where coordinator?.isBusy == true {
             try await Task.sleep(for: .seconds(1))
         }
-        let (client, _) = try await TVLocator.connect(tvID: id)
+        let target = SamsungFrameTarget(tvID: id)
+        try await target.prepare()
         do {
             // Don't cut into something being watched.
-            if (try? await client.artModeIsOn()) == false {
+            if (try? await target.artModeIsOn()) == false {
                 throw AgentError.display(String(localized: "\(tv.name) isn't in Art Mode, so the answer is only shown here."))
             }
-            let current = try? await client.currentArtworkID()
+            let current = try? await target.currentItemID()
             let old = shown[id]
-            let contentID = try await client.upload(jpeg: jpeg, matteID: "none")
+            let contentID = try await target.send(.jpeg(jpeg), name: String(localized: "Answer"))
             // Saved before anything else can fail, so the card always comes off again.
             shown[id] = Shown(isTV: true, itemID: contentID, previous: old == nil ? current : old?.previous, until: until)
-            try await client.setSlideshow(minutes: 0, shuffle: false)
-            try await client.selectImage(contentID: contentID)
-            if let old { try? await client.delete(contentIDs: [old.itemID]) }
-            await client.disconnect()
+            try await target.setSlideshow(minutes: 0, shuffle: false)
+            try await target.show(contentID)
+            if let old { try? await target.remove([old.itemID]) }
+            await target.finish()
         } catch {
-            await client.disconnect()
+            await target.finish()
             throw error
         }
     }
 
     private func takeOffTV(_ id: UUID, _ card: Shown) async throws {
         guard let tv = TVStore.shared.tv(id), !tv.host.isEmpty else { return }
-        let client = try await FrameArtClient.connected(to: tv.host, tvID: id)
+        let target = SamsungFrameTarget(tvID: id)
+        try await target.connectAtSavedAddress()
         do {
             // Someone may have picked another picture since: leave theirs.
-            let current = try? await client.currentArtworkID()
-            let artMode = try? await client.artModeIsOn()
+            let current = try? await target.currentItemID()
+            let artMode = try? await target.artModeIsOn()
             if current == nil || current == card.itemID, artMode != false, let previous = card.previous {
                 // It may have been deleted meanwhile; the slideshow then picks another.
-                try? await client.selectImage(contentID: previous)
+                try? await target.show(previous)
             }
             do {
-                try await client.delete(contentIDs: [card.itemID])
+                try await target.remove([card.itemID])
             } catch FrameTVError.tvError {
                 // Already deleted, on the TV or in Photos on TV.
             }
             if !HostTitleCard.shared.isUp(on: tv), !MorningScreen.shared.isUp(on: tv) {
                 let slideshow = Self.slideshow(for: tv)
-                if slideshow.minutes > 0 { try? await client.setSlideshow(minutes: slideshow.minutes, shuffle: slideshow.shuffle) }
+                if slideshow.minutes > 0 { try? await target.setSlideshow(minutes: slideshow.minutes, shuffle: slideshow.shuffle) }
             }
-            await client.disconnect()
+            await target.finish()
         } catch {
-            await client.disconnect()
+            await target.finish()
             throw error
         }
         if HostTitleCard.shared.isUp(on: tv) { await HostTitleCard.shared.repin(tv) }
