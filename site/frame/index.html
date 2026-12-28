@@ -17,6 +17,7 @@
 <img id="a" alt=""><img id="b" alt="">
 <div id="note"></div>
 <script src="../party/config.js"></script>
+<script src="../words.js"></script>
 <script>
 // A full-screen PixtureFrame web feed, for browsers on an Echo Show, Fire TV, iPad or Raspberry Pi.
 // ?f=<account id>/<feed id> follows the picture the Mac puts up (current.jpg), checking every minute.
@@ -27,7 +28,7 @@
   const cycle = params.get("cycle") === "1";
   const note = document.getElementById("note");
   if (!/^[0-9a-f-]{36}\/[A-Za-z0-9]{22}$/.test(feed)) {
-    note.textContent = "This link is missing its frame. Copy the slideshow link from PixtureFrame's Other Frames window.";
+    note.textContent = t("This link is missing its frame. Copy the slideshow link from PixtureFrame's Other Frames window.");
     return;
   }
   const base = window.FRAME_UPLOADER.supabaseURL + "/storage/v1/object/public/frame-feeds/" + feed + "/";
@@ -61,7 +62,7 @@
         show(data.current + "?v=" + encodeURIComponent(data.updated || ""));
       }
     } catch (error) {
-      if (!shownURL) note.textContent = "No pictures yet. Send photos to this web feed from PixtureFrame on your Mac.";
+      if (!shownURL) note.textContent = t("No pictures yet. Send photos to this web feed from PixtureFrame on your Mac.");
     }
   }
 

@@ -1444,6 +1444,34 @@
         }
       }
     },
+    "%@: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ : %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
     "%@: added %@. Choose the folder in Other Frames." : {
       "localizations" : {
         "fr" : {
@@ -19276,7 +19304,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@arg1@ à d'autres (%#@arg2@) ; ignorées sauf indication contraire."
+            "value" : "%#@arg1@ à d'autres (%#@arg2@) ; à ignorer, sauf indication contraire."
           },
           "substitutions" : {
             "arg1" : {
@@ -19324,7 +19352,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@arg1@ ad altre (%#@arg2@); verranno saltate se non scegli diversamente."
+            "value" : "%#@arg1@ ad altre (%#@arg2@); da saltare, se non scegli diversamente."
           },
           "substitutions" : {
             "arg1" : {
@@ -19372,7 +19400,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@arg1@ anderen (%#@arg2@). Sie werden übersprungen, sofern du nichts anderes wählst."
+            "value" : "%#@arg1@ anderen (%#@arg2@). Zum Überspringen vorgemerkt, sofern du nichts anderes wählst."
           },
           "substitutions" : {
             "arg1" : {
@@ -19420,7 +19448,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@arg1@ a otras (%#@arg2@); se omitirán salvo que elijas otra cosa."
+            "value" : "%#@arg1@ a otras (%#@arg2@); para omitir, salvo que elijas otra cosa."
           },
           "substitutions" : {
             "arg1" : {

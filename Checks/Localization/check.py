@@ -79,7 +79,8 @@ if len(sys.argv) > 1:
     keys = exported_keys(sys.argv[1])
     if not keys:
         problems.append("No text found in the export. Is that the folder xcodebuild wrote?")
-    for key in sorted(keys - set(strings)):
+    # The empty key is a control without a visible title.
+    for key in sorted(keys - set(strings) - {""}):
         problems.append(f"Not in the catalog: {key!r}")
 print("\n".join(problems) or f"All {len(strings)} texts are translated.")
 sys.exit(1 if problems else 0)

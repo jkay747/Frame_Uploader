@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PixtureFrame party photos</title>
+<title data-t>PixtureFrame party photos</title>
 <style>
   :root { color-scheme: dark; }
   body { font-family: -apple-system, system-ui, sans-serif; margin: 0 auto; padding: 24px; max-width: 560px; background: #111; color: #f5f5f5; }
@@ -25,32 +25,32 @@
 </style>
 </head>
 <body>
-<h1 id="title">🎉 Party photos</h1>
+<h1 id="title" data-t>🎉 Party photos</h1>
 <p id="status" class="note hidden"></p>
 
 <section id="signup" class="hidden">
-  <p>Sign up to add your photos to the screen, and get a link to everyone's photos after the party.</p>
-  <label for="name">Your name</label>
+  <p data-t>Sign up to add your photos to the screen, and get a link to everyone's photos after the party.</p>
+  <label for="name" data-t>Your name</label>
   <input id="name" type="text" maxlength="60" autocomplete="name">
-  <label for="email">Email</label>
+  <label for="email" data-t>Email</label>
   <input id="email" type="email" maxlength="120" autocomplete="email" required>
-  <label><input id="wantsLink" type="checkbox" checked> Email me the link to everyone's photos afterwards</label>
-  <button id="sendCode">Send Me a Code</button>
+  <label><input id="wantsLink" type="checkbox" checked> <span data-t>Email me the link to everyone's photos afterwards</span></label>
+  <button id="sendCode" data-t>Send Me a Code</button>
 </section>
 
 <section id="verify" class="hidden">
-  <p>We emailed you a 6-digit code. Enter it here, or tap the link in the email.</p>
-  <label for="code">Code</label>
+  <p data-t>We emailed you a 6-digit code. Enter it here, or tap the link in the email.</p>
+  <label for="code" data-t>Code</label>
   <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
-  <button id="verifyCode">Sign Up</button>
+  <button id="verifyCode" data-t>Sign Up</button>
 </section>
 
 <section id="upload" class="hidden">
-  <p>Pick photos and they'll join the slideshow on the screen in about a minute.</p>
-  <label for="photos">Photos</label>
+  <p data-t>Pick photos and they'll join the slideshow on the screen in about a minute.</p>
+  <label for="photos" data-t>Photos</label>
   <input id="photos" type="file" accept="image/*" multiple>
-  <button id="send">Send Photos</button>
-  <button id="showGallery" class="secondary">See Everyone's Photos</button>
+  <button id="send" data-t>Send Photos</button>
+  <button id="showGallery" class="secondary" data-t>See Everyone's Photos</button>
 </section>
 
 <section id="gallery" class="hidden">
@@ -58,9 +58,10 @@
   <div id="grid" class="grid"></div>
 </section>
 
-<p><small>PixtureFrame keeps your email to send you the party link. Your photos are shared only with the host and the other guests.</small></p>
+<p><small data-t>PixtureFrame keeps your email to send you the party link. Your photos are shared only with the host and the other guests.</small></p>
 
 <script src="config.js"></script>
+<script src="../words.js"></script>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -94,11 +95,11 @@ async function join() {
 }
 
 async function start() {
-  if (!partyCode) { say("This link is missing its party code. Scan the QR code again.", true); return; }
+  if (!partyCode) { say(t("This link is missing its party code. Scan the QR code again."), true); return; }
   const { data: { session } } = await supabase.auth.getSession();
   const linkError = new URLSearchParams(location.hash.slice(1)).get("error_description");
   if (!session) {
-    if (linkError) say("That sign-in link has expired or was already used. Send yourself a new code below.", true);
+    if (linkError) say(t("That sign-in link has expired or was already used. Send yourself a new code below."), true);
     show("signup");
     return;
   }
@@ -106,13 +107,13 @@ async function start() {
     await join();
     if (params.get("view") === "gallery") { await showGallery(); } else { show("upload"); }
   } catch (e) {
-    say(e.message, true);
+    say(t(e.message), true);
   }
 }
 
 $("sendCode").onclick = async () => {
   email = $("email").value.trim();
-  if (!email.includes("@")) { say("Enter your email address.", true); return; }
+  if (!email.includes("@")) { say(t("Enter your email address."), true); return; }
   localStorage.setItem("fu-name", $("name").value.trim());
   $("sendCode").disabled = true;
   const { error } = await supabase.auth.signInWithOtp({
@@ -121,7 +122,7 @@ $("sendCode").onclick = async () => {
     options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname + location.search },
   });
   $("sendCode").disabled = false;
-  if (error) { say(error.message, true); return; }
+  if (error) { say(t(error.message), true); return; }
   say("");
   show("verify");
 };
@@ -130,7 +131,7 @@ $("verifyCode").onclick = async () => {
   $("verifyCode").disabled = true;
   const { error } = await supabase.auth.verifyOtp({ email, token: $("code").value.trim(), type: "email" });
   $("verifyCode").disabled = false;
-  if (error) { say(error.message, true); return; }
+  if (error) { say(t(error.message), true); return; }
   say("");
   await start();
 };
@@ -153,33 +154,34 @@ async function shrink(file) {
 
 $("send").onclick = async () => {
   const files = [...$("photos").files];
-  if (!files.length) { say("Pick at least one photo.", true); return; }
+  if (!files.length) { say(t("Pick at least one photo."), true); return; }
   $("send").disabled = true;
   let done = 0;
   for (const file of files) {
-    say(`Sending ${done + 1} of ${files.length}…`);
+    say(t("Sending {number} of {total}…", { number: done + 1, total: files.length }));
     const body = await shrink(file);
     const path = `${party.id}/${crypto.randomUUID()}.jpg`;
     const { error } = await supabase.storage.from("party-photos").upload(path, body, { contentType: body.type || "image/jpeg" });
-    if (error) { say(`A photo didn't send: ${error.message}`, true); continue; }
+    if (error) { say(t("A photo didn't send: {error}", { error: error.message }), true); continue; }
     const { error: rowError } = await supabase.from("party_photos").insert({ party_id: party.id, storage_path: path });
-    if (rowError) { say(`A photo didn't send: ${rowError.message}`, true); continue; }
+    if (rowError) { say(t("A photo didn't send: {error}", { error: rowError.message }), true); continue; }
     done++;
   }
   $("send").disabled = false;
   $("photos").value = "";
-  if (done) say(`Thanks! ${done} photo${done === 1 ? "" : "s"} added. They'll show up on the screen in a minute.`);
+  if (done === 1) say(t("Thanks! 1 photo added. It'll show up on the screen in a minute."));
+  else if (done) say(t("Thanks! {count} photos added. They'll show up on the screen in a minute.", { count: done }));
 };
 
 async function showGallery() {
   show("gallery", "upload");
-  const appURL = config.appDownloadURL;
-  $("appLinks").innerHTML = appURL
-    ? `Have a Mac? <a href="${appURL}">Join the PixtureFrame beta</a>, then <a href="pixtureframe://party/${party.code}">open this party in PixtureFrame</a> to put these photos on your own frame.`
-    : `Have a Mac with PixtureFrame? <a href="pixtureframe://party/${party.code}">Open this party in the app</a>.`;
+  const links = { beta: config.appDownloadURL, party: `pixtureframe://party/${party.code}` };
+  $("appLinks").innerHTML = links.beta
+    ? t('Have a Mac? <a href="{beta}">Join the PixtureFrame beta</a>, then <a href="{party}">open this party in PixtureFrame</a> to put these photos on your own frame.', links)
+    : t('Have a Mac with PixtureFrame? <a href="{party}">Open this party in the app</a>.', links);
   const { data: rows, error } = await supabase.from("party_photos").select("storage_path").eq("party_id", party.id).order("created_at");
-  if (error) { say(error.message, true); return; }
-  if (!rows.length) { $("grid").innerHTML = "<p>No photos yet.</p>"; return; }
+  if (error) { say(t(error.message), true); return; }
+  if (!rows.length) { $("grid").innerHTML = `<p>${t("No photos yet.")}</p>`; return; }
   const { data: signed } = await supabase.storage.from("party-photos").createSignedUrls(rows.map((r) => r.storage_path), 3600);
   $("grid").innerHTML = "";
   for (const item of signed ?? []) {
@@ -195,7 +197,7 @@ async function showGallery() {
   }
 }
 
-$("showGallery").onclick = () => showGallery().catch((e) => say(e.message, true));
+$("showGallery").onclick = () => showGallery().catch((e) => say(t(e.message), true));
 
 start();
 </script>

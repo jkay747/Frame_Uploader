@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>PixtureFrame sign-in</title>
+<title data-t>PixtureFrame sign-in</title>
 <style>
   :root { color-scheme: dark; }
   body { font-family: -apple-system, system-ui, sans-serif; margin: 0 auto; padding: 24px; max-width: 560px; background: #111; color: #f5f5f5; }
@@ -22,28 +22,29 @@
 </style>
 </head>
 <body>
-<h1 id="title">PixtureFrame sign-in</h1>
-<p id="message" class="note">Checking your sign-in link…</p>
+<h1 id="title" data-t>PixtureFrame sign-in</h1>
+<p id="message" class="note" data-t>Checking your sign-in link…</p>
 
 <section id="steps" class="hidden">
-  <p><b>To host a party:</b></p>
+  <p><b data-t>To host a party:</b></p>
   <ol>
-    <li>On your Mac, open PixtureFrame and go to <b>Party</b>.</li>
-    <li>Click <b>Send a New Code</b> (or tap the button below to send one now).</li>
-    <li>Open the new email on your Mac and type the <b>6-digit code</b> into PixtureFrame. Don't tap the link this time.</li>
+    <li data-t>On your Mac, open PixtureFrame and go to <b>Party</b>.</li>
+    <li data-t>Click <b>Send a New Code</b> (or tap the button below to send one now).</li>
+    <li data-t>Open the new email on your Mac and type the <b>6-digit code</b> into PixtureFrame. Don't tap the link this time.</li>
   </ol>
 </section>
 
 <section id="retry" class="hidden">
-  <label for="email">Your email</label>
+  <label for="email" data-t>Your email</label>
   <input id="email" type="email" maxlength="120" autocomplete="email">
-  <button id="resend">Email Me a New Code</button>
+  <button id="resend" data-t>Email Me a New Code</button>
 </section>
 <p id="status" class="note hidden"></p>
 
-<p><small>Guests: open the party page from the QR code at the party to sign up and add photos.</small></p>
+<p><small data-t>Guests: open the party page from the QR code at the party to sign up and add photos.</small></p>
 
 <script src="config.js"></script>
+<script src="../words.js"></script>
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -57,7 +58,6 @@ const hash = new URLSearchParams(location.hash.slice(1));
 const query = new URLSearchParams(location.search);
 const get = (key) => hash.get(key) || query.get(key);
 const isMac = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints < 2;
-const device = isMac ? "this browser" : "your phone";
 
 function message(text, kind = "") {
   $("message").textContent = text;
@@ -78,8 +78,8 @@ async function start() {
   if (error) {
     const expired = /expired|invalid/i.test(error) || get("error_code") === "otp_expired";
     message(expired
-      ? "That sign-in link has expired or was already used. Sign-in links and codes work once, for a short time."
-      : `That sign-in link didn't work (${error}).`, "error");
+      ? t("That sign-in link has expired or was already used. Sign-in links and codes work once, for a short time.")
+      : t("That sign-in link didn't work ({error}).", { error }), "error");
   } else if (accessToken) {
     let email = "";
     try {
@@ -87,9 +87,11 @@ async function start() {
       email = data?.user?.email || "";
     } catch {}
     $("email").value = email;
-    message(`You opened the sign-in link on ${device}, so ${isMac ? "it" : "your phone"} got signed in instead of PixtureFrame, and the code in that email is now used up. Hosting a party happens in the PixtureFrame app on your Mac.`, "warn");
+    message(isMac
+      ? t("You opened the sign-in link in this browser, so it got signed in instead of PixtureFrame, and the code in that email is now used up. Hosting a party happens in the PixtureFrame app on your Mac.")
+      : t("You opened the sign-in link on your phone, so your phone got signed in instead of PixtureFrame, and the code in that email is now used up. Hosting a party happens in the PixtureFrame app on your Mac."), "warn");
   } else {
-    message("This page is where PixtureFrame sign-in links land. Hosting a party happens in the PixtureFrame app on your Mac, with the 6-digit code from the email.", "warn");
+    message(t("This page is where PixtureFrame sign-in links land. Hosting a party happens in the PixtureFrame app on your Mac, with the 6-digit code from the email."), "warn");
   }
   $("steps").classList.remove("hidden");
   $("retry").classList.remove("hidden");
@@ -97,15 +99,15 @@ async function start() {
 
 $("resend").onclick = async () => {
   const email = $("email").value.trim();
-  if (!email.includes("@")) { status("Enter your email address.", true); return; }
+  if (!email.includes("@")) { status(t("Enter your email address."), true); return; }
   $("resend").disabled = true;
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}/signin/` },
   });
   $("resend").disabled = false;
-  if (error) { status(`${error.message} Try again in a minute, or click Send a New Code in PixtureFrame.`, true); return; }
-  status(`New code sent to ${email}. Open it on your Mac and type the 6-digit code into PixtureFrame.`);
+  if (error) { status(t("{error} Try again in a minute, or click Send a New Code in PixtureFrame.", { error: error.message }), true); return; }
+  status(t("New code sent to {email}. Open it on your Mac and type the 6-digit code into PixtureFrame.", { email }));
 };
 </script>
 </body>

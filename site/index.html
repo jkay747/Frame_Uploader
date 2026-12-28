@@ -7,6 +7,12 @@
 <meta name="description" content="PixtureFrame is a Mac app that turns your photo folders and albums into gallery-ready art for the Samsung Frame TV, and keeps them fresh on a schedule. Smart crops, connected albums, public domain art, several TVs, and more frames.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://pixtureframe.com/">
+<link rel="alternate" hreflang="en" href="https://pixtureframe.com/">
+<link rel="alternate" hreflang="fr" href="https://pixtureframe.com/fr/">
+<link rel="alternate" hreflang="it" href="https://pixtureframe.com/it/">
+<link rel="alternate" hreflang="de" href="https://pixtureframe.com/de/">
+<link rel="alternate" hreflang="es" href="https://pixtureframe.com/es/">
+<link rel="alternate" hreflang="x-default" href="https://pixtureframe.com/">
 <meta property="og:title" content="PixtureFrame">
 <meta property="og:description" content="Your photos, gallery-ready on Samsung Frame TV and other digital frames. A Mac app.">
 <meta property="og:url" content="https://pixtureframe.com/">
@@ -32,7 +38,7 @@ nav a{color:var(--ink-2);text-decoration:none;font-size:15px;margin-left:22px}
 nav a:hover{color:var(--accent-ink)}
 @media(max-width:760px){nav a:not(.cta-sm){display:none}}
 .plus-pill{background:#e5e6f6;color:var(--plus)!important;padding:6px 12px;border-radius:999px;font-weight:600}
-.cta-sm{background:var(--ink);color:#fff!important;padding:8px 14px;border-radius:999px}
+.cta-sm{white-space:nowrap;background:var(--ink);color:#fff!important;padding:8px 14px;border-radius:999px}
 
 .hero{padding:72px 0 40px}
 .hero .grid{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
@@ -141,6 +147,9 @@ h2{font-family:var(--serif);font-weight:600;font-size:clamp(30px,3.6vw,42px);lin
 
 footer{padding:40px 0 60px;color:var(--muted);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.languages{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 18px}
+nav.languages a{display:inline;margin:0;font-size:14px}
+.languages a[aria-current]{color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -433,6 +442,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 
 <footer>
   <div class="wrap">
+    <!--languages--><nav class="languages"><a href="/" hreflang="en" aria-current="true" lang="en">English</a><a href="/fr/" hreflang="fr" lang="fr">Français</a><a href="/it/" hreflang="it" lang="it">Italiano</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/es/" hreflang="es" lang="es">Español</a></nav><!--/languages-->
     <span>© 2026 PixtureFrame</span>
     <span>Samsung and The Frame are trademarks of Samsung Electronics. PixtureFrame is not affiliated with Samsung, NETGEAR, Fraimic, Google or Aura.</span>
   </div>
