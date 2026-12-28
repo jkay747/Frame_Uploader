@@ -1,0 +1,33 @@
+{
+  "identifier" : "7C1E52A4",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "4B8D0F61",
+      "localizations" : [
+        {
+          "description" : "Unlocks everything on the Pro tab.",
+          "displayName" : "PixtureFrame Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.kay2ventures.FrameUploader.pro",
+      "referenceName" : "PixtureFrame Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

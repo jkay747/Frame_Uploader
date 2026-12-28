@@ -4,21 +4,23 @@ import os
 import Vision
 
 /// The paid features, gathered on the main window's Pro tab (see `ProFeature`) and unlocked together.
-/// There's no App Store purchase yet, so `isUnlocked` is a switch the Pro tab turns on for testing.
-/// When StoreKit arrives, it reads the purchase instead.
+/// `ProStore` keeps `isPurchased` up to date from the App Store.
 enum Premium {
-    /// Named for Guest mode, the first paid feature, so a Mac that unlocked it stays unlocked.
-    static let unlockedKey = "premiumGuestModeUnlocked"
+    static let purchasedKey = "proPurchased"
+    /// The switch in builds from Xcode and TestFlight that unlocks Pro without buying it. Named for Guest
+    /// mode, the first paid feature, so a Mac that unlocked it stays unlocked.
+    static let testUnlockKey = "premiumGuestModeUnlocked"
 
-    static var isUnlocked: Bool {
-        UserDefaults.standard.bool(forKey: unlockedKey)
-    }
+    static var isPurchased: Bool { UserDefaults.standard.bool(forKey: purchasedKey) }
 
-    /// God Mode used to have its own switch. Whoever turned it on has Pro now. Call once at launch.
+    static var isUnlocked: Bool { isPurchased || UserDefaults.standard.bool(forKey: testUnlockKey) }
+
+    /// Omnipotent Mode, once called God Mode, used to have its own switch. Whoever turned it on has Pro now.
+    /// Call once at launch.
     static func migrateOldUnlocks() {
         let oldGodModeKey = "premiumGodModeUnlocked"
         guard UserDefaults.standard.bool(forKey: oldGodModeKey) else { return }
-        UserDefaults.standard.set(true, forKey: unlockedKey)
+        UserDefaults.standard.set(true, forKey: testUnlockKey)
         UserDefaults.standard.removeObject(forKey: oldGodModeKey)
     }
 }
