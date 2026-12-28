@@ -14,7 +14,7 @@ enum Premium {
         UserDefaults.standard.bool(forKey: unlockedKey)
     }
 
-    /// God Mode used to have its own switch. Whoever turned it on has Pro now. Call once at launch.
+    /// Omnipotent Mode used to have its own switch. Whoever turned it on has Pro now. Call once at launch.
     static func migrateOldUnlocks() {
         let oldGodModeKey = "premiumGodModeUnlocked"
         guard UserDefaults.standard.bool(forKey: oldGodModeKey) else { return }

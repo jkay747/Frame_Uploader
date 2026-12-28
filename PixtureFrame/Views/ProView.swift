@@ -16,7 +16,7 @@ enum ProFeature: CaseIterable, Identifiable {
         case .smartFolders: return String(localized: "Smart Folders")
         case .morning: return String(localized: "Morning Calendar & Kay2-dos")
         case .agent: return "AI Agent"
-        case .godMode: return "God Mode"
+        case .godMode: return "Omnipotent Mode"
         }
     }
 

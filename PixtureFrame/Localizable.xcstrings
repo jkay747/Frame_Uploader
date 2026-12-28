@@ -21103,34 +21103,6 @@
         }
       }
     },
-    "God Mode" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "God Mode"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "God Mode"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "God Mode"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "God Mode"
-          }
-        }
-      }
-    },
     "Goes up when Guest mode starts" : {
       "localizations" : {
         "fr" : {
@@ -29189,6 +29161,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pintura al óleo"
+          }
+        }
+      }
+    },
+    "Omnipotent Mode" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode Omnipotent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modalità Onnipotente"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allmachtsmodus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo Omnipotente"
           }
         }
       }
