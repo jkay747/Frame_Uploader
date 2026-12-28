@@ -3,7 +3,7 @@
 [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
 cd /opt/pixturehub || exit 1
 case "$1" in
-    setup|add-tv|remove-tv)
+    setup|add-tv|remove-tv|morning)
         systemctl stop pixturehub
         trap 'systemctl start pixturehub' EXIT
         trap : INT
