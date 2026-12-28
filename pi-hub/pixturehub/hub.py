@@ -10,6 +10,7 @@ import time
 
 from . import __version__, lan
 from .cloud import CloudError, SignedOut, now
+from .morning import MorningScreen
 from .tv import ArtClient, NeedsApproval, NotConfirmed, TVError, TVUnreachable
 
 log = logging.getLogger("pixturehub")
@@ -26,6 +27,7 @@ class Hub:
     def __init__(self, state, cloud):
         self.state = state
         self.cloud = cloud
+        self.morning = MorningScreen(self)
         self.stopped = threading.Event()
         self.online = {}
         self._searched = {}
@@ -46,7 +48,7 @@ class Hub:
         log.info("Hub %s, “%s”, %d TV(s)", __version__, self.state["name"], len(self.state.tvs))
         # Two loops, so the hub still reports in while it's busy putting pictures on a TV.
         threads = [threading.Thread(target=self._loop, args=args, daemon=True)
-                   for args in ((self.report, REPORT_EVERY, 0), (self.follow, FOLLOW_EVERY, 5))]
+                   for args in ((self._report_if_on, REPORT_EVERY, 0), (self._work_on_tvs, FOLLOW_EVERY, 5))]
         for thread in threads:
             thread.start()
         for thread in threads:
@@ -57,8 +59,7 @@ class Hub:
         while not self.stopped.is_set():
             pause = every
             try:
-                if self.is_on:
-                    work()
+                work()
             except SignedOut as error:
                 log.error("%s", error)
                 pause = FIRST_RETRY
@@ -67,6 +68,19 @@ class Hub:
             except Exception:  # Nobody is there to restart it, so one bad answer mustn't end it.
                 log.exception("Unexpected problem")
             self.stopped.wait(pause)
+
+    def _report_if_on(self):
+        if self.is_on:
+            self.report()
+
+    def _work_on_tvs(self):
+        try:
+            if self.is_on:
+                self.follow()
+        finally:
+            # In the same loop, so only one thing talks to a TV. Without the PixtureFrame cloud too, or a
+            # morning screen could stay up all day.
+            self.morning.check()
 
     # Reporting
 
@@ -130,7 +144,7 @@ class Hub:
         pending = frame["wanted_id"] != frame["applied_id"]
         if photos.keys() == tv["photos"].keys() and not pending:
             if self.online.get(tv["id"]) is False:
-                self._search(tv)
+                self.search(tv)
             return
 
         aim = (frozenset(photos), frame["wanted_id"])
@@ -155,7 +169,7 @@ class Hub:
 
     def _apply(self, tv, photos, wanted):
         """Brings the TV in line. Returns a problem that left something undone, if any."""
-        with _Session(self, tv) as session:
+        with Session(self, tv) as session:
             on_tv = session.do(ArtClient.content_ids)
             # Pictures deleted on the TV itself are sent again, as with a Mac hub's albums.
             self.state.update_tv(tv, photos={p: content for p, content in tv["photos"].items() if content in on_tv})
@@ -184,7 +198,7 @@ class Hub:
                 self.state.update_tv(tv, photos={p: content for p, content in tv["photos"].items() if p not in gone})
                 log.info("%s: took off %d picture(s)", tv["name"], len(gone))
 
-            self.state.update_tv(tv, pictures=len(on_tv))
+            self.state.update_tv(tv, pictures=len(on_tv - {(tv.get("morning") or {}).get("content_id")}))
             if uploaded or gone:
                 self.state.update_tv(tv, last_refresh=f"Added {len(uploaded)}, removed {len(gone)}")
             self._show(session, tv, uploaded, bool(gone), wanted)
@@ -198,6 +212,15 @@ class Hub:
         changes = {name: wanted[key] for key, name in keys.items() if wanted.get(key) is not None}
         slideshow = {"enabled": False, "minutes": 15, "shuffle": False, **(tv.get("slideshow") or {}), **changes}
         slideshow["minutes"] = min(max(int(slideshow["minutes"]), 1), 10_080)
+        if tv.get("morning"):
+            # The morning screen stays up. This is what the TV goes back to afterwards.
+            after = dict(tv["morning"])
+            if changes:
+                after["slideshow"] = slideshow
+            if uploaded:
+                after["previous"] = uploaded[-1]
+            self.state.update_tv(tv, morning=after, **({"slideshow": slideshow} if changes else {}))
+            return
         if changes or (slideshow["enabled"] and (uploaded or removed)):
             session.do(lambda client: client.set_slideshow(**slideshow))
             self.state.update_tv(tv, slideshow=slideshow)
@@ -219,7 +242,7 @@ class Hub:
         if not (info and lan.same_tv(info, tv)):
             lan.wake(tv.get("mac"), tv["host"])
             self._searched.pop(tv["id"], None)
-            if not self._search(tv):
+            if not self.search(tv):
                 raise TVUnreachable("The TV isn't answering. It may be asleep or off the network; "
                                     "the hub keeps trying.")
         client = ArtClient(tv["host"], tv.get("token"))
@@ -228,7 +251,7 @@ class Hub:
             self.state.update_tv(tv, token=client.token)
         return client
 
-    def _search(self, tv):
+    def search(self, tv):
         """Looks for the TV at a new address, at most every so often. Returns whether it turned up."""
         last = self._searched.get(tv["id"])
         if last is not None and time.monotonic() - last < SEARCH_EVERY:
@@ -244,7 +267,7 @@ class Hub:
         return True
 
 
-class _Session:
+class Session:
     """A connection to a TV that is opened again when it drops: TVs doze off, or restart their art app."""
 
     def __init__(self, hub, tv):
