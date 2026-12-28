@@ -1,0 +1,251 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCalendarsFullAccessUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame reads the calendars you choose (Google, Outlook, iCloud) so it can show the day's events on your frames in the morning. It never changes them."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame lit les calendriers que vous choisissez (Google, Outlook, iCloud) pour afficher les événements du jour sur vos cadres le matin. Il ne les modifie jamais."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame legge i calendari che scegli (Google, Outlook, iCloud) per mostrare gli eventi del giorno sulle tue cornici al mattino. Non li modifica mai."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame liest die von dir gewählten Kalender (Google, Outlook, iCloud), um morgens die Termine des Tages auf deinen Rahmen zu zeigen. Es ändert sie nie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame lee los calendarios que elijas (Google, Outlook, iCloud) para mostrar por la mañana los eventos del día en tus marcos. Nunca los modifica."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame connects to your Samsung Frame TV and other frames, such as a Fraimic canvas, on your home network to send them photos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame se connecte à votre Samsung Frame TV et à d'autres cadres, comme un Fraimic, sur votre réseau domestique pour leur envoyer des photos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame si connette alla tua Samsung Frame TV e ad altre cornici, come una tela Fraimic, nella rete di casa per inviare le foto."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame verbindet sich in deinem Heimnetz mit deinem Samsung Frame TV und anderen Rahmen, etwa einem Fraimic, um ihnen Fotos zu senden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame se conecta a tu Samsung Frame TV y a otros marcos, como un lienzo Fraimic, en tu red doméstica para enviarles fotos."
+          }
+        }
+      }
+    },
+    "NSLocationUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame uses this only to read the name of the Wi-Fi network your Mac is on, when you fill in Host mode's Wi-Fi card from this Mac. It doesn't track where you are."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame s'en sert uniquement pour lire le nom du réseau Wi-Fi de votre Mac, quand vous remplissez la carte Wi-Fi du mode Hôte depuis ce Mac. Il ne suit pas votre position."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame la usa solo per leggere il nome della rete Wi-Fi del Mac, quando compili la scheda Wi-Fi della modalità Host da questo Mac. Non tiene traccia di dove ti trovi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame nutzt dies nur, um den Namen des WLANs deines Macs zu lesen, wenn du die WLAN-Karte des Gastgebermodus von diesem Mac ausfüllst. Dein Standort wird nicht verfolgt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame lo usa solo para leer el nombre de la red Wi-Fi de tu Mac cuando rellenas la tarjeta de Wi-Fi del modo Anfitrión desde este Mac. No registra dónde estás."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame uses this only to read the name of the Wi-Fi network your Mac is on, when you fill in Host mode's Wi-Fi card from this Mac. It doesn't track where you are."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame s'en sert uniquement pour lire le nom du réseau Wi-Fi de votre Mac, quand vous remplissez la carte Wi-Fi du mode Hôte depuis ce Mac. Il ne suit pas votre position."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame la usa solo per leggere il nome della rete Wi-Fi del Mac, quando compili la scheda Wi-Fi della modalità Host da questo Mac. Non tiene traccia di dove ti trovi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame nutzt dies nur, um den Namen des WLANs deines Macs zu lesen, wenn du die WLAN-Karte des Gastgebermodus von diesem Mac ausfüllst. Dein Standort wird nicht verfolgt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame lo usa solo para leer el nombre de la red Wi-Fi de tu Mac cuando rellenas la tarjeta de Wi-Fi del modo Anfitrión desde este Mac. No registra dónde estás."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame listens when you press the mic in AI Art, and for your wake phrase if you turn that on in AI Agent. Nothing is recorded while it waits for the wake phrase."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame écoute quand vous appuyez sur le micro dans Art par IA, et pour votre phrase d'activation si vous l'activez dans Agent IA. Rien n'est enregistré pendant l'attente de cette phrase."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame ascolta quando premi il microfono in Arte IA, e per la frase di attivazione se la attivi in Agente IA. Nulla viene registrato mentre attende la frase."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame hört zu, wenn du in „KI-Kunst“ auf das Mikrofon drückst, und auf deine Aktivierungsphrase, wenn du sie in „KI-Agent“ einschaltest. Beim Warten auf die Phrase wird nichts aufgezeichnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame escucha cuando pulsas el micrófono en Arte con IA, y espera tu frase de activación si la activas en Agente de IA. No se graba nada mientras espera la frase."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame reads the albums you choose so it can resize those photos and send them to your Frame TV."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame lit les albums que vous choisissez pour redimensionner ces photos et les envoyer à votre Frame TV."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame legge gli album che scegli per ridimensionare le foto e inviarle alla tua Frame TV."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame liest die von dir gewählten Alben, um die Fotos anzupassen und an deinen Frame TV zu senden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame lee los álbumes que elijas para ajustar el tamaño de esas fotos y enviarlas a tu Frame TV."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame turns what you say into words, to paint the picture you describe in AI Art, and to hear your wake phrase and question if you turn that on in AI Agent."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame transforme vos paroles en texte, pour peindre l'image que vous décrivez dans Art par IA, et pour entendre votre phrase d'activation et votre question si vous l'activez dans Agent IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame trasforma in testo ciò che dici, per dipingere l'immagine che descrivi in Arte IA e per sentire la frase di attivazione e la domanda se la attivi in Agente IA."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame wandelt Gesprochenes in Text um, um das in „KI-Kunst“ beschriebene Bild zu malen und deine Aktivierungsphrase und Frage zu hören, wenn du das in „KI-Agent“ einschaltest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame convierte en texto lo que dices, para pintar la imagen que describes en Arte con IA y para oír tu frase de activación y tu pregunta si lo activas en Agente de IA."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
