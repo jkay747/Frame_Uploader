@@ -12,6 +12,7 @@ struct PixtureFrameApp: App {
 
     init() {
         AppSettings.registerDefaults()
+        Premium.migrateOldUnlocks()
     }
 
     var body: some Scene {
@@ -55,6 +56,7 @@ private struct MenuBarContent: View {
     @ObservedObject private var guestMode = GuestMode.shared
     @ObservedObject private var hub = HubService.shared
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(MainTab.key, store: .standard) private var mainTab = MainTab.photos
 
     var body: some View {
         if coordinator.isWorking {
@@ -86,7 +88,8 @@ private struct MenuBarContent: View {
                     if await guestMode.setMode(mode) == nil {
                         scheduler.guestModeChanged()
                     } else {
-                        // Not ready (no party photos yet, or Guest not unlocked): set it up in the window.
+                        // Not ready (no party photos yet, or Pro not unlocked): set it up on the Pro tab.
+                        mainTab = .pro
                         openWindow(id: "main")
                         NSApp.activate(ignoringOtherApps: true)
                     }

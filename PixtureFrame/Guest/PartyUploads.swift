@@ -17,7 +17,7 @@ struct PartyGuest: Codable, Identifiable, Hashable, Sendable {
     var lastUpload: Date
 }
 
-/// Guest uploads in Party mode (Plus): a QR code on the TV and in the app opens an upload page served
+/// Guest uploads in Party mode (Pro): a QR code on the TV and in the app opens an upload page served
 /// by this Mac on the home Wi-Fi. Guests' photos join the party set and show on the TV a little later.
 /// Guests can leave an email address; after the party the host saves everything to an Apple Photos
 /// album, shares it, and emails the guests the link from their own mail app.
@@ -121,7 +121,7 @@ final class PartyUploads: ObservableObject {
 
     /// Starts or stops the upload page to match the mode: it runs only in Party mode with uploads on.
     func syncWithMode() async {
-        let wanted = enabled && GuestMode.shared.mode == .party && Premium.guestModeUnlocked
+        let wanted = enabled && GuestMode.shared.mode == .party && Premium.isUnlocked
         // With a cloud party, the QR code opens the PixtureFrame guest page instead, which works
         // from anywhere; the Mac only fetches what guests send.
         let cloud = PartyCloud.shared

@@ -39,7 +39,7 @@ final class HostTitleCard: ObservableObject {
 
     /// The title card belongs on the TVs in the current mode.
     private func wanted(_ info: HostInfo) -> Bool {
-        guard info.titleCardEnabled, Premium.guestModeUnlocked else { return false }
+        guard info.titleCardEnabled, Premium.isUnlocked else { return false }
         switch GuestMode.shared.mode {
         case .guest: return true
         case .party: return info.showInParty

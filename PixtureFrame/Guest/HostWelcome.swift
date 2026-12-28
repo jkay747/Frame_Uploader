@@ -313,7 +313,7 @@ struct HostCard: Hashable, Sendable {
     var qr: QR?
 }
 
-/// Host mode (Plus): welcome messages and guest info for vacation rentals, shown as cards in the
+/// Host mode (Pro): welcome messages and guest info for vacation rentals, shown as cards in the
 /// Guest showcase (and optionally the party set). The host fills in the welcome, Wi-Fi, house rules,
 /// checkout and local tips once; the guest's name changes per stay and drops off after checkout day.
 ///
@@ -363,7 +363,7 @@ final class HostWelcome: ObservableObject {
 
     /// Draws the cards for this mode and returns them as photos for the TV and frames.
     nonisolated static func photoItems(for mode: FrameMode, sourceID: UUID) -> [PhotoItem] {
-        guard let info = readSaved(), info.enabled, Premium.guestModeUnlocked else { return [] }
+        guard let info = readSaved(), info.enabled, Premium.isUnlocked else { return [] }
         switch mode {
         case .home: return []
         case .guest: break

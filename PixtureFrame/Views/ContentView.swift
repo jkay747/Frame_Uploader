@@ -2,6 +2,17 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// The main window's tabs.
+enum MainTab: String, CaseIterable, Identifiable {
+    case photos
+    case pro
+
+    static let key = "mainTab"
+
+    var id: String { rawValue }
+    var title: String { self == .photos ? "Photos" : "Pro" }
+}
+
 struct ContentView: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @EnvironmentObject private var scheduler: RefreshScheduler
@@ -12,6 +23,7 @@ struct ContentView: View {
     @AppStorage(SettingsKey.replacePrevious) private var replacePrevious = AppSettings.defaultReplacePrevious
     @AppStorage(SettingsKey.skipSimilar, store: .standard) private var skipSimilar = AppSettings.defaultSkipSimilar
     @AppStorage(SettingsKey.similarityLevel, store: .standard) private var similarityLevel = AppSettings.defaultSimilarityLevel
+    @AppStorage(MainTab.key, store: .standard) private var tab = MainTab.photos
     @State private var showingAlbumPicker = false
     @State private var isDropTargeted = false
     @State private var showingTVSetup = false
@@ -44,100 +56,84 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Group {
-                if coordinator.items.isEmpty {
-                    emptyState
-                } else {
-                    PhotoGrid()
+            Picker("Show", selection: $tab) {
+                ForEach(MainTab.allCases) { tab in
+                    Text(tab.title).tag(tab)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay {
-                if isDropTargeted {
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
-                        .padding(8)
-                        .allowsHitTesting(false)
-                }
-            }
-            .dropDestination(for: URL.self) { urls, _ in
-                coordinator.add(urls: urls)
-                return true
-            } isTargeted: { isDropTargeted = $0 }
-
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 220)
+            .padding(.vertical, 8)
             Divider()
-            bottomBar
+            switch tab {
+            case .photos: photosTab
+            case .pro: ProView(onOpen: open)
+            }
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 TVMenu(onCheck: { showingTVCheck = true }, onManage: { showingTVManager = true }, onManageFrames: { showingDisplays = true })
             }
             ToolbarItemGroup {
-                Button(action: chooseFolders) {
-                    Label("Add Folder", systemImage: "folder.badge.plus")
+                if tab == .photos {
+                    Button(action: chooseFolders) {
+                        Label("Add Folder", systemImage: "folder.badge.plus")
+                    }
+                    .help("Add folders of photos (subfolders included)")
+                    Button {
+                        showingAlbumPicker = true
+                    } label: {
+                        Label("Add Photos Album", systemImage: "photo.on.rectangle.angled")
+                    }
+                    .help("Add albums from Apple Photos")
+                    Button {
+                        showingConnectedAlbums = true
+                    } label: {
+                        Label("Connected Albums", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    .help("Connect shared albums from Apple Photos or Google Photos and refresh them on a schedule")
+                    Button {
+                        showingArtBrowser = true
+                    } label: {
+                        Label("Public Domain Art", systemImage: "building.columns")
+                    }
+                    .help("Browse copyright-free art and photos from museums, the Library of Congress and NASA")
+                    Button {
+                        showingAIArt = true
+                    } label: {
+                        Label("Curate Generative AI Art", systemImage: "wand.and.stars")
+                    }
+                    .help("Say or type ideas for pictures; OpenAI (or your Fraimic credits) paints them one after another and sends them to a Frame TV or another frame")
+                    Button {
+                        showingTVPhotos = true
+                    } label: {
+                        Label("Photos on TV", systemImage: "tv")
+                    }
+                    .help("See what's on the TV and what's waiting to upload, and delete photos from the TV")
+                    Button {
+                        showingDisplays = true
+                    } label: {
+                        Label("Other Frames", systemImage: "photo.artframe")
+                    }
+                    .help("Set up other frames: Fraimic, a Google Photos album for Aura or Google TV, email to Skylight, or a folder or card for Frameo and USB frames")
+                    Button(role: .destructive) {
+                        coordinator.clear()
+                    } label: {
+                        Label("Clear", systemImage: "trash")
+                    }
+                    .help("Remove all photos from this list")
+                    .disabled(coordinator.items.isEmpty || coordinator.isWorking)
                 }
-                .help("Add folders of photos (subfolders included)")
-                Button {
-                    showingAlbumPicker = true
-                } label: {
-                    Label("Add Photos Album", systemImage: "photo.on.rectangle.angled")
+                // Guest and Party change what every TV shows, so say so on either tab while one is on.
+                if guestMode.isOn {
+                    Button {
+                        showingGuestMode = true
+                    } label: {
+                        Label("\(guestMode.mode.title) Mode On", systemImage: guestMode.mode.systemImage)
+                    }
+                    .help("Switch the TVs between Home (your albums), Guest (scenery with no faces) and Party (only the photos you pick for an event)")
                 }
-                .help("Add albums from Apple Photos")
-                Button {
-                    showingConnectedAlbums = true
-                } label: {
-                    Label("Connected Albums", systemImage: "arrow.triangle.2.circlepath")
-                }
-                .help("Connect shared albums from Apple Photos or Google Photos and refresh them on a schedule")
-                Button {
-                    showingSmartFolders = true
-                } label: {
-                    Label("Smart Folders", systemImage: "sparkles.rectangle.stack")
-                }
-                .help("Find more photos like the ones you love in Apple Photos, on this Mac")
-                Button {
-                    showingArtBrowser = true
-                } label: {
-                    Label("Public Domain Art", systemImage: "building.columns")
-                }
-                .help("Browse copyright-free art and photos from museums, the Library of Congress and NASA")
-                Button {
-                    showingAIArt = true
-                } label: {
-                    Label("Curate Generative AI Art", systemImage: "wand.and.stars")
-                }
-                .help("Say or type ideas for pictures; OpenAI (or your Fraimic credits) paints them one after another and sends them to a Frame TV or another frame")
-                Button {
-                    showingTVPhotos = true
-                } label: {
-                    Label("Photos on TV", systemImage: "tv")
-                }
-                .help("See what's on the TV and what's waiting to upload, and delete photos from the TV")
-                Button {
-                    showingDisplays = true
-                } label: {
-                    Label("Other Frames", systemImage: "photo.artframe")
-                }
-                .help("Set up other frames: Fraimic, a Google Photos album for Aura or Google TV, email to Skylight, or a folder or card for Frameo and USB frames")
-                Button {
-                    showingGuestMode = true
-                } label: {
-                    Label(guestMode.isOn ? "\(guestMode.mode.title) Mode On" : "Home, Guest & Party", systemImage: guestMode.mode == .home ? "party.popper" : guestMode.mode.systemImage)
-                }
-                .help("Switch the TVs between Home (your albums), Guest (scenery with no faces) and Party (only the photos you pick for an event)")
-                Button {
-                    showingGodMode = true
-                } label: {
-                    Label("God Mode", systemImage: "square.grid.3x3.topleft.filled")
-                }
-                .help("See every location and the TVs and frames in each; double-click one to see its pictures, guest messages and parties")
-                Button(role: .destructive) {
-                    coordinator.clear()
-                } label: {
-                    Label("Clear", systemImage: "trash")
-                }
-                .help("Remove all photos from this list")
-                .disabled(coordinator.items.isEmpty || coordinator.isWorking)
                 SettingsLink {
                     Label("Settings", systemImage: "gearshape")
                 }
@@ -316,9 +312,47 @@ struct ContentView: View {
         }
     }
 
+    /// The photo list and the upload bar.
+    private var photosTab: some View {
+        VStack(spacing: 0) {
+            Group {
+                if coordinator.items.isEmpty {
+                    emptyState
+                } else {
+                    PhotoGrid()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay {
+                if isDropTargeted {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
+                        .padding(8)
+                        .allowsHitTesting(false)
+                }
+            }
+            .dropDestination(for: URL.self) { urls, _ in
+                coordinator.add(urls: urls)
+                return true
+            } isTargeted: { isDropTargeted = $0 }
+
+            Divider()
+            bottomBar
+        }
+    }
+
+    private func open(_ feature: ProFeature) {
+        switch feature {
+        case .modes: showingGuestMode = true
+        case .smartFolders: showingSmartFolders = true
+        case .godMode: showingGodMode = true
+        }
+    }
+
     /// "Add Photos" in Other Frames: point the window at that frame, close the sheet, then open the chooser.
     private func addPhotos(to frameID: UUID, from route: AddPhotosRoute) {
         displayStore.selectFrame(frameID)
+        tab = .photos
         showingDisplays = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             switch route {
