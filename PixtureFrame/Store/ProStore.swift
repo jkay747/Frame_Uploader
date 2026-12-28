@@ -1,6 +1,7 @@
 import Foundation
 import os
 import StoreKit
+import SwiftUI
 
 /// PixtureFrame Pro on the App Store: its price, buying it, and whether this Apple Account owns it.
 /// What it finds is saved for `Premium.isUnlocked`, so Pro stays unlocked offline.
