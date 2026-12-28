@@ -386,7 +386,8 @@ final class DisplayStore: ObservableObject {
         }
         for display in displays where display.kind.showsOneImage && display.pendingItemID == nil {
             let minutes = display.rotationMinutes ?? 0
-            guard minutes > 0, !rotating.contains(display.id) else { continue }
+            // The morning screen stays up until its time is over.
+            guard minutes > 0, !rotating.contains(display.id), !MorningScreen.shared.holds(display.id) else { continue }
             let last = display.lastChangedAt ?? .distantPast
             guard now.timeIntervalSince(last) >= Double(minutes) * 60 else { continue }
             Task { await showNext(on: display.id) }

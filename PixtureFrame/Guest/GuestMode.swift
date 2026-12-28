@@ -3,20 +3,23 @@ import Foundation
 import os
 import Vision
 
-/// Paid (Plus) features: Guest mode and Party mode, both unlocked by `guestModeUnlocked`. There's no App Store purchase yet, so each one is a switch that the Guest Mode
-/// window can turn on for testing. When StoreKit arrives, `isUnlocked` reads the purchase instead.
+/// The paid features, gathered on the main window's Pro tab (see `ProFeature`) and unlocked together.
+/// There's no App Store purchase yet, so `isUnlocked` is a switch the Pro tab turns on for testing.
+/// When StoreKit arrives, it reads the purchase instead.
 enum Premium {
-    static let guestModeKey = "premiumGuestModeUnlocked"
+    /// Named for Guest mode, the first paid feature, so a Mac that unlocked it stays unlocked.
+    static let unlockedKey = "premiumGuestModeUnlocked"
 
-    static var guestModeUnlocked: Bool {
-        UserDefaults.standard.bool(forKey: guestModeKey)
+    static var isUnlocked: Bool {
+        UserDefaults.standard.bool(forKey: unlockedKey)
     }
 
-    /// God Mode (every location and its devices in one window) is paid too, unlocked separately for testing.
-    static let godModeKey = "premiumGodModeUnlocked"
-
-    static var godModeUnlocked: Bool {
-        UserDefaults.standard.bool(forKey: godModeKey)
+    /// God Mode used to have its own switch. Whoever turned it on has Pro now. Call once at launch.
+    static func migrateOldUnlocks() {
+        let oldGodModeKey = "premiumGodModeUnlocked"
+        guard UserDefaults.standard.bool(forKey: oldGodModeKey) else { return }
+        UserDefaults.standard.set(true, forKey: unlockedKey)
+        UserDefaults.standard.removeObject(forKey: oldGodModeKey)
     }
 }
 
@@ -24,7 +27,7 @@ enum Premium {
 enum FrameMode: String, Codable, CaseIterable, Identifiable, Sendable {
     /// The connected albums, as scheduled.
     case home
-    /// A showcase of scenery with no faces (Plus).
+    /// A showcase of scenery with no faces (Pro).
     case guest
     /// Only the photos picked for a party or event.
     case party
@@ -240,8 +243,8 @@ final class GuestMode: ObservableObject {
         /// Saves from before Party mode only have isOn.
         var resolvedMode: FrameMode {
             let saved = mode ?? (isOn ? .guest : .home)
-            // Guest and Party are both Plus features.
-            return saved != .home && !Premium.guestModeUnlocked ? .home : saved
+            // Guest and Party are both Pro features.
+            return saved != .home && !Premium.isUnlocked ? .home : saved
         }
     }
 
@@ -285,13 +288,13 @@ final class GuestMode: ObservableObject {
         case .home:
             break
         case .guest:
-            guard Premium.guestModeUnlocked else { return "Guest mode is part of PixtureFrame Plus." }
+            guard Premium.isUnlocked else { return "Guest mode is part of PixtureFrame Pro. Unlock it on the Pro tab." }
             if showcase.isEmpty { await rebuild() }
             guard !showcase.isEmpty else {
                 return lastBuildNote ?? "No pictures fit yet, so Guest mode stayed off."
             }
         case .party:
-            guard Premium.guestModeUnlocked else { return "Party mode is part of PixtureFrame Plus." }
+            guard Premium.isUnlocked else { return "Party mode is part of PixtureFrame Pro. Unlock it on the Pro tab." }
             guard !partyPhotos.isEmpty else { return "Pick some party photos first." }
         }
         // Guests arriving: Host mode's title card goes up for them.

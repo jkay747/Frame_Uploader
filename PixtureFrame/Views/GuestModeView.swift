@@ -12,7 +12,6 @@ struct GuestModeView: View {
     @ObservedObject private var index = LibraryIndex.shared
     @ObservedObject private var party = PartyUploads.shared
     @State private var emailProblem: String?
-    @AppStorage(Premium.guestModeKey, store: .standard) private var unlocked = false
     @AppStorage(GuestMode.unsplashKeyDefaultsKey, store: .standard) private var unsplashKey = ""
     @State private var isSwitching = false
     @State private var problem: String?
@@ -37,7 +36,7 @@ struct GuestModeView: View {
         VStack(spacing: 0) {
             HStack {
                 Text("Home, Guest & Party").font(.title2.bold())
-                Text("PLUS")
+                Text("PRO")
                     .font(.caption2.bold())
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -59,14 +58,10 @@ struct GuestModeView: View {
             .labelsHidden()
             .frame(width: 380)
             .padding(.top, 10)
-            if !unlocked {
-                locked
-            } else {
-                switch setUp {
-                case .party: partyForm
-                case .guest: guestForm
-                case .host: HostWelcomeForm()
-                }
+            switch setUp {
+            case .party: partyForm
+            case .guest: guestForm
+            case .host: HostWelcomeForm()
             }
         }
         .frame(width: 640, height: 680)
@@ -299,45 +294,6 @@ struct GuestModeView: View {
             PhotoItem(origin: .file($0), name: $0.deletingPathExtension().lastPathComponent, group: "Party", sourceID: nil)
         }
         Task { await addParty(items) }
-    }
-
-    // MARK: Not bought yet
-
-    private var locked: some View {
-        VStack(spacing: 14) {
-            Image(systemName: setUp.systemImage).font(.system(size: 44)).foregroundStyle(.secondary)
-            Text(lockedTitle)
-                .font(.title3.bold())
-            Text(lockedDescription)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: 460)
-            Text("Guest, Party and Host will be part of PixtureFrame Plus. Purchasing isn't built yet.")
-                .font(.callout)
-            Button("Unlock for Testing") { unlocked = true }
-                .buttonStyle(.borderedProminent)
-        }
-        .padding(30)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var lockedTitle: String {
-        switch setUp {
-        case .party: return "Put up just the party photos in one tap"
-        case .guest: return "Show guests scenery, not the family"
-        case .host: return "Welcome your rental guests on the TV"
-        }
-    }
-
-    private var lockedDescription: String {
-        switch setUp {
-        case .party:
-            return "Party mode swaps your albums for only the photos you pick for a party or event, on the TV and the frames that follow it. Switch back to Home mode and your albums return."
-        case .guest:
-            return "Guest mode swaps your albums for a showcase of photos with no faces in them, from your own library and Unsplash, around themes you pick: mountains, beach, city and more. Switch back to Home mode and your albums return."
-        case .host:
-            return "For Airbnb and VRBO hosts: a welcome card with your guest's name, the Wi-Fi with a scan-to-join code, house rules, checkout steps and your local favorites, shown between the photos in Guest mode."
-        }
     }
 
     // MARK: Guest settings

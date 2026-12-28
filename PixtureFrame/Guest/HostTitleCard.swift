@@ -39,7 +39,7 @@ final class HostTitleCard: ObservableObject {
 
     /// The title card belongs on the TVs in the current mode.
     private func wanted(_ info: HostInfo) -> Bool {
-        guard info.titleCardEnabled, Premium.guestModeUnlocked else { return false }
+        guard info.titleCardEnabled, Premium.isUnlocked else { return false }
         switch GuestMode.shared.mode {
         case .guest: return true
         case .party: return info.showInParty
@@ -69,7 +69,8 @@ final class HostTitleCard: ObservableObject {
         guard !checking else { return }
         checking = true
         defer { checking = false }
-        for tv in tvs where !tv.host.isEmpty {
+        // An AI agent's answer on the TV isn't the guest moving on; the title card goes back after it.
+        for tv in tvs where !tv.host.isEmpty && !AgentDisplay.shared.isShowing(on: tv.id) {
             await check(tv)
         }
     }

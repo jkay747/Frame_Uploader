@@ -14,7 +14,7 @@ enum GodDevice: Hashable, Identifiable {
     }
 }
 
-/// God Mode (paid): every location, with a tree of the devices in each. Double-click a device to see
+/// God Mode (Pro): every location, with a tree of the devices in each. Double-click a device to see
 /// the pictures on it, the guest messages waiting for Guest mode and the party waiting for Party mode.
 ///
 /// Everything here is read from what the app has saved on this Mac, so a location the Mac isn't at
@@ -24,7 +24,6 @@ struct GodModeView: View {
 
     @EnvironmentObject private var tvStore: TVStore
     @ObservedObject private var displayStore = DisplayStore.shared
-    @AppStorage(Premium.godModeKey, store: .standard) private var unlocked = false
 
     @State private var selection: GodDevice?
     @State private var detail: GodDevice?
@@ -45,32 +44,24 @@ struct GodModeView: View {
 
             Divider()
 
-            if unlocked {
-                tree
-            } else {
-                locked
-            }
+            tree
 
             Divider()
             HStack {
-                if unlocked {
-                    Button {
-                        Task { await tvStore.checkNetwork() }
-                    } label: {
-                        Label(tvStore.isCheckingNetwork ? "Checking…" : "Check Which TVs Answer", systemImage: "arrow.clockwise")
-                    }
-                    .disabled(tvStore.isCheckingNetwork)
-                    if let last = tvStore.lastNetworkCheck {
-                        Text("Last checked \(last.formatted(date: .omitted, time: .shortened))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                Button {
+                    Task { await tvStore.checkNetwork() }
+                } label: {
+                    Label(tvStore.isCheckingNetwork ? "Checking…" : "Check Which TVs Answer", systemImage: "arrow.clockwise")
+                }
+                .disabled(tvStore.isCheckingNetwork)
+                if let last = tvStore.lastNetworkCheck {
+                    Text("Last checked \(last.formatted(date: .omitted, time: .shortened))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 Spacer()
-                if unlocked {
-                    Button("Show Details") { detail = selection }
-                        .disabled(selection == nil)
-                }
+                Button("Show Details") { detail = selection }
+                    .disabled(selection == nil)
                 Button("Done", action: onDone)
                     .keyboardShortcut(.defaultAction)
             }
@@ -176,26 +167,6 @@ struct GodModeView: View {
         displayStore.displays
             .filter { display in display.followsTVID.flatMap { tvStore.tv($0) } == nil }
             .map { .display($0.id) }
-    }
-
-    // MARK: - Not bought yet
-
-    private var locked: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "square.grid.3x3.topleft.filled").font(.system(size: 44)).foregroundStyle(.secondary)
-            Text("See every location at a glance")
-                .font(.title3.bold())
-            Text("God Mode lists all your locations with the TVs and frames in each. Double-click one to see the pictures on it, the guest messages waiting for Guest mode and the party waiting for Party mode, even from another house.")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: 460)
-            Text("God Mode will be a paid feature. Purchasing isn't built yet.")
-                .font(.callout)
-            Button("Unlock for Testing") { unlocked = true }
-                .buttonStyle(.borderedProminent)
-        }
-        .padding(30)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -426,9 +397,7 @@ struct GodDeviceDetailView: View {
     @ViewBuilder
     private var guestMessages: some View {
         let info = host.info
-        if !Premium.guestModeUnlocked {
-            empty("Guest mode isn't unlocked", detail: "Guest messages come from the Host tab of Home, Guest & Party, which is part of PixtureFrame Plus.")
-        } else if !info.enabled {
+        if !info.enabled {
             empty("Host cards are off", detail: "Turn them on in Home, Guest & Party → Host to show guests a welcome, the Wi-Fi and the house rules.")
         } else if modeTV == nil {
             empty("This frame doesn't follow a TV", detail: "Guest messages reach frames that follow a TV's schedule. Pick a TV for it in Other Frames.")
@@ -494,9 +463,7 @@ struct GodDeviceDetailView: View {
 
     @ViewBuilder
     private var parties: some View {
-        if !Premium.guestModeUnlocked {
-            empty("Party mode isn't unlocked", detail: "Parties are part of PixtureFrame Plus.")
-        } else if modeTV == nil {
+        if modeTV == nil {
             empty("This frame doesn't follow a TV", detail: "Party photos reach frames that follow a TV's schedule. Pick a TV for it in Other Frames.")
         } else if let modeTV {
             let hasParty = !guestMode.partyPhotos.isEmpty || partyCloud.party != nil || partyUploads.enabled
