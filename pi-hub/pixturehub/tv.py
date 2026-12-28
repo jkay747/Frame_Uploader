@@ -272,41 +272,22 @@ class ArtClient:
             # Some firmware uses the older name for the same setting.
             return self._request(f"{verb}_auto_rotation_status", params)
 
-    def set_slideshow(self, enabled, minutes, shuffle, category=None):
+    def set_slideshow(self, enabled, minutes, shuffle):
         self._slideshow_request("set", {
             "value": str(minutes) if enabled else "off",
-            "category_id": category or MY_PHOTOS,
+            "category_id": MY_PHOTOS,
             "type": "shuffleslideshow" if shuffle else "slideshow",
         })
 
-    def slideshow(self):
-        """The slideshow as `set_slideshow` takes it, or None if the TV doesn't say."""
-        try:
-            reply = self._slideshow_request("get")
-        except TVUnreachable:
-            raise
-        except TVError:
-            return None
-        value = reply.get("value")
-        if value is None:
-            return None
-        value = str(value).lower()
-        return {"enabled": value not in ("off", "0", ""), "minutes": int(value) if value.isdigit() and int(value) else 15,
-                "shuffle": "shuffle" in str(reply.get("type")).lower(), "category": reply.get("category_id")}
-
     def slideshow_is_on(self):
         """None if the TV doesn't say."""
-        slideshow = self.slideshow()
-        return slideshow and slideshow["enabled"]
-
-    def current(self):
-        """The picture Art Mode is showing, or None if the TV doesn't say."""
         try:
-            return self._request("get_current_artwork").get("content_id")
+            value = self._slideshow_request("get").get("value")
         except TVUnreachable:
             raise
         except TVError:
             return None
+        return None if value is None else str(value).lower() not in ("off", "0", "")
 
     def art_mode_is_on(self):
         return str(self._request("get_artmode_status").get("value")).lower() == "on"

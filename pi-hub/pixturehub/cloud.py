@@ -1,4 +1,4 @@
-"""Signing in, the PixtureFrame account and the hub tables (see supabase/migrations/20261223000000_hub_mode.sql).
+"""The PixtureFrame account and the hub tables (see supabase/migrations/20261223000000_hub_mode.sql).
 
 The Pi does what a Mac in hub mode does (PixtureFrame/Hub/HubCloud.swift), so the Mac app shows and
 controls it without changes.
@@ -30,8 +30,8 @@ class SignedOut(CloudError):
     pass
 
 
-def _http(service, method, url, body=None, headers=None, timeout=60):
-    request = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+def _http(method, path, body=None, headers=None, timeout=60):
+    request = urllib.request.Request(URL + path, data=body, method=method, headers={"apikey": KEY, **(headers or {})})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as reply:
             return reply.read()
@@ -42,17 +42,13 @@ def _http(service, method, url, body=None, headers=None, timeout=60):
             info = {}
         info = info if isinstance(info, dict) else {}
         message = next((info[k] for k in ("msg", "message", "error_description", "error") if isinstance(info.get(k), str)), None)
-        raise CloudError(message or f"{service[0].upper()}{service[1:]} answered with error {error.code}.", error.code) from error
+        raise CloudError(message or f"The PixtureFrame cloud answered with error {error.code}.", error.code) from error
     except (OSError, http.client.HTTPException) as error:
         reason = getattr(error, "reason", error)
-        raise CloudError(f"Couldn't reach {service} ({reason}).") from error
+        raise CloudError(f"Couldn't reach the PixtureFrame cloud ({reason}).") from error
 
 
-class Account:
-    """A sign-in to a Supabase project, renewed as needed. Subclasses say which one, and where it's kept."""
-
-    service = key = again = ""
-
+class Cloud:
     def __init__(self, state):
         self.state = state
         self._lock = threading.Lock()
@@ -60,35 +56,19 @@ class Account:
         # Monotonic, because a Pi has no clock of its own and jumps to the right time after starting.
         self._expires = 0.0
 
-    @property
-    def url(self):
-        raise NotImplementedError
-
-    @property
-    def refresh_token(self):
-        raise NotImplementedError
-
-    def keep(self, values):
-        """Saves refresh_token, and user_id and email when they're known."""
-        raise NotImplementedError
-
     # Signing in
 
-    def send_code(self, email, redirect=None):
-        query = "?redirect_to=" + urllib.parse.quote(redirect, safe="") if redirect else ""
+    def send_code(self, email):
+        redirect = urllib.parse.quote(SIGN_IN_PAGE, safe="")
         # Never creates an account: a typo here should be an error.
-        self._auth("/auth/v1/otp" + query, {"email": email, "create_user": False})
+        self._auth("/auth/v1/otp?redirect_to=" + redirect, {"email": email, "create_user": False})
 
-    def verify(self, proof):
-        """`proof` is what the service's verify call wants: a code with its email, or a link's token."""
+    def verify(self, email, code):
         with self._lock:
-            self._take(self._auth("/auth/v1/verify", proof))
-
-    def _send(self, method, path, body=None, headers=None, timeout=60):
-        return _http(self.service, method, self.url + path, body, {"apikey": self.key, **(headers or {})}, timeout)
+            self._take(self._auth("/auth/v1/verify", {"type": "email", "email": email, "token": code}))
 
     def _auth(self, path, body):
-        reply = self._send("POST", path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+        reply = _http("POST", path, json.dumps(body).encode(), {"Content-Type": "application/json"})
         return json.loads(reply) if reply else {}
 
     def _take(self, reply):
@@ -100,7 +80,7 @@ class Account:
         except (KeyError, TypeError) as error:
             raise CloudError("The sign-in answer couldn't be read.") from error
         # Saved first: a refresh token works once, so losing the new one would sign the hub out.
-        self.keep(values)
+        self.state.update(**values)
         self._access = access
         self._expires = time.monotonic() + float(reply.get("expires_in") or 3600) - 60
 
@@ -109,14 +89,14 @@ class Account:
         with self._lock:
             if self._access and self._access != rejected and time.monotonic() < self._expires:
                 return self._access
-            refresh = self.refresh_token
+            refresh = self.state["refresh_token"]
             if not refresh:
-                raise SignedOut(f"This hub isn't signed in to {self.service}. Run: {self.again}")
+                raise SignedOut("This hub isn't signed in. Run: pixturehub setup")
             try:
                 self._take(self._auth("/auth/v1/token?grant_type=refresh_token", {"refresh_token": refresh}))
             except CloudError as error:
                 if error.status in (400, 401, 403):
-                    raise SignedOut(f"This hub's sign-in to {self.service} has ended. Run: {self.again}", error.status) from error
+                    raise SignedOut("This hub's sign-in has ended. Run: pixturehub setup", error.status) from error
                 raise
             return self._access
 
@@ -126,7 +106,7 @@ class Account:
         token = self._token()
         for attempt in range(2):
             try:
-                return self._send(method, path, body, {**(headers or {}), "Authorization": "Bearer " + token}, timeout)
+                return _http(method, path, body, {**(headers or {}), "Authorization": "Bearer " + token}, timeout)
             except CloudError as error:
                 if error.status != 401 or attempt:
                     raise
@@ -140,29 +120,14 @@ class Account:
         try:
             return json.loads(reply) if reply else None
         except ValueError as error:
-            raise CloudError(f"An answer from {self.service} couldn't be read.") from error
+            raise CloudError("The PixtureFrame cloud's answer couldn't be read.") from error
 
     def _rows(self, method, path, body=None, prefer=None):
         rows = self._json(method, path, body, prefer)
         # Never "no rows" for an answer that isn't a list: the hub acts on what's missing.
         if not isinstance(rows, list):
-            raise CloudError(f"An answer from {self.service} couldn't be read.")
+            raise CloudError("The PixtureFrame cloud's answer couldn't be read.")
         return rows
-
-
-class Cloud(Account):
-    service, key, again = "the PixtureFrame cloud", KEY, "pixturehub setup"
-
-    @property
-    def url(self):
-        return URL
-
-    @property
-    def refresh_token(self):
-        return self.state["refresh_token"]
-
-    def keep(self, values):
-        self.state.update(**values)
 
     # Rows
 
