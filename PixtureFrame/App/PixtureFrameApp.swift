@@ -15,6 +15,7 @@ struct PixtureFrameApp: App {
     init() {
         AppSettings.registerDefaults()
         Premium.migrateOldUnlocks()
+        ProStore.shared.start()
     }
 
     var body: some Scene {

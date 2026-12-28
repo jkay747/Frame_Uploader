@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// A paid feature on the Pro tab. A new one needs a case here and its window opened in `ContentView.open(_:)`.
@@ -50,8 +51,13 @@ enum ProFeature: CaseIterable, Identifiable {
 struct ProView: View {
     var onOpen: (ProFeature) -> Void
 
-    @AppStorage(Premium.unlockedKey, store: .standard) private var unlocked = false
+    @AppStorage(Premium.purchasedKey, store: .standard) private var purchased = false
+    @AppStorage(Premium.testUnlockKey, store: .standard) private var testUnlocked = false
+    @ObservedObject private var store = ProStore.shared
     @ObservedObject private var guestMode = GuestMode.shared
+    @Environment(\.purchase) private var purchase
+
+    private var unlocked: Bool { purchased || testUnlocked }
 
     private let columns = [GridItem(.adaptive(minimum: 240, maximum: 340), spacing: 16, alignment: .top)]
 
@@ -64,8 +70,8 @@ struct ProView: View {
                         card(feature)
                     }
                 }
-                if unlocked {
-                    Button("Lock Pro Again") { unlocked = false }
+                if testUnlocked, !purchased {
+                    Button("Lock Pro Again") { testUnlocked = false }
                         .buttonStyle(.link)
                         .font(.caption)
                         .disabled(guestMode.isOn)
@@ -76,6 +82,7 @@ struct ProView: View {
             .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task { await store.loadProduct() }
         // The wake phrase starts or stops with Pro.
         .onChange(of: unlocked) { _, _ in AgentAssistant.shared.updateListening() }
     }
@@ -92,13 +99,44 @@ struct ProView: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: 460)
-                Button("Unlock Pro for Testing") { unlocked = true }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                Text("Purchasing isn't built yet, so this is free for now.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                buyButton
+                if let note = store.note {
+                    Text(note)
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 460)
+                }
+                HStack(spacing: 16) {
+                    Button("Restore Purchases") { Task { await store.restore() } }
+                        .disabled(store.isBusy)
+                    if store.allowsTestUnlock {
+                        Button("Unlock for Testing") { testUnlocked = true }
+                            .help("Only in test builds: unlocks Pro without buying it")
+                    }
+                }
+                .buttonStyle(.link)
+                .font(.caption)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var buyButton: some View {
+        if let product = store.product {
+            Button("Unlock Pro for \(product.displayPrice)") { Task { await store.buy(with: purchase) } }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(store.isBusy)
+        } else if store.isLoading {
+            ProgressView().controlSize(.small)
+        } else {
+            HStack(spacing: 8) {
+                Text("The App Store isn't answering, so Pro can't be bought right now.")
+                    .foregroundStyle(.secondary)
+                Button("Try Again") { Task { await store.loadProduct() } }
+            }
+            .font(.callout)
         }
     }
 
