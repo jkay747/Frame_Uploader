@@ -9,6 +9,7 @@ struct PixtureFrameApp: App {
     @StateObject private var tvStore = TVStore.shared
     @AppStorage(SettingsKey.autoRefreshEnabled, store: .standard) private var autoRefreshEnabled = AppSettings.defaultAutoRefreshEnabled
     @AppStorage(HubService.onKey, store: .standard) private var hubModeOn = false
+    @AppStorage(AgentAssistant.onKey, store: .standard) private var agentListening = false
 
     init() {
         AppSettings.registerDefaults()
@@ -36,9 +37,10 @@ struct PixtureFrameApp: App {
                 .id(tvStore.activeTVID)
         }
 
-        // While automatic refresh or hub mode is on, the app stays here after its window is closed.
-        MenuBarExtra("PixtureFrame", systemImage: "photo.artframe", isInserted: Binding(
-            get: { autoRefreshEnabled || hubModeOn },
+        // While automatic refresh, hub mode or the wake phrase is on, the app stays here after its window is
+        // closed. The icon has a microphone while the wake phrase is on.
+        MenuBarExtra("PixtureFrame", systemImage: agentListening ? "mic.fill" : "photo.artframe", isInserted: Binding(
+            get: { autoRefreshEnabled || hubModeOn || agentListening },
             set: { if !$0 { autoRefreshEnabled = false } }
         )) {
             MenuBarContent()
@@ -55,6 +57,9 @@ private struct MenuBarContent: View {
     @EnvironmentObject private var tvStore: TVStore
     @ObservedObject private var guestMode = GuestMode.shared
     @ObservedObject private var hub = HubService.shared
+    @ObservedObject private var agent = AgentAssistant.shared
+    @ObservedObject private var agentListener = AgentAssistant.shared.listener
+    @ObservedObject private var agentDisplay = AgentDisplay.shared
     @Environment(\.openWindow) private var openWindow
     @AppStorage(MainTab.key, store: .standard) private var mainTab = MainTab.photos
 
@@ -71,6 +76,13 @@ private struct MenuBarContent: View {
         }
         if hub.isOn {
             Text(hub.problem == nil ? "Hub: \(hub.name)" : "Hub: \(hub.name) has a problem")
+        }
+        if agent.settings.listening, Premium.guestModeUnlocked {
+            Text(agentListener.state == .off ? "Wake phrase is paused" : "Listening for “\(agent.settings.wakePhrase)”")
+            Button("Stop Listening") { agent.settings.listening = false }
+        }
+        if agentDisplay.hasCardUp {
+            Button("Take the Answer Down") { Task { await agentDisplay.takeDownAll() } }
         }
         Divider()
         if tvStore.locations.count > 1, let here = tvStore.location(tvStore.currentLocationID) {
@@ -116,9 +128,10 @@ private struct MenuBarContent: View {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Closing the window quits the app, unless it has scheduled refreshes to run or is a hub.
+    /// Closing the window quits the app, unless it has scheduled refreshes to run, is a hub, or listens for the wake phrase.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         !UserDefaults.standard.bool(forKey: SettingsKey.autoRefreshEnabled) && !UserDefaults.standard.bool(forKey: HubService.onKey)
+            && !UserDefaults.standard.bool(forKey: AgentAssistant.onKey)
     }
 }
 
@@ -129,6 +142,7 @@ enum FrameSetupAction: String {
     case otherFrames
     case manageTVs
     case remoteFrames
+    case agent
 
     static let notification = Notification.Name("PixtureFrame.frameSetup")
 
@@ -148,6 +162,7 @@ private struct FrameSetupCommands: Commands {
             Divider()
             Button("Remote Frames & Hub…") { FrameSetupAction.remoteFrames.post() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
+            Button("AI Agent & Wake Phrase…") { FrameSetupAction.agent.post() }
         }
     }
 }

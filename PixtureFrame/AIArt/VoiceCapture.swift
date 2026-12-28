@@ -23,6 +23,9 @@ final class VoiceCapture: ObservableObject {
         guard !isRecording else { return }
         problem = nil
         transcript = ""
+        // The wake phrase listener gives up the microphone until this recording ends.
+        AgentAssistant.shared.setMicrophoneBusy(true)
+        defer { if !isRecording { AgentAssistant.shared.setMicrophoneBusy(false) } }
         guard await AVCaptureDevice.requestAccess(for: .audio) else {
             problem = "PixtureFrame needs the microphone. Allow it in System Settings > Privacy & Security > Microphone."
             return
@@ -78,6 +81,7 @@ final class VoiceCapture: ObservableObject {
         request?.endAudio()
         isRecording = false
         level = 0
+        AgentAssistant.shared.setMicrophoneBusy(false)
         // Let the recogniser finish the last words.
         if task != nil { try? await Task.sleep(for: .milliseconds(700)) }
         task?.cancel()
@@ -99,6 +103,7 @@ final class VoiceCapture: ObservableObject {
         _ = recorder.take()
         isRecording = false
         level = 0
+        AgentAssistant.shared.setMicrophoneBusy(false)
         transcript = ""
     }
 

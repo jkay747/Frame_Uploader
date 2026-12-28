@@ -69,7 +69,8 @@ final class HostTitleCard: ObservableObject {
         guard !checking else { return }
         checking = true
         defer { checking = false }
-        for tv in tvs where !tv.host.isEmpty {
+        // An AI agent's answer on the TV isn't the guest moving on; the title card goes back after it.
+        for tv in tvs where !tv.host.isEmpty && !AgentDisplay.shared.isShowing(on: tv.id) {
             await check(tv)
         }
     }
