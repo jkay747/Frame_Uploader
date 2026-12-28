@@ -20,10 +20,10 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .fraimic: return "Fraimic E Ink Canvas"
         case .meural: return "NETGEAR Meural Canvas"
-        case .googlePhotosAlbum: return "Google Photos Album"
-        case .email: return "Email to a Frame"
-        case .folderExport: return "Folder, USB Drive or SD Card"
-        case .webFeed: return "Web Feed Link"
+        case .googlePhotosAlbum: return String(localized: "Google Photos Album")
+        case .email: return String(localized: "Email to a Frame")
+        case .folderExport: return String(localized: "Folder, USB Drive or SD Card")
+        case .webFeed: return String(localized: "Web Feed Link")
         }
     }
 
@@ -44,12 +44,12 @@ enum DisplayKind: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var reaches: String {
         switch self {
-        case .fraimic: return "Sends straight to a Fraimic 13.3\" or 31.5\" canvas on this network."
-        case .meural: return "Sends straight to a Meural Canvas on this network, no NETGEAR sign-in."
-        case .googlePhotosAlbum: return "Aura frames (Auto-Add), Google TV ambient mode (TCL and others), Nest Hub."
-        case .email: return "Skylight and other frames with their own email address."
-        case .folderExport: return "Pexar and other Frameo frames, TCL USB, any frame that reads a card or drive."
-        case .webFeed: return "TRMNL, DAKboard, Home Assistant, and browsers on an Echo Show, Fire TV, iPad or Raspberry Pi."
+        case .fraimic: return String(localized: "Sends straight to a Fraimic 13.3\" or 31.5\" canvas on this network.")
+        case .meural: return String(localized: "Sends straight to a Meural Canvas on this network, no NETGEAR sign-in.")
+        case .googlePhotosAlbum: return String(localized: "Aura frames (Auto-Add), Google TV ambient mode (TCL and others), Nest Hub.")
+        case .email: return String(localized: "Skylight and other frames with their own email address.")
+        case .folderExport: return String(localized: "Pexar and other Frameo frames, TCL USB, any frame that reads a card or drive.")
+        case .webFeed: return String(localized: "TRMNL, DAKboard, Home Assistant, and browsers on an Echo Show, Fire TV, iPad or Raspberry Pi.")
         }
     }
 }
@@ -94,11 +94,11 @@ struct RenderSpec: Equatable, Sendable {
 
     /// Short text for the window, e.g. "1600 × 1200, 6-colour E Ink".
     var summary: String {
-        if keepsShape { return "Each photo's own shape, up to 3840 pixels" }
+        if keepsShape { return String(localized: "Each photo's own shape, up to 3840 pixels") }
         let pixels = "\(Int(size.width)) × \(Int(size.height))"
         switch format {
-        case .jpeg: return "\(pixels) JPEG"
-        case .spectra6: return "\(pixels), 6-colour E Ink"
+        case .jpeg: return String(localized: "\(pixels) JPEG")
+        case .spectra6: return String(localized: "\(pixels), 6-colour E Ink")
         }
     }
 
@@ -144,13 +144,13 @@ enum DisplayError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unsupported(let what): return "This frame can't \(what)."
+        case .unsupported(let what): return String(localized: "This frame can't \(what).")
         case .notSetUp(let what): return what
         case .unreachable(let what): return what
-        case .http(let code, let what): return "\(what) answered with error \(code)."
-        case .badResponse(let what): return "Unexpected answer from \(what)."
-        case .signInNeeded: return "Sign in to Google first, in the Frames window."
-        case .cancelled: return "Cancelled."
+        case .http(let code, let what): return String(localized: "\(what) answered with error \(code).")
+        case .badResponse(let what): return String(localized: "Unexpected answer from \(what).")
+        case .signInNeeded: return String(localized: "Sign in to Google first, in the Frames window.")
+        case .cancelled: return String(localized: "Cancelled.")
         }
     }
 }
@@ -193,15 +193,15 @@ extension DisplayTarget {
     }
 
     func remove(_ ids: [String]) async throws {
-        throw DisplayError.unsupported("remove photos")
+        throw DisplayError.unsupported(String(localized: "remove photos"))
     }
 
     func list() async throws -> [RemoteItem] {
-        throw DisplayError.unsupported("list its photos")
+        throw DisplayError.unsupported(String(localized: "list its photos"))
     }
 
     func show(_ id: String) async throws {
-        throw DisplayError.unsupported("change the photo on screen")
+        throw DisplayError.unsupported(String(localized: "change the photo on screen"))
     }
 
     func isReachable() async -> Bool? { nil }

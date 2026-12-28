@@ -157,7 +157,7 @@ final class HostTitleCard: ObservableObject {
                 if let old, old != contentID { try? await client.delete(contentIDs: [old]) }
                 await client.disconnect()
                 retryAt[tv.id] = nil
-                status[tv.id] = "Title card is on the TV, waiting for the guest. Put up \(Date().formatted(date: .omitted, time: .shortened))."
+                status[tv.id] = String(localized: "Title card is on the TV, waiting for the guest. Put up \(Date().formatted(date: .omitted, time: .shortened)).")
                 log.info("Title card up on \(tv.name, privacy: .public) (\(contentID, privacy: .public))")
             } catch {
                 await client.disconnect()
@@ -165,7 +165,7 @@ final class HostTitleCard: ObservableObject {
             }
         } catch {
             retryAt[tv.id] = Date().addingTimeInterval(Self.retryDelay)
-            status[tv.id] = "Couldn't put the title card on the TV: \(error.localizedDescription) Trying again in 5 minutes."
+            status[tv.id] = String(localized: "Couldn't put the title card on the TV: \(error.localizedDescription) Trying again in 5 minutes.")
             log.error("Couldn't put the title card on \(tv.name, privacy: .public): \(error.localizedDescription, privacy: .public)")
         }
     }
@@ -187,9 +187,9 @@ final class HostTitleCard: ObservableObject {
             let current = try? await client.currentArtworkID()
             log.debug("Title card check on \(tv.name, privacy: .public): Art Mode \(String(describing: artMode), privacy: .public), showing \(String(describing: current), privacy: .public)")
             if artMode == false {
-                why = "the TV left Art Mode"
+                why = String(localized: "the TV left Art Mode")
             } else if let current, current != contentID {
-                why = "the guest moved on from it"
+                why = String(localized: "the guest moved on from it")
             }
         }
         if let why {
@@ -206,7 +206,7 @@ final class HostTitleCard: ObservableObject {
         clear(tv)
         let minutes = UploadOptions.current(for: tv).slideshowMinutes
         try? await client.setSlideshow(minutes: minutes, shuffle: true)
-        status[tv.id] = "Guest dismissed the title card at \(Date().formatted(date: .omitted, time: .shortened)) (\(why)). The slideshow is playing."
+        status[tv.id] = String(localized: "Guest dismissed the title card at \(Date().formatted(date: .omitted, time: .shortened)) (\(why)). The slideshow is playing.")
         log.info("Title card dismissed on \(tv.name, privacy: .public): \(why, privacy: .public)")
     }
 

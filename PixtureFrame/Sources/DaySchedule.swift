@@ -76,10 +76,10 @@ struct DaySchedule: Equatable {
 
     /// "Every day", "Weekdays", "Weekends", "Mon, Wed, Fri" or "No days".
     static func describe(_ days: Set<Int>) -> String {
-        if days == allDays { return "Every day" }
-        if days.isEmpty { return "No days" }
-        if days == [2, 3, 4, 5, 6] { return "Weekdays" }
-        if days == [1, 7] { return "Weekends" }
+        if days == allDays { return String(localized: "Every day") }
+        if days.isEmpty { return String(localized: "No days") }
+        if days == [2, 3, 4, 5, 6] { return String(localized: "Weekdays") }
+        if days == [1, 7] { return String(localized: "Weekends") }
         return orderedDays.filter { days.contains($0) }.map { shortDayName($0) }.joined(separator: ", ")
     }
 }

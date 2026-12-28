@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixtureFrame : vos photos, dignes d'une galerie, sur la Samsung Frame TV et plus encore</title>
+<meta name="description" content="PixtureFrame est une app Mac qui transforme vos dossiers et albums photo en œuvres dignes d'une galerie pour la Samsung Frame TV, et les renouvelle automatiquement. Recadrage intelligent, albums connectés, art du domaine public, plusieurs TV et d'autres cadres.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://pixtureframe.com/fr/">
+<link rel="alternate" hreflang="en" href="https://pixtureframe.com/">
+<link rel="alternate" hreflang="fr" href="https://pixtureframe.com/fr/">
+<link rel="alternate" hreflang="it" href="https://pixtureframe.com/it/">
+<link rel="alternate" hreflang="de" href="https://pixtureframe.com/de/">
+<link rel="alternate" hreflang="es" href="https://pixtureframe.com/es/">
+<link rel="alternate" hreflang="x-default" href="https://pixtureframe.com/">
+<meta property="og:title" content="PixtureFrame">
+<meta property="og:description" content="Vos photos, dignes d'une galerie, sur la Samsung Frame TV et d'autres cadres numériques. Une app Mac.">
+<meta property="og:url" content="https://pixtureframe.com/fr/">
+<meta property="og:type" content="website">
+<style>
+:root{
+  --ink:#1f2a24; --ink-2:#4a564f; --muted:#6f7a73; --paper:#f7f3ec; --card:#fffdf9;
+  --line:#e4ddd0; --accent:#c8693c; --accent-ink:#9c4a23; --gold:#d9a441; --sage:#5d7b67;
+  --plus:#3b3f8f; --soon:#7a6a3a; --radius:14px;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--paper);line-height:1.6;font-size:17px;-webkit-font-smoothing:antialiased}
+a{color:var(--accent-ink)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header.top{position:sticky;top:0;z-index:10;background:rgba(247,243,236,.9);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:22px;font-weight:600;color:var(--ink);text-decoration:none;letter-spacing:.2px}
+.brand img{width:30px;height:30px}
+nav a{color:var(--ink-2);text-decoration:none;font-size:15px;margin-left:22px}
+nav a:hover{color:var(--accent-ink)}
+@media(max-width:760px){nav a:not(.cta-sm){display:none}}
+.plus-pill{background:#e5e6f6;color:var(--plus)!important;padding:6px 12px;border-radius:999px;font-weight:600}
+.cta-sm{white-space:nowrap;background:var(--ink);color:#fff!important;padding:8px 14px;border-radius:999px}
+
+.hero{padding:72px 0 40px}
+.hero .grid{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
+@media(max-width:900px){.hero .grid{grid-template-columns:1fr;gap:36px}}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--sage);font-weight:600}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(38px,5.4vw,60px);line-height:1.06;margin:12px 0 18px;letter-spacing:-.5px}
+h1 em{font-style:italic;color:var(--accent-ink)}
+.lede{font-size:20px;color:var(--ink-2);max-width:34em}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-block;padding:13px 22px;border-radius:999px;font-weight:600;text-decoration:none;font-size:16px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-ink)}
+.btn.ghost{border:1.5px solid var(--ink);color:var(--ink)}
+.note{font-size:14px;color:var(--muted);margin-top:14px}
+
+/* TV illustration */
+.tv{position:relative;aspect-ratio:16/9;background:#2b2b2b;border-radius:6px;padding:14px;box-shadow:0 30px 60px -30px rgba(31,42,36,.55),0 2px 0 #111 inset}
+.tv .mat{width:100%;height:100%;background:#f1ece2;padding:9%;display:flex}
+.tv .art{flex:1;border-radius:1px;background:
+  radial-gradient(circle at 72% 30%,#f3c46b 0 7%,transparent 7.5%),
+  linear-gradient(180deg,#f0b07a 0%,#e88f63 36%,#b85d4a 55%,#4f5d6f 56%,#34485c 75%,#22333f 100%);position:relative;overflow:hidden}
+.tv .art:after{content:"";position:absolute;left:-10%;right:-10%;bottom:28%;height:22%;background:#2c3a36;clip-path:polygon(0 100%,12% 40%,22% 70%,35% 20%,48% 65%,60% 35%,74% 75%,86% 30%,100% 80%,100% 100%)}
+.tv-stand{width:30%;height:10px;margin:0 auto;background:#c9c0b2;border-radius:0 0 6px 6px}
+.tv-wrap .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;justify-content:center}
+.chip{font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--ink-2)}
+
+section{padding:72px 0}
+section.alt{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(30px,3.6vw,42px);line-height:1.15;margin:8px 0 14px;letter-spacing:-.3px}
+.section-lede{color:var(--ink-2);font-size:19px;max-width:42em;margin:0 0 40px}
+
+.highlights{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media(max-width:900px){.highlights{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.highlights{grid-template-columns:1fr}}
+.hl{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+.alt .hl{background:var(--paper)}
+.hl .ic{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:#f3e3d8;color:var(--accent-ink);margin-bottom:14px}
+.hl .ic svg{width:22px;height:22px}
+.hl h3{margin:0 0 6px;font-size:19px}
+.hl p{margin:0;color:var(--ink-2);font-size:16px}
+
+.feature{display:grid;grid-template-columns:280px 1fr;gap:40px;padding:36px 0;border-top:1px solid var(--line)}
+.feature:first-of-type{border-top:none}
+@media(max-width:800px){.feature{grid-template-columns:1fr;gap:10px}}
+.feature h3{font-family:var(--serif);font-size:26px;margin:0;line-height:1.2}
+.feature .kicker{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--sage);font-weight:600;margin-bottom:6px}
+.feature ul{margin:0;padding-left:0;list-style:none}
+.feature li{position:relative;padding-left:22px;margin:0 0 12px;color:var(--ink-2)}
+.feature li:before{content:"";position:absolute;left:2px;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
+.feature li.upsell:before{display:none}
+.feature li b{color:var(--ink)}
+
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 9px;vertical-align:middle;margin-left:6px}
+.tag.new{background:#e2efe5;color:#2f5b3d}
+.tag.plus{background:#e5e6f6;color:var(--plus)}
+.tag.soon{background:#f4ecd6;color:var(--soon)}
+
+.plus-band{background:linear-gradient(160deg,#252a5c 0%,#3b3f8f 100%);color:#eef0ff}
+.plus-band h2{color:#fff}
+.plus-band .section-lede{color:#cdd0f3}
+.plus-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media(max-width:900px){.plus-grid{grid-template-columns:1fr}}
+.pcard{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:var(--radius);padding:26px}
+.pcard h3{margin:0 0 4px;font-family:var(--serif);font-size:24px;color:#fff}
+.pcard .sub{color:#b9bdf0;font-size:15px;margin-bottom:14px}
+.pcard ul{padding-left:18px;margin:0;color:#e0e2fb;font-size:16px}
+.pcard li{margin-bottom:8px}
+.compare{width:100%;border-collapse:collapse;margin-top:36px;background:rgba(255,255,255,.06);border-radius:12px;overflow:hidden;font-size:16px}
+.compare th,.compare td{padding:12px 16px;text-align:left;border-bottom:1px solid rgba(255,255,255,.12)}
+.compare th{color:#fff;font-weight:600}
+.compare td.c,.compare th.c{text-align:center;width:120px}
+.compare tr:last-child td{border-bottom:none}
+.yes{color:#9be3b0;font-weight:700}.no{color:#8d91c9}
+.upsell{display:block;background:#eef0fb;border:1px solid #d6d9f3;border-radius:12px;padding:14px 18px;margin-top:8px;color:#2d3170;font-size:16px}
+.upsell a{color:var(--plus);font-weight:600}
+.pricing-note{margin-top:30px;padding:16px 20px;border-radius:12px;background:rgba(255,255,255,.08);color:#dfe1fb;font-size:16px}
+
+.shots{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:start}
+@media(max-width:900px){.shots{grid-template-columns:1fr}}
+.shot{margin:0}
+.shot img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);box-shadow:0 24px 48px -28px rgba(31,42,36,.45)}
+.shot figcaption{font-size:15px;color:var(--muted);margin-top:10px}
+.roadmap{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+@media(max-width:800px){.roadmap{grid-template-columns:1fr}}
+.rm{border:1px dashed #cdbf9b;border-radius:var(--radius);padding:22px 24px;background:#fbf7ee}
+.rm h3{margin:0 0 6px;font-size:19px}
+.rm p{margin:0;color:var(--ink-2);font-size:16px}
+.rm .when{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--soon);font-weight:700;margin-bottom:6px}
+
+.frames{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+@media(max-width:800px){.frames{grid-template-columns:1fr 1fr}}
+.frame{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.frame b{display:block;font-size:16px}
+.frame span{font-size:14px;color:var(--muted)}
+
+.faq details{border-top:1px solid var(--line);padding:18px 0}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;font-weight:600;font-size:18px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"+";float:right;color:var(--accent);font-size:22px;line-height:1}
+.faq details[open] summary:after{content:"–"}
+.faq p{color:var(--ink-2);margin:10px 0 0}
+
+.req{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media(max-width:800px){.req{grid-template-columns:1fr}}
+
+footer{padding:40px 0 60px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.languages{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 18px}
+nav.languages a{display:inline;margin:0;font-size:14px}
+.languages a[aria-current]{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="/favicon.svg" alt="">PixtureFrame</a>
+    <nav>
+      <a href="#features">Fonctions</a>
+      <a href="#frames">Cadres</a>
+      <a href="#plus" class="plus-pill">✦ Plus</a>
+      <a href="#roadmap">À venir</a>
+      <a href="#faq">FAQ</a>
+      <a class="cta-sm" href="#get">Rejoindre la bêta</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap grid">
+    <div>
+      <div class="eyebrow">Une app Mac pour la Samsung Frame TV et plus encore</div>
+      <h1>Vos photos, <em>dignes d'une galerie</em>, sur tous les cadres de la maison.</h1>
+      <p class="lede">PixtureFrame transforme vos dossiers et albums photo en œuvres parfaitement adaptées à votre Frame TV, puis les renouvelle toute seule : les nouvelles photos des albums arrivent, les anciennes s'en vont, et chaque jour peut montrer autre chose.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://projects.kay2ventures.com/#frame-uploader-beta">Rejoindre la bêta TestFlight</a>
+        <a class="btn ghost" href="#features">Voir toutes les fonctions</a>
+        <a class="btn ghost" href="#plus" style="border-color:var(--plus);color:var(--plus)">✦ Découvrir Plus</a>
+      </div>
+      <p class="note">Pour macOS 14 Sonoma ou version ultérieure. Compatible avec les Samsung Frame TV à partir de 2022.</p>
+    </div>
+    <div class="tv-wrap" aria-hidden="true">
+      <div class="tv"><div class="mat"><div class="art"></div></div></div>
+      <div class="tv-stand"></div>
+      <div class="chips">
+        <span class="chip">Recadrage intelligent</span><span class="chip">Albums connectés</span><span class="chip">Albums par jour</span><span class="chip">Art du domaine public</span><span class="chip">Plusieurs TV</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="highlights">
+  <div class="wrap">
+    <div class="eyebrow">Fonctions principales</div>
+    <h2>Réglez tout une fois. Profitez-en chaque jour.</h2>
+    <p class="section-lede">Ce que l'on remarque en premier.</p>
+    <div class="highlights">
+      <div class="hl">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="12" cy="11" r="3"/></svg></div>
+        <h3>Chaque photo, parfaitement cadrée</h3>
+        <p>Les photos en paysage sont recadrées autour des visages ou du sujet principal. Les portraits restent entiers sur un fond doucement flouté, rien n'est coupé.</p>
+      </div>
+      <div class="hl">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div>
+        <h3>Albums connectés</h3>
+        <p>Reliez un album partagé iCloud ou un lien de partage Google Photos. À l'heure prévue, les nouvelles photos arrivent sur la TV et celles qui ont été retirées disparaissent.</p>
+      </div>
+      <div class="hl">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div>
+        <h3>Des albums différents selon les jours</h3>
+        <p>Choisissez les jours de la semaine de chaque album. Chaque matin, les photos du jour arrivent, mélangées si vous le souhaitez.</p>
+      </div>
+      <div class="hl">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 17.5h7M17.5 14v7"/></svg></div>
+        <h3>Ni doublons, ni fouillis</h3>
+        <p>Les doublons sont reconnus à leur contenu. Les photos quasi identiques et « sans intérêt » sont signalées pour ne garder que les meilleures.</p>
+      </div>
+      <div class="hl">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V9l8-6 8 6v12"/><path d="M9 21v-6h6v6"/></svg></div>
+        <h3>Art du domaine public</h3>
+        <p>Cherchez au Met, à l'Art Institute of Chicago, à Cleveland, à la Bibliothèque du Congrès, à la NASA et dans Flickr Commons, puis mêlez des chefs-d'œuvre à vos photos.</p>
+      </div>
+      <div class="hl">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="9" height="7" rx="1"/><rect x="13" y="6" width="9" height="7" rx="1"/><path d="M6.5 17v-4M17.5 17v-4M3 17h20"/></svg></div>
+        <h3>Toutes vos TV, toutes vos maisons</h3>
+        <p>Le salon, la chambre, la maison à la mer. Chaque Frame garde ses albums et son programme, et PixtureFrame sait dans quelle maison se trouve votre Mac.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <div class="eyebrow">En images</div>
+    <h2>Ce que vous voyez est ce que la Frame affiche</h2>
+    <p class="section-lede">Chaque photo est affichée en aperçu exactement comme elle apparaîtra sur la TV, et l'art des collections ouvertes des musées est à une recherche de vous.</p>
+    <div class="shots">
+      <figure class="shot"><img src="/img/app-main.jpg" width="1040" height="700" alt="La fenêtre principale de PixtureFrame : une grille d'estampes de Hokusai en aperçu pour la Frame TV, avec les choix Recadrage intelligent et Fond flou sous chacune, et un bouton pour envoyer 30 photos." loading="lazy"><figcaption>La liste d'envoi, avec des estampes de Hokusai du Met. Chacune indique son cadrage : Recadrage intelligent ou Fond flou. (App affichée en anglais.)</figcaption></figure>
+      <figure class="shot"><img src="/img/app-art.jpg" width="860" height="608" alt="Le navigateur Art du domaine public affichant des tableaux impressionnistes de l'Art Institute of Chicago, avec les filtres Type, Catégorie, Sujet et Artiste." loading="lazy"><figcaption>Art du domaine public : recherche de tableaux impressionnistes à l'Art Institute of Chicago. (App affichée en anglais.)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="eyebrow">En détail</div>
+    <h2>Tout ce que fait PixtureFrame</h2>
+    <p class="section-lede">Chaque partie de l'app, de plus près.</p>
+
+    <div class="feature">
+      <div><div class="kicker">Cadrage</div><h3>Pensé pour une toile 4K</h3></div>
+      <ul>
+        <li><b>Cadrage automatique.</b> Chaque photo est adaptée à l'écran 3840 × 2160 de la Frame. Le recadrage se centre sur les visages quand il y en a, sinon sur le sujet principal repéré avec le framework Vision d'Apple.</li>
+        <li><b>Fond flou.</b> Les photos en portrait et carrées sont montrées entières sur une copie d'elles-mêmes, doucement floutée.</li>
+        <li><b>À vous de choisir, photo par photo.</b> Passez chaque photo en Automatique, Recadrage intelligent ou Fond flou, ou ouvrez Ajuster le recadrage pour la déplacer et zoomer dans un cadre au format de la TV. Vos choix sont retenus si la photo revient.</li>
+        <li><b>Voyez avant d'envoyer.</b> La fenêtre montre exactement ce que la TV affichera.</li>
+        <li><b>Passe-partout.</b> Utilisez tous les styles et couleurs de passe-partout de la Frame, ou allez bord à bord.</li>
+        <li><b>Juste la bonne taille.</b> Les photos sont décodées à la taille nécessaire pour la 4K et enregistrées en JPEG sRGB de 1 à 3 Mo, pour des envois rapides. HEIC, RAW, TIFF, PNG et d'autres formats sont acceptés.</li>
+      </ul>
+    </div>
+
+    <div class="feature">
+      <div><div class="kicker">Sources</div><h3>Des photos venues de partout</h3></div>
+      <ul>
+        <li><b>Dossiers et fichiers.</b> Faites glisser des dossiers ou des photos sur la fenêtre. Les sous-dossiers sont inclus.</li>
+        <li><b>Apple Photos.</b> Ajoutez n'importe quel album, y compris Favoris et les albums partagés.</li>
+        <li><b>Choisissez avant d'envoyer.</b> Un sélecteur montre toutes les photos trouvées, groupées par dossier ou album, avec des coches pour en écarter.</li>
+        <li><b>Albums connectés.</b> Connectez un album partagé iCloud, ou un album Google Photos par son lien de partage (sans connexion à Google). Une actualisation aligne la TV sur l'album, et les photos que vous décochez ne reviennent pas.</li>
+      </ul>
+    </div>
+
+    <div class="feature">
+      <div><div class="kicker">Programmation</div><h3>De l'art renouvelé sans lever le petit doigt</h3></div>
+      <ul>
+        <li><b>Actualisation programmée.</b> Toutes les quelques minutes, toutes les heures, toutes les 6 heures, chaque jour à heure fixe ou chaque semaine. Si le Mac était en veille, l'actualisation a lieu peu après son réveil, et elle est retentée si la TV est injoignable.</li>
+        <li><b>Albums par jour.</b> Donnez à chaque album ses jours de la semaine. À l'heure du changement, les albums du jour arrivent et les autres s'en vont.</li>
+        <li><b>Mélanger.</b> Mêlez les photos de tous les albums du jour, et lancez le diaporama du mode Art dans le désordre ou dans l'ordre.</li>
+        <li><b>Présent dans la barre des menus.</b> Fermez la fenêtre et PixtureFrame continue de travailler, avec l'actualisation immédiate et l'heure de la prochaine à portée de clic. L'app peut aussi s'ouvrir à la connexion.</li>
+      </ul>
+    </div>
+
+    <div class="feature">
+      <div><div class="kicker">Sélection</div><h3>Seulement les photos qui méritent un cadre</h3></div>
+      <ul>
+        <li><b>Ignorer les doublons.</b> Les photos déjà sur la TV sont reconnues à leur contenu, même renommées ou déplacées, et ne sont pas renvoyées.</li>
+        <li><b>Photos similaires.</b> Les rafales et les photos quasi identiques sont groupées. Une seule est gardée, les autres sont décochées avec l'étiquette « Similaire ». La correspondance peut être stricte, équilibrée ou large.</li>
+        <li><b>Suggérer d'ignorer les photos sans intérêt.</b> <span class="tag new">Nouveau</span> Photos floues, captures d'écran, reçus et images ternes sont signalés sur votre Mac par les modèles intégrés d'Apple. Les photos avec des personnes ou des animaux ne sont jamais signalées.</li>
+        <li><b>Remplacer l'envoi précédent.</b> Retirez ce que vous aviez envoyé la dernière fois, sans toucher aux photos des albums connectés ni à celles ajoutées autrement.</li>
+        <li class="upsell" style="padding-left:18px">✦ Vous voulez que PixtureFrame trouve les photos pour vous ? Les <a href="#plus">Dossiers intelligents par IA</a> sont inclus dans Plus.</li>
+      </ul>
+    </div>
+
+    <div class="feature">
+      <div><div class="kicker">Votre TV</div><h3>Voyez et rangez ce qui est sur la Frame</h3></div>
+      <ul>
+        <li><b>Photos sur la TV.</b> Parcourez tout le contenu de Mes photos sur la Frame, avec aperçus et provenance, et supprimez par lots après confirmation.</li>
+        <li><b>Fonctionne même loin de la TV.</b> PixtureFrame garde sur votre Mac un index de chaque TV : vous voyez ce qu'il y a sur une Frame d'une autre maison, ou en veille, et quand elle a été lue pour la dernière fois.</li>
+        <li><b>Retrouve la TV.</b> Si le routeur donne une nouvelle adresse à la Frame, PixtureFrame la retrouve toute seule et garde le jumelage et l'historique.</li>
+        <li><b>Des messages clairs.</b> Si la Frame est injoignable, vous avez une explication simple et le réglage qui résout le plus souvent le problème.</li>
+      </ul>
+    </div>
+
+    <div class="feature">
+      <div><div class="kicker">Art</div><h3>Tout un musée d'art du domaine public</h3></div>
+      <ul>
+        <li><b>Six collections ouvertes.</b> L'Art Institute of Chicago, le Met (les estampes de Hokusai, par exemple), le Cleveland Museum of Art, la Bibliothèque du Congrès, la photothèque de la NASA et Flickr Commons, tous via leurs API officielles en libre accès.</li>
+        <li><b>Seulement des œuvres vraiment libres.</b> Seules les œuvres que la source indique dans le domaine public, en CC0 ou « sans restriction connue » sont proposées, et chacune garde son titre, son artiste, sa date, ses crédits et sa mention de droits.</li>
+        <li><b>Explorez à votre façon.</b> Affinez par type, catégorie, sujet et artiste, ou partez des Idées toutes prêtes.</li>
+        <li><b>Mêlez-la à vos photos.</b> Glissez quelques œuvres au hasard parmi vos photos, ou enregistrez une collection comme album d'art avec ses propres jours de la semaine.</li>
+      </ul>
+    </div>
+
+    <div class="feature">
+      <div><div class="kicker">Maisons</div><h3>Plusieurs TV et plusieurs lieux</h3></div>
+      <ul>
+        <li><b>Groupées par lieu.</b> La maison avec le salon et la chambre, la maison à la mer avec les siennes. Chaque TV a ses albums, son programme, ses passe-partout, son diaporama, son jumelage et son historique.</li>
+        <li><b>Sait où elle se trouve.</b> PixtureFrame détermine où est votre Mac à son lancement, à un changement de réseau ou au réveil, et ne lance que les actualisations de ce lieu.</li>
+        <li class="upsell" style="padding-left:18px">✦ Vous recevez des invités ou organisez une fête ? Un seul bouton change tous les cadres avec les <a href="#plus">modes Invité et Fête</a> de Plus.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="frames">
+  <div class="wrap">
+    <div class="eyebrow">Au-delà de la Frame TV <span class="tag new">Nouveau</span></div>
+    <h2>Une photothèque, de nombreux cadres</h2>
+    <p class="section-lede">PixtureFrame envoie désormais les mêmes photos à d'autres écrans, chacune préparée comme il le faut pour cet écran. Les autres cadres peuvent suivre le programme d'une TV et changer en même temps qu'elle.</p>
+    <div class="frames">
+      <div class="frame"><b>Samsung Frame TV</b><span>2022 et après, sur votre réseau domestique</span></div>
+      <div class="frame"><b>Fraimic</b><span>Encre électronique couleur, avec des photos tramées pour sa dalle à 6 couleurs</span></div>
+      <div class="frame"><b>NETGEAR Meural Canvas</b><span>Envoi direct au Canvas sur votre réseau</span></div>
+      <div class="frame"><b>Album Google Photos</b><span>Un album que PixtureFrame tient à jour, pour les cadres et écrans qui affichent Google Photos</span></div>
+      <div class="frame"><b>Cadres par e-mail</b><span>Pour les cadres qui reçoivent les photos par e-mail</span></div>
+      <div class="frame"><b>Dossier ou USB</b><span>Pour les cadres qui lisent un dossier ou une clé USB</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="plus-band" id="plus">
+  <div class="wrap">
+    <div class="eyebrow" style="color:#b9bdf0">Options payantes</div>
+    <h2>PixtureFrame Plus</h2>
+    <p class="section-lede">Tout ce qui précède fait partie de PixtureFrame. Plus ajoute des modes pour quand la maison est pleine, et une IA qui trouve les bonnes photos pour vous.</p>
+    <div class="plus-grid">
+      <div class="pcard">
+        <h3>Mode Invité</h3>
+        <div class="sub">Pour les visiteurs et les locations</div>
+        <ul>
+          <li>Un seul bouton remplace les photos de famille par une vitrine sans aucun visage.</li>
+          <li>Dix thèmes : montagnes, plage et littoral, grandes villes, forêt, lacs et rivières, désert, hiver, couchers de soleil, jardins et architecture.</li>
+          <li>Composé de vos propres photos de paysages et de photos Unsplash, avec les crédits affichés.</li>
+          <li>Revenez à Maison et vos albums réapparaissent.</li>
+        </ul>
+      </div>
+      <div class="pcard">
+        <h3>Mode Fête</h3>
+        <div class="sub">Tous les cadres montrent l'événement</div>
+        <ul>
+          <li>N'affichez que les photos choisies pour une fête, un mariage ou une réunion de famille.</li>
+          <li>Les invités scannent un code QR sur la TV pour ajouter leurs photos depuis leur téléphone.</li>
+          <li>Ensuite, chacun reçoit un lien vers toutes les photos de la fête.</li>
+          <li>Fonctionne avec toutes les TV et tous les cadres qui suivent.</li>
+        </ul>
+      </div>
+      <div class="pcard">
+        <h3>Dossiers intelligents par IA</h3>
+        <div class="sub">Décrivez-le, il se remplit tout seul</div>
+        <ul>
+          <li>Demandez « paysages de plage en noir et blanc » ou « les enfants au lac » et PixtureFrame les trouve dans toute votre photothèque. Pour l'instant, les descriptions se font en anglais.</li>
+          <li>Des règles pour les personnes, la couleur ou le noir et blanc, le format paysage uniquement et le degré d'exigence.</li>
+          <li>Tout se passe sur votre Mac avec les modèles intégrés d'Apple : vos photos restent privées.</li>
+        </ul>
+      </div>
+    </div>
+    <table class="compare">
+      <thead><tr><th>Ce que vous obtenez</th><th class="c">PixtureFrame</th><th class="c">Plus</th></tr></thead>
+      <tbody>
+        <tr><td>Recadrage intelligent, fond flou, passe-partout et format 4K</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Dossiers, Apple Photos et albums connectés</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Actualisations programmées et albums par jour</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Détection des doublons, des photos similaires et sans intérêt</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Art du domaine public de six collections</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Plusieurs TV et lieux, autres cadres</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
+        <tr><td>Mode Invité avec dix thèmes</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+        <tr><td>Mode Fête avec envoi des invités par code QR</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+        <tr><td>Dossiers intelligents par IA</td><td class="c no">–</td><td class="c yes">✓</td></tr>
+      </tbody>
+    </table>
+    <div class="pricing-note">Le prix de Plus sera annoncé au lancement.</div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="wrap">
+    <div class="eyebrow">Prévu</div>
+    <h2>La suite</h2>
+    <p class="section-lede">Où va PixtureFrame. Les projets peuvent changer, et rien ici n'a encore de date.</p>
+    <div class="roadmap">
+      <div class="rm"><div class="when">Prévu</div><h3>Aura, Google TV et Nest Hub</h3><p>Utilisez l'album Google Photos que PixtureFrame tient à jour pour alimenter les cadres Aura, le mode ambiant de Google TV (y compris les TV d'art de TCL) et les écrans Nest Hub.</p></div>
+      <div class="rm"><div class="when">Prévu</div><h3>Mode professionnel et hôtellerie</h3><p>Une console pour les hôtels et locations de vacances avec de nombreux cadres : passez les chambres à l'art pour invités à l'arrivée et revenez en arrière au départ, via des logiciels de gestion comme Cloudbeds, Mews, Guesty, Hostaway et OwnerRez.</p></div>
+      <div class="rm"><div class="when">Prévu</div><h3>Dossiers intelligents avec renfort cloud</h3><p>Un renfort facultatif pour une correspondance par IA plus précise sur les très grandes photothèques, en plus de la correspondance privée sur l'appareil.</p></div>
+      <div class="rm"><div class="when">À l'étude</div><h3>Photothèque Google Photos</h3><p>Choisissez des photos dans toute votre photothèque Google Photos, ou importez une archive Google Takeout, au-delà des liens d'albums partagés.</p></div>
+      <div class="rm"><div class="when">À l'étude</div><h3>iPhone et iPad</h3><p>Gérez vos cadres et vos albums depuis votre téléphone.</p></div>
+      <div class="rm"><div class="when">À l'étude</div><h3>App d'affichage pour Android TV</h3><p>Une app PixtureFrame pour les écrans Google TV et Android TV qui affiche directement vos œuvres.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="faq">
+  <div class="wrap">
+    <div class="eyebrow">Questions</div>
+    <h2>FAQ</h2>
+    <div class="faq">
+      <details><summary>Avec quelles TV est-ce compatible ?</summary><p>Les Samsung Frame TV de 2022 et après, sur le même réseau que votre Mac. Fraimic, NETGEAR Meural Canvas et les cadres qui utilisent Google Photos, l'e-mail ou un dossier sont aussi pris en charge.</p></details>
+      <details><summary>Mes photos vont-elles dans le cloud ?</summary><p>Non. PixtureFrame prépare les photos sur votre Mac et les envoie directement à la TV par votre réseau domestique. L'analyse des photos pour le cadrage, les photos similaires et les Dossiers intelligents se fait sur votre Mac. Seules les fonctions que vous activez et qui ont besoin d'Internet, comme les albums Google Photos ou les envois des invités d'une fête, transmettent quelque chose en ligne.</p></details>
+      <details><summary>Mon Mac doit-il rester allumé ?</summary><p>Les actualisations programmées ont lieu quand PixtureFrame est ouverte. Si le Mac était en veille à l'heure prévue, l'actualisation a lieu peu après son réveil.</p></details>
+      <details><summary>Ma Frame disparaît du réseau en mode Art.</summary><p>Activez « Allumer avec le mobile » sur la TV dans Paramètres › Tous les paramètres › Connexion › Réseau › Paramètres Expert (sur les Frame de 2021 et antérieures, Paramètres › Général › Réseau › Paramètres Expert). La Frame reste ainsi joignable en mode Art.</p></details>
+      <details><summary>Est-ce que l'app supprimera des photos ajoutées autrement ?</summary><p>Non. PixtureFrame ne retire que les photos qu'elle a envoyées elle-même, et seulement si vous le demandez ou si un album connecté ne les contient plus.</p></details>
+      <details><summary>Combien ça coûte ?</summary><p>Les prix de PixtureFrame et de PixtureFrame Plus seront annoncés au lancement.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="get">
+  <div class="wrap">
+    <div class="eyebrow">Obtenir PixtureFrame</div>
+    <h2>Rejoignez la bêta sur TestFlight</h2>
+    <p class="section-lede">PixtureFrame est actuellement en bêta, avant son lancement sur le Mac App Store. Laissez votre e-mail et Apple vous enverra une invitation TestFlight pour l'installer sur votre Mac.</p>
+    <div class="actions" style="margin:-16px 0 40px"><a class="btn primary" href="https://projects.kay2ventures.com/#frame-uploader-beta">Rejoindre la bêta TestFlight</a><a class="btn ghost" href="mailto:hello@kay2ventures.com?subject=PixtureFrame%20beta%20invite">Nous écrire</a></div>
+    <div class="req">
+      <div class="hl"><h3>Mac</h3><p>macOS 14 Sonoma ou version ultérieure.</p></div>
+      <div class="hl"><h3>Frame TV</h3><p>Samsung The Frame, 2022 ou après, sur le même réseau que le Mac.</p></div>
+      <div class="hl"><h3>Photos</h3><p>Dossiers, albums Apple Photos, albums partagés iCloud ou liens de partage Google Photos.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <!--languages--><nav class="languages"><a href="/" hreflang="en" lang="en">English</a><a href="/fr/" hreflang="fr" aria-current="true" lang="fr">Français</a><a href="/it/" hreflang="it" lang="it">Italiano</a><a href="/de/" hreflang="de" lang="de">Deutsch</a><a href="/es/" hreflang="es" lang="es">Español</a></nav><!--/languages-->
+    <span>© 2026 PixtureFrame</span>
+    <span>Samsung et The Frame sont des marques de Samsung Electronics. PixtureFrame n'est pas affiliée à Samsung, NETGEAR, Fraimic, Google ou Aura.</span>
+  </div>
+</footer>
+</body>
+</html>

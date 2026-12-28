@@ -12,20 +12,20 @@ enum ArtCatalogError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .needsFlickrKey:
-            return "Flickr Commons needs a free Flickr API key. Get one at flickr.com/services/apps/create, then paste it in Settings › Art."
+            return String(localized: "Flickr Commons needs a free Flickr API key. Get one at flickr.com/services/apps/create, then paste it in Settings › Art.")
         case .needsSearchText:
-            return "Type something to search for, such as “moon” or “Saturn”."
+            return String(localized: "Type something to search for, such as “moon” or “Saturn”.")
         case .httpStatus(let code, let provider):
-            let name = provider?.name ?? "The image server"
-            return "\(name) answered with error \(code). Try again in a minute."
+            let name = provider?.name ?? String(localized: "The image server")
+            return String(localized: "\(name) answered with error \(code). Try again in a minute.")
         case .unreadable(let provider):
-            return "\(provider.name) sent an answer the app couldn't read. Its service may have changed."
+            return String(localized: "\(provider.name) sent an answer the app couldn't read. Its service may have changed.")
         case .service(let message):
             return message
         case .notAnImage:
-            return "The collection didn't send an image for this work."
+            return String(localized: "The collection didn't send an image for this work.")
         case .noImage:
-            return "This work has no image available."
+            return String(localized: "This work has no image available.")
         }
     }
 }
@@ -71,7 +71,7 @@ enum ArtCatalog {
         case .libraryOfCongress: return try await searchLibraryOfCongress(query, page: page)
         case .nasa: return try await searchNASA(query, page: page)
         case .flickrCommons: return try await searchFlickr(query, page: page, userID: flickrUserID)
-        case .unsplash: throw ArtCatalogError.service("Unsplash photos are chosen by Guest mode themes, not searched here.")
+        case .unsplash: throw ArtCatalogError.service(String(localized: "Unsplash photos are chosen by Guest mode themes, not searched here."))
         }
     }
 
@@ -448,7 +448,7 @@ enum ArtCatalog {
             ("nojsoncallback", "1"),
         ]), provider: .flickrCommons)
         if json.string("stat") == "fail" {
-            throw ArtCatalogError.service("Flickr: " + (json.string("message") ?? "the search failed."))
+            throw ArtCatalogError.service(json.string("message").map { "Flickr: \($0)" } ?? String(localized: "The Flickr search failed."))
         }
         let photos = json["photos"] as? JSON ?? [:]
         let records = photos["photo"] as? [JSON] ?? []

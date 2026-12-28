@@ -10,9 +10,9 @@ struct PhotoAdjustment: Codable, Equatable, Sendable {
 
         var label: String {
             switch self {
-            case .automatic: return "Automatic"
-            case .smartCrop: return "Smart crop"
-            case .blurredBackground: return "Blurred fill"
+            case .automatic: return String(localized: "Automatic")
+            case .smartCrop: return String(localized: "Smart crop")
+            case .blurredBackground: return String(localized: "Blurred fill")
             }
         }
     }

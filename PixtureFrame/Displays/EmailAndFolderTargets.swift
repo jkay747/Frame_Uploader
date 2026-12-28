@@ -25,11 +25,11 @@ final class EmailTarget: DisplayTarget {
 
     func prepare() async throws {
         guard address.contains("@") else {
-            throw DisplayError.notSetUp("Enter \(name)'s email address in the Frames window.")
+            throw DisplayError.notSetUp(String(localized: "Enter \(name)'s email address in the Frames window."))
         }
         let available = await MainActor.run { NSSharingService(named: .composeEmail) != nil }
         guard available else {
-            throw DisplayError.notSetUp("This Mac has no mail app set up to send email. Set up Mail, then try again.")
+            throw DisplayError.notSetUp(String(localized: "This Mac has no mail app set up to send email. Set up Mail, then try again."))
         }
     }
 
@@ -63,13 +63,13 @@ final class EmailTarget: DisplayTarget {
             let opened = await MainActor.run { () -> Bool in
                 guard let service = NSSharingService(named: .composeEmail) else { return false }
                 service.recipients = [recipient]
-                service.subject = total > 1 ? "Photos (\(number + 1) of \(total))" : "Photos"
+                service.subject = total > 1 ? String(localized: "Photos (\(number + 1) of \(total))") : String(localized: "Photos")
                 guard service.canPerform(withItems: files) else { return false }
                 service.perform(withItems: files)
                 return true
             }
             guard opened else {
-                throw DisplayError.notSetUp("Couldn't open a new email in your mail app.")
+                throw DisplayError.notSetUp(String(localized: "Couldn't open a new email in your mail app."))
             }
         }
         return ids
@@ -99,24 +99,24 @@ final class FolderExportTarget: DisplayTarget {
 
     func prepare() async throws {
         guard let bookmark else {
-            throw DisplayError.notSetUp("Choose a folder for \(name) in the Frames window.")
+            throw DisplayError.notSetUp(String(localized: "Choose a folder for \(name) in the Frames window."))
         }
         var isStale = false
         guard let url = try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &isStale) else {
-            throw DisplayError.notSetUp("The folder for \(name) can't be found. If it's on a card or drive, plug it in, or choose the folder again.")
+            throw DisplayError.notSetUp(String(localized: "The folder for \(name) can't be found. If it's on a card or drive, plug it in, or choose the folder again."))
         }
         guard url.startAccessingSecurityScopedResource() else {
-            throw DisplayError.notSetUp("PixtureFrame isn't allowed to write to that folder any more. Choose it again in the Frames window.")
+            throw DisplayError.notSetUp(String(localized: "PixtureFrame isn't allowed to write to that folder any more. Choose it again in the Frames window."))
         }
         guard FileManager.default.fileExists(atPath: url.path) else {
             url.stopAccessingSecurityScopedResource()
-            throw DisplayError.notSetUp("\(url.lastPathComponent) isn't connected. Plug in the card or drive, then try again.")
+            throw DisplayError.notSetUp(String(localized: "\(url.lastPathComponent) isn't connected. Plug in the card or drive, then try again."))
         }
         folder = url
     }
 
     func send(_ image: RenderedImage, name: String) async throws -> String {
-        guard let folder else { throw DisplayError.notSetUp("The folder isn't ready.") }
+        guard let folder else { throw DisplayError.notSetUp(String(localized: "The folder isn't ready.")) }
         let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
         var index = existing.count + 1
         var fileName = DisplayFileName.make(name, index: index, ext: image.fileExtension)

@@ -72,16 +72,16 @@ final class ProStore: ObservableObject {
                 await refresh()
             case .success(.unverified(_, let error)):
                 log.error("Unverified purchase: \(error.localizedDescription, privacy: .public)")
-                note = "The App Store couldn't confirm this purchase. Try Restore Purchases in a few minutes."
+                note = String(localized: "The App Store couldn't confirm this purchase. Try Restore Purchases in a few minutes.")
             case .pending:
-                note = "The purchase is waiting for approval. Pro unlocks by itself once it's approved."
+                note = String(localized: "The purchase is waiting for approval. Pro unlocks by itself once it's approved.")
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            note = "The purchase didn't go through: \(error.localizedDescription)"
+            note = String(localized: "The purchase didn't go through: \(error.localizedDescription)")
         }
     }
 
@@ -95,11 +95,11 @@ final class ProStore: ObservableObject {
         do {
             try await AppStore.sync()
             await refresh()
-            if !Premium.isPurchased { note = "No Pro purchase was found for this Apple Account." }
+            if !Premium.isPurchased { note = String(localized: "No Pro purchase was found for this Apple Account.") }
         } catch StoreKitError.userCancelled {
             // Nothing to say.
         } catch {
-            note = "Couldn't check your purchases: \(error.localizedDescription)"
+            note = String(localized: "Couldn't check your purchases: \(error.localizedDescription)")
         }
     }
 

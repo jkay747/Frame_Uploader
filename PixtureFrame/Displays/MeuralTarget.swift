@@ -24,7 +24,7 @@ final class MeuralTarget: DisplayTarget {
 
     private func endpoint(_ path: String) throws -> URL {
         guard !host.isEmpty, let url = URL(string: "http://\(host)/remote/\(path)") else {
-            throw DisplayError.notSetUp("Enter the Meural's IP address in the Other Frames window. It's in the Meural app under the Canvas's settings, or in your router's list of devices.")
+            throw DisplayError.notSetUp(String(localized: "Enter the Meural's IP address in the Other Frames window. It's in the Meural app under the Canvas's settings, or in your router's list of devices."))
         }
         return url
     }
@@ -77,7 +77,7 @@ final class MeuralTarget: DisplayTarget {
         do {
             reply = try await URLSession.shared.upload(for: request, from: body)
         } catch let error as URLError {
-            throw DisplayError.unreachable("\(name) didn't answer at \(host) (\(error.localizedDescription)). Check it's on, awake and on this network.")
+            throw DisplayError.unreachable(String(localized: "\(name) didn't answer at \(host) (\(error.localizedDescription)). Check it's on, awake and on this network."))
         }
         let (data, response) = reply
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -86,7 +86,7 @@ final class MeuralTarget: DisplayTarget {
         if let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
            let result = json["status"] as? String, result != "pass" {
             let reason = json["response"].map { "\($0)" } ?? result
-            throw DisplayError.unreachable("\(name) didn't take the picture: \(reason)")
+            throw DisplayError.unreachable(String(localized: "\(name) didn't take the picture: \(reason)"))
         }
     }
 

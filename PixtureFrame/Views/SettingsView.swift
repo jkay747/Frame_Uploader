@@ -6,7 +6,7 @@ struct SettingsView: View {
     var body: some View {
         VStack(spacing: 0) {
             if tvStore.hasSeveralTVs {
-                TVPicker(title: "Settings for")
+                TVPicker(title: String(localized: "Settings for"))
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
             }
@@ -69,7 +69,7 @@ private struct TVSettingsView: View {
                         .onSubmit { tvHost = AppSettings.normalizedHost(tvHost) }
                     Button("Find Automatically…") { showingFinder = true }
                 }
-                Text("To find the IP address yourself:\n\n" + TVHelp.findIPAddress)
+                Text(String(localized: "To find the IP address yourself:") + "\n\n" + TVHelp.findIPAddress)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -142,7 +142,7 @@ private struct TVSettingsView: View {
         let host = AppSettings.normalizedHost(tvHost)
         tvHost = host
         do {
-            testState = .testing("Connecting… Check your TV and choose Allow if asked.")
+            testState = .testing(String(localized: "Connecting… Check your TV and choose Allow if asked."))
             // Finds the TV again if its address changed, and saves the new one.
             let (client, foundHost) = try await TVLocator.connect(tvID: tvStore.activeTVID) { text in
                 testState = .testing(text)
@@ -164,9 +164,9 @@ private struct TVSettingsView: View {
             if let modelName = info?.device?.modelName {
                 model = " (\(modelName))"
             }
-            let tvName = info?.displayName ?? "your TV"
+            let tvName = info?.displayName ?? String(localized: "your TV")
             name = tvStore.activeTV.name
-            testState = .success("Connected to \(tvName)\(model) at \(foundHost). Art Mode API \(version).")
+            testState = .success(String(localized: "Connected to \(tvName)\(model) at \(foundHost). Art Mode API \(version)."))
         } catch {
             testState = .failure(error.localizedDescription)
         }
@@ -203,10 +203,10 @@ private struct DisplaySettingsView: View {
             Section("Slideshow") {
                 Toggle("Start a slideshow after uploading", isOn: $slideshowEnabled)
                 IntervalPicker(
-                    title: "Change photo",
+                    title: String(localized: "Change photo"),
                     minutes: $slideshowMinutes,
                     presets: SlideshowInterval.options.map { IntervalPreset($0.minutes, $0.label) },
-                    customNote: "The TV's own menu only offers the times above. A custom time is sent to the TV as is; if the TV refuses it, the upload summary says so."
+                    customNote: String(localized: "The TV's own menu only offers the times above. A custom time is sent to the TV as is; if the TV refuses it, the upload summary says so.")
                 )
                 .disabled(!slideshowEnabled)
                 Toggle("Shuffle", isOn: $slideshowShuffle)

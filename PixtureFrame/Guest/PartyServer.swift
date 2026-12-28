@@ -105,12 +105,12 @@ final class PartyServer: @unchecked Sendable {
             switch Self.parse(buffer) {
             case .needMore:
                 if isComplete || buffer.count > Self.maxBodyBytes + 64 * 1024 {
-                    self.respond(connection, status: "413 Payload Too Large", html: self.page(message: "That was too much at once. Try fewer photos at a time."))
+                    self.respond(connection, status: "413 Payload Too Large", html: self.page(message: String(localized: "That was too much at once. Try fewer photos at a time.")))
                 } else {
                     self.receive(on: connection, buffer: buffer)
                 }
             case .tooLarge:
-                self.respond(connection, status: "413 Payload Too Large", html: self.page(message: "That was too much at once. Try fewer photos at a time."))
+                self.respond(connection, status: "413 Payload Too Large", html: self.page(message: String(localized: "That was too much at once. Try fewer photos at a time.")))
             case .bad:
                 self.respond(connection, status: "400 Bad Request", html: "Bad request")
             case .request(let request):
@@ -163,12 +163,12 @@ final class PartyServer: @unchecked Sendable {
             respond(connection, status: "200 OK", html: page(message: nil))
         case ("POST", base + "/upload"):
             guard let type = request.headers["content-type"], let boundary = Self.boundary(from: type) else {
-                respond(connection, status: "400 Bad Request", html: page(message: "Something went wrong. Please try again."))
+                respond(connection, status: "400 Bad Request", html: page(message: String(localized: "Something went wrong. Please try again.")))
                 return
             }
             let submission = Self.submission(from: request.body, boundary: boundary)
             guard !submission.uploads.isEmpty else {
-                respond(connection, status: "200 OK", html: page(message: "Pick at least one photo, then tap Send."))
+                respond(connection, status: "200 OK", html: page(message: String(localized: "Pick at least one photo, then tap Send.")))
                 return
             }
             let handler = self.handler
@@ -177,12 +177,12 @@ final class PartyServer: @unchecked Sendable {
                 let total = submission.uploads.count
                 let message: String
                 if accepted == 0 {
-                    message = "Those didn't come through as photos. Try again, or pick different ones."
+                    message = String(localized: "Those didn't come through as photos. Try again, or pick different ones.")
                 } else {
-                    let thanks = "Thanks! \(accepted) photo\(accepted == 1 ? "" : "s") added. They'll show up on the screen in a minute."
-                    let skipped = total > accepted ? " \(total - accepted) couldn't be read." : ""
-                    let mail = submission.email.isEmpty ? "" : " We'll email you a link to everyone's photos after the party."
-                    message = thanks + skipped + mail
+                    let thanks = String(localized: "Thanks! \(accepted) photos added. They'll show up on the screen in a minute.")
+                    let skipped = total > accepted ? String(localized: "\(total - accepted) couldn't be read.") : ""
+                    let mail = submission.email.isEmpty ? "" : String(localized: "We'll email you a link to everyone's photos after the party.")
+                    message = [thanks, skipped, mail].filter { !$0.isEmpty }.joined(separator: " ")
                 }
                 self.respond(connection, status: "200 OK", html: self.page(message: message))
             }
@@ -269,14 +269,25 @@ final class PartyServer: @unchecked Sendable {
             .replacingOccurrences(of: "\"", with: "&quot;")
     }
 
+    /// The app's language, for the page's lang attribute.
+    private static var language: String { Bundle.main.preferredLocalizations.first ?? "en" }
+
     private func page(message: String?) -> String {
-        let title = Self.escape(partyName)
+        let heading = Self.escape(String(localized: "Add your photos to \(partyName)"))
+        let intro = Self.escape(String(localized: "Pick photos from your phone and they'll join the slideshow on the screen."))
+        let photosLabel = Self.escape(String(localized: "Photos"))
+        let nameLabel = Self.escape(String(localized: "Your name"))
+        let optional = Self.escape(String(localized: "(optional)"))
+        let emailLabel = Self.escape(String(localized: "Email"))
+        let emailNote = Self.escape(String(localized: "(optional, to get a link to everyone's photos afterwards)"))
+        let send = Self.escape(String(localized: "Send Photos"))
+        let privacy = Self.escape(String(localized: "Your photos go to the host's Mac on this Wi-Fi network, not to the internet. Your email is only used to send you the link."))
         let note = message.map { "<p class=\"note\">\(Self.escape($0))</p>" } ?? ""
         return """
         <!DOCTYPE html>
-        <html lang="en"><head><meta charset="utf-8">
+        <html lang="\(Self.language)"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Add your photos to \(title)</title>
+        <title>\(heading)</title>
         <style>
         body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:24px;background:#111;color:#f5f5f5;max-width:520px;margin:auto}
         h1{font-size:1.6em;margin:.2em 0}p{line-height:1.45;color:#ccc}
@@ -287,19 +298,19 @@ final class PartyServer: @unchecked Sendable {
         .note{background:#2c2c2e;padding:14px;border-radius:10px;color:#fff}
         small{color:#999}
         </style></head><body>
-        <h1>🎉 Add your photos to \(title)</h1>
-        <p>Pick photos from your phone and they'll join the slideshow on the screen.</p>
+        <h1>🎉 \(heading)</h1>
+        <p>\(intro)</p>
         \(note)
         <form method="post" action="/p/\(token)/upload" enctype="multipart/form-data">
-        <label for="photos">Photos</label>
+        <label for="photos">\(photosLabel)</label>
         <input id="photos" type="file" name="photos" accept="image/*" multiple required>
-        <label for="name">Your name <small>(optional)</small></label>
+        <label for="name">\(nameLabel) <small>\(optional)</small></label>
         <input id="name" type="text" name="name" maxlength="60" autocomplete="name">
-        <label for="email">Email <small>(optional, to get a link to everyone's photos afterwards)</small></label>
+        <label for="email">\(emailLabel) <small>\(emailNote)</small></label>
         <input id="email" type="email" name="email" maxlength="120" autocomplete="email">
-        <button type="submit">Send Photos</button>
+        <button type="submit">\(send)</button>
         </form>
-        <p><small>Your photos go to the host's Mac on this Wi-Fi network, not to the internet. Your email is only used to send you the link.</small></p>
+        <p><small>\(privacy)</small></p>
         </body></html>
         """
     }

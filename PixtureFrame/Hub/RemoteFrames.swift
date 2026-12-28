@@ -68,13 +68,13 @@ final class RemoteFrames: ObservableObject {
 
     /// Sends photos to a hub's frame, cropped as they are in the list. Ones already sent are skipped.
     func send(_ items: [PhotoItem], to frame: HubFrame) async {
-        await run("Getting ready…") {
+        await run(String(localized: "Getting ready…")) {
             let folder = try await HubCloud.folder(hubID: frame.hubId, frameID: frame.id)
             var known = Set(try await HubCloud.photos(hubID: frame.hubId, frameID: frame.id).map(\.fingerprint))
             var sent = 0, skipped = 0
             var failures: [String] = []
             for (index, item) in items.enumerated() {
-                self.progress = "Sending \(index + 1) of \(items.count)…"
+                self.progress = String(localized: "Sending \(index + 1) of \(items.count)…")
                 do {
                     if try await self.send(item, to: frame, folder: folder, known: &known) { sent += 1 } else { skipped += 1 }
                 } catch PartyCloudError.signedOut {
@@ -84,12 +84,13 @@ final class RemoteFrames: ObservableObject {
                 }
             }
             var parts: [String] = []
-            if sent > 0 { parts.append("Sent \(sent) photo\(sent == 1 ? "" : "s"). The hub puts \(sent == 1 ? "it" : "them") on “\(frame.name)” next time it checks.") }
-            if skipped > 0 { parts.append("\(skipped) had already been sent.") }
+            if sent > 0 { parts.append(String(localized: "Sent \(sent) photos. The hub puts them on “\(frame.name)” next time it checks.")) }
+            if skipped > 0 { parts.append(String(localized: "\(skipped) had already been sent.")) }
             self.note = parts.isEmpty ? nil : parts.joined(separator: " ")
             if let first = failures.first {
-                let more = failures.count > 1 ? " (and \(failures.count - 1) more)" : ""
-                throw PartyCloudError.server("Couldn't send \(first)\(more)")
+                throw PartyCloudError.server(failures.count > 1
+                    ? String(localized: "Couldn't send \(first) (and \(failures.count - 1) more)")
+                    : String(localized: "Couldn't send \(first)"))
             }
         }
     }
@@ -128,7 +129,7 @@ final class RemoteFrames: ObservableObject {
 
     /// Takes sent pictures back; the hub removes them from the TV.
     func remove(_ doomed: [HubPhoto]) async {
-        await run("Removing…") {
+        await run(String(localized: "Removing…")) {
             for start in stride(from: 0, to: doomed.count, by: 100) {
                 let batch = doomed[start..<min(start + 100, doomed.count)]
                 try await HubCloud.delete("hub_photos", where: "id=in.(\(batch.map(\.id.uuidString).joined(separator: ",")))")
@@ -140,7 +141,7 @@ final class RemoteFrames: ObservableObject {
     // MARK: - Settings
 
     func setMode(_ mode: FrameMode, on hub: HubInfo) async {
-        await run("Saving…") {
+        await run(String(localized: "Saving…")) {
             try await HubCloud.update("hubs", where: "id=eq.\(hub.id.uuidString)", [
                 "wanted": try HubCloud.json(HubWanted(mode: mode.rawValue)),
                 "wanted_id": UUID().uuidString,
@@ -150,7 +151,7 @@ final class RemoteFrames: ObservableObject {
     }
 
     func change(_ frame: HubFrame, _ wanted: HubWanted) async {
-        await run("Saving…") {
+        await run(String(localized: "Saving…")) {
             let merged = frame.isPending ? wanted.merged(over: frame.wanted) : wanted
             try await HubCloud.update("hub_frames", where: "hub_id=eq.\(frame.hubId.uuidString)&id=eq.\(frame.id.uuidString)", [
                 "wanted": try HubCloud.json(merged),
@@ -163,7 +164,7 @@ final class RemoteFrames: ObservableObject {
     /// Removes a hub and everything sent to it from the account. The hub switches itself off;
     /// pictures already on its TVs stay.
     func removeHub(_ hub: HubInfo) async {
-        await run("Removing…") {
+        await run(String(localized: "Removing…")) {
             var files: [String] = []
             for frame in try await HubCloud.frames(of: hub.id) {
                 files += try await HubCloud.photos(hubID: hub.id, frameID: frame.id).flatMap { [$0.storagePath, $0.thumbPath] }

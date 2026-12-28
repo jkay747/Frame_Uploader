@@ -25,34 +25,36 @@ enum FrameTVError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidHost(let host):
-            return "“\(host)” isn't a valid TV address."
+            return String(localized: "“\(host)” isn't a valid TV address.")
         case .notConnected:
-            return "Not connected to the TV."
+            return String(localized: "Not connected to the TV.")
         case .unauthorized:
-            return "The TV refused the connection. Try again and select Allow on the TV when it asks."
+            return String(localized: "The TV refused the connection. Try again and select Allow on the TV when it asks.")
         case .awaitingApproval:
-            return "Your Frame is waiting for you to allow PixtureFrame. Press the power button on the TV remote to leave Art Mode, try again, and select Allow when the TV asks. If it never asks, open Settings › All Settings › Connection › External Device Manager › Device Connection Manager on the TV: set Access Notification to First Time Only (when it's Off, the TV ignores new apps without asking), and in Device List set PixtureFrame to Allow."
+            return String(localized: "Your Frame is waiting for you to allow PixtureFrame. Press the power button on the TV remote to leave Art Mode, try again, and select Allow when the TV asks. If it never asks, open Settings › All Settings › Connection › External Device Manager › Device Connection Manager on the TV: set Access Notification to First Time Only (when it's Off, the TV ignores new apps without asking), and in Device List set PixtureFrame to Allow.")
         case .connectionLost(let reason):
-            return "Lost the connection to the TV (\(reason)). Make sure the TV is on or in Art Mode."
+            return String(localized: "Lost the connection to the TV (\(reason)). Make sure the TV is on or in Art Mode.")
         case .timeout(let what):
-            return "The TV didn't respond in time (\(what))."
+            return String(localized: "The TV didn't respond in time (\(what)).")
         case .tvError("send_image", let code):
-            return "The TV refused this photo (Samsung error \(code)). Its photo storage may be full. Try deleting some photos from My Photos on the TV, then upload again."
+            return String(localized: "The TV refused this photo (Samsung error \(code)). Its photo storage may be full. Try deleting some photos from My Photos on the TV, then upload again.")
         case .tvError("change_matte", let code):
-            return "The TV couldn't apply the mat to this photo (Samsung error \(code))."
+            return String(localized: "The TV couldn't apply the mat to this photo (Samsung error \(code)).")
         case .tvError(let request, let code):
-            return "The TV rejected the “\(request)” request (Samsung error \(code))."
+            return String(localized: "The TV rejected the “\(request)” request (Samsung error \(code)).")
         case .badResponse(let what):
-            return "Unexpected response from the TV (\(what))."
+            return String(localized: "Unexpected response from the TV (\(what)).")
         case .localNetworkDenied:
-            return "macOS is blocking PixtureFrame from your local network, so it can't reach the TV. Turn on PixtureFrame in System Settings › Privacy & Security › Local Network, then try again."
+            return String(localized: "macOS is blocking PixtureFrame from your local network, so it can't reach the TV. Turn on PixtureFrame in System Settings › Privacy & Security › Local Network, then try again.")
         case .uploadNotConfirmed:
-            return "The photo was sent, but the TV never confirmed it saved it. The TV may have gone to sleep or been busy. Try uploading it again."
+            return String(localized: "The photo was sent, but the TV never confirmed it saved it. The TV may have gone to sleep or been busy. Try uploading it again.")
         case .tvNotFound(let lastHost):
-            let last = lastHost.isEmpty ? "" : " It was last at \(lastHost)."
-            return "Couldn't find your Frame TV on the network.\(last) Make sure it's on or in Art Mode and on the same Wi-Fi as this Mac, then try again."
+            if !lastHost.isEmpty {
+                return String(localized: "Couldn't find your Frame TV on the network. It was last at \(lastHost). Make sure it's on or in Art Mode and on the same Wi-Fi as this Mac, then try again.")
+            }
+            return String(localized: "Couldn't find your Frame TV on the network. Make sure it's on or in Art Mode and on the same Wi-Fi as this Mac, then try again.")
         case .severalTVsFound(let names):
-            return "Found more than one Frame TV (\(names.joined(separator: ", "))). Choose yours in Settings with “Find Automatically…”."
+            return String(localized: "Found more than one Frame TV (\(names.joined(separator: ", "))). Choose yours in Settings with “Find Automatically…”.")
         }
     }
 
@@ -211,7 +213,7 @@ actor FrameArtClient {
                 throw FrameTVError.unauthorized
             case "ms.error":
                 let detail = (message.json["data"] as? [String: Any])?["message"] as? String
-                throw FrameTVError.connectionLost(detail ?? "TV reported an error")
+                throw FrameTVError.connectionLost(detail ?? String(localized: "TV reported an error"))
             default:
                 return false
             }
@@ -223,9 +225,9 @@ actor FrameArtClient {
         let started = ContinuousClock.now
 
         do {
-            let message = try await wait(for: connected, timeout: .seconds(60), label: "waiting for the TV to allow the connection")
+            let message = try await wait(for: connected, timeout: .seconds(60), label: String(localized: "waiting for the TV to allow the connection"))
             // Most firmware follows up with "ready"; tolerate ones that don't.
-            _ = try? await wait(for: ready, timeout: .seconds(5), label: "art channel")
+            _ = try? await wait(for: ready, timeout: .seconds(5), label: String(localized: "art channel"))
             return (message.json["data"] as? [String: Any])?["token"] as? String
         } catch {
             resolve(ready, with: .failure(CancellationError()))
@@ -264,7 +266,7 @@ actor FrameArtClient {
     /// Content IDs of the photos in a category ("My Photos" by default).
     func contentIDs(category: String = FrameArtClient.myPhotosCategory) async throws -> [String] {
         let reply = try await request("get_content_list", ["category": category])
-        let items = try Self.decodeList(reply["content_list"], what: "content list")
+        let items = try Self.decodeList(reply["content_list"], what: String(localized: "content list"))
         return items
             .filter { ($0["category_id"] as? String).map { $0 == category } ?? true }
             .compactMap { $0["content_id"] as? String }
@@ -273,7 +275,7 @@ actor FrameArtClient {
     /// The photos in a category ("My Photos" by default), newest first, with what the TV knows about each.
     func artworks(category: String = FrameArtClient.myPhotosCategory) async throws -> [TVArtwork] {
         let reply = try await request("get_content_list", ["category": category])
-        let items = try Self.decodeList(reply["content_list"], what: "content list")
+        let items = try Self.decodeList(reply["content_list"], what: String(localized: "content list"))
         let artworks = items
             .filter { ($0["category_id"] as? String).map { $0 == category } ?? true }
             .compactMap { item -> TVArtwork? in
@@ -329,7 +331,7 @@ actor FrameArtClient {
             "id": connectionID,
         ] as [String: Any]
         let reply = try await request(name, payload, id: connectionID, requiring: "conn_info", timeout: .seconds(30))
-        let (ip, port, secured, _) = try Self.socketInfo(reply["conn_info"], what: "preview connection info")
+        let (ip, port, secured, _) = try Self.socketInfo(reply["conn_info"], what: String(localized: "preview connection info"))
 
         let connection = try await D2DSocket.open(host: ip, port: port, secured: secured)
         defer { connection.cancel() }
@@ -344,14 +346,14 @@ actor FrameArtClient {
                 let lengthBytes = try await D2DSocket.receive(exactly: 4, over: connection)
                 let headerLength = lengthBytes.reduce(0) { $0 << 8 | Int($1) }
                 guard headerLength > 0, headerLength < 64 * 1024 else {
-                    throw FrameTVError.badResponse("preview header")
+                    throw FrameTVError.badResponse(String(localized: "preview header"))
                 }
                 let headerData = try await D2DSocket.receive(exactly: headerLength, over: connection)
                 guard let header = TVMessage.parse(headerData)?.json,
                       let fileLength = Self.int(header["fileLength"]),
                       fileLength >= 0, fileLength < 50 * 1024 * 1024
                 else {
-                    throw FrameTVError.badResponse("preview header")
+                    throw FrameTVError.badResponse(String(localized: "preview header"))
                 }
                 let number = Self.int(header["num"]) ?? next
                 total = Self.int(header["total"]) ?? total
@@ -394,12 +396,12 @@ actor FrameArtClient {
         )
         let readyAt = clock.now
 
-        let info = try Self.decodeObject(ready["conn_info"], what: "upload connection info")
+        let info = try Self.decodeObject(ready["conn_info"], what: String(localized: "upload connection info"))
         guard let ip = info["ip"] as? String,
               let port = (info["port"] as? Int) ?? Int(info["port"] as? String ?? ""),
               let key = info["key"] as? String
         else {
-            throw FrameTVError.badResponse("upload connection info is incomplete")
+            throw FrameTVError.badResponse(String(localized: "upload connection info is incomplete"))
         }
         let secured = (info["secured"] as? Bool) ?? ((info["secured"] as? String)?.lowercased() == "true")
 
@@ -453,12 +455,12 @@ actor FrameArtClient {
 
         let reply: TVMessage
         do {
-            reply = try await wait(for: added, timeout: .seconds(120), label: "TV saving the photo")
+            reply = try await wait(for: added, timeout: .seconds(120), label: String(localized: "TV saving the photo"))
         } catch FrameTVError.timeout {
             throw FrameTVError.uploadNotConfirmed
         }
         guard let contentID = reply.d2d?["content_id"] as? String else {
-            throw FrameTVError.badResponse("no content ID for the uploaded photo")
+            throw FrameTVError.badResponse(String(localized: "no content ID for the uploaded photo"))
         }
         let kilobytes = jpeg.count / 1024
         let timing = "TV ready after \(readyAt - started), transfer \(sentAt - readyAt), TV saved after \(clock.now - sentAt)"
@@ -525,9 +527,9 @@ actor FrameArtClient {
     /// Mat styles and colors the TV supports.
     func matteOptions() async throws -> (types: [String], colors: [String]) {
         let reply = try await request("get_matte_list")
-        let types = try Self.decodeList(reply["matte_type_list"] ?? reply["matte_list"], what: "mat styles")
+        let types = try Self.decodeList(reply["matte_type_list"] ?? reply["matte_list"], what: String(localized: "mat styles"))
             .compactMap { $0["matte_type"] as? String ?? Self.firstString(in: $0) }
-        let colors = ((try? Self.decodeList(reply["matte_color_list"], what: "mat colors")) ?? [])
+        let colors = ((try? Self.decodeList(reply["matte_color_list"], what: String(localized: "mat colors"))) ?? [])
             .compactMap { $0["color"] as? String ?? Self.firstString(in: $0) }
         return (types, colors)
     }
@@ -733,7 +735,7 @@ actor FrameArtClient {
     private static func socketInfo(_ value: Any?, what: String) throws -> (ip: String, port: Int, secured: Bool, key: String?) {
         let info = try decodeObject(value, what: what)
         guard let ip = info["ip"] as? String, let port = int(info["port"]) else {
-            throw FrameTVError.badResponse("\(what) is incomplete")
+            throw FrameTVError.badResponse(String(localized: "\(what) is incomplete"))
         }
         let secured = (info["secured"] as? Bool) ?? ((info["secured"] as? String)?.lowercased() == "true")
         return (ip, port, secured, info["key"] as? String)

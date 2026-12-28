@@ -118,24 +118,24 @@ struct PhotoSelectionView: View {
     }
 
     private var summaryLine: String {
-        if loading { return "Finding photos…" }
+        if loading { return String(localized: "Finding photos…") }
         if errorMessage != nil { return "" }
-        var parts = ["\(selectedCount) of \(items.count) photo\(items.count == 1 ? "" : "s") selected"]
+        var parts = [String(localized: "\(selectedCount) of \(items.count) photos selected")]
         if checkingSimilar {
-            parts.append("looking for similar photos (\(similarChecked) of \(items.count))…")
+            parts.append(String(localized: "looking for similar photos (\(similarChecked) of \(items.count))…"))
         } else {
             let similar = items.filter { isSimilarDuplicate($0.id) }.count
-            if similar > 0 { parts.append("\(similar) look like another photo and start unticked") }
+            if similar > 0 { parts.append(String(localized: "\(similar) look like another photo and start unticked")) }
         }
         if skipBoring {
             if checkingBoring {
-                parts.append("looking for boring photos (\(boringChecked) of \(items.count))…")
+                parts.append(String(localized: "looking for boring photos (\(boringChecked) of \(items.count))…"))
             } else {
                 let count = items.filter { boring[$0.id]?.isBoring == true }.count
                 if count > 0 {
                     parts.append(mode == .editAlbum
-                                 ? "\(count) look boring"
-                                 : "\(count) look boring and start unticked")
+                                 ? String(localized: "\(count) look boring")
+                                 : String(localized: "\(count) look boring and start unticked"))
                 }
             }
         }
@@ -218,7 +218,7 @@ struct PhotoSelectionView: View {
     private func sectionHeader(_ section: Section) -> some View {
         let selected = section.items.filter { !excluded.contains($0.id) }.count
         return HStack(spacing: 10) {
-            Text(section.name.isEmpty ? "Photos" : section.name)
+            Text(section.name.isEmpty ? String(localized: "Photos") : section.name)
                 .font(.subheadline.weight(.semibold))
             Text("\(selected) of \(section.items.count)")
                 .font(.caption)
@@ -270,11 +270,10 @@ struct PhotoSelectionView: View {
     }
 
     private var confirmTitle: String {
-        let photos = "\(selectedCount) Photo\(selectedCount == 1 ? "" : "s")"
         switch mode {
-        case .addToList: return "Add \(photos)"
-        case .connectAlbums: return "Connect and Upload \(photos)"
-        case .editAlbum: return "Save and Update TV"
+        case .addToList: return String(localized: "Add \(selectedCount) Photos")
+        case .connectAlbums: return String(localized: "Connect and Upload \(selectedCount) Photos")
+        case .editAlbum: return String(localized: "Save and Update TV")
         }
     }
 
@@ -512,8 +511,8 @@ private struct SelectableThumbnail: View {
 
     private var helpText: String {
         var text = item.name
-        if let similarTo { text += "\nLooks like \(similarTo), so it starts unticked. Click to include it anyway." }
-        if let boringReason { text += "\nLooks boring (\(boringReason)). Click to include it anyway." }
+        if let similarTo { text += "\n" + String(localized: "Looks like \(similarTo), so it starts unticked. Click to include it anyway.") }
+        if let boringReason { text += "\n" + String(localized: "Looks boring (\(boringReason)). Click to include it anyway.") }
         return text
     }
 }

@@ -13,7 +13,7 @@ struct OpenAIImageClient {
     /// Paints `prompt` and returns the picture (PNG).
     func generate(prompt: String, portrait: Bool) async throws -> Data {
         guard !apiKey.isEmpty else {
-            throw AIArtError.notSetUp("Add your OpenAI API key under Settings in the AI Art window.")
+            throw AIArtError.notSetUp(String(localized: "Add your OpenAI API key under Settings in the AI Art window."))
         }
         var request = URLRequest(url: URL(string: "https://api.openai.com/v1/images/generations")!)
         request.httpMethod = "POST"
@@ -33,11 +33,11 @@ struct OpenAIImageClient {
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         guard (200..<300).contains(status) else {
             let message = (json?["error"] as? [String: Any])?["message"] as? String
-            if status == 401 { throw AIArtError.rejected("OpenAI didn't accept the API key. Check it under Settings.") }
-            throw AIArtError.rejected("OpenAI answered with error \(status)\(message.map { ": \($0)" } ?? ".")")
+            if status == 401 { throw AIArtError.rejected(String(localized: "OpenAI didn't accept the API key. Check it under Settings.")) }
+            throw AIArtError.rejected(message.map { String(localized: "OpenAI answered with error \(status): \($0)") } ?? String(localized: "OpenAI answered with error \(status)."))
         }
         guard let first = (json?["data"] as? [[String: Any]])?.first else {
-            throw AIArtError.rejected("OpenAI sent no picture back.")
+            throw AIArtError.rejected(String(localized: "OpenAI sent no picture back."))
         }
         if let base64 = first["b64_json"] as? String, let png = Data(base64Encoded: base64) {
             return png
@@ -46,7 +46,7 @@ struct OpenAIImageClient {
             let (png, _) = try await AIArtHTTP.send(URLRequest(url: url), service: "OpenAI")
             return png
         }
-        throw AIArtError.rejected("OpenAI sent no picture back.")
+        throw AIArtError.rejected(String(localized: "OpenAI sent no picture back."))
     }
 }
 
@@ -67,7 +67,7 @@ struct FraimicVoiceArtClient {
 
     func generate(recording wav: Data, portrait: Bool) async throws -> Data {
         guard !deviceKey.isEmpty else {
-            throw AIArtError.notSetUp("Add your Fraimic's device key under Settings in the AI Art window.")
+            throw AIArtError.notSetUp(String(localized: "Add your Fraimic's device key under Settings in the AI Art window."))
         }
         var identity: [String: Any] = ["device_key": deviceKey]
         if !userID.isEmpty { identity["user_id"] = userID }
@@ -77,7 +77,7 @@ struct FraimicVoiceArtClient {
         guard let uploadLink = grant["url"] as? String, let uploadURL = URL(string: uploadLink),
               uploadURL.scheme == "https", let key = grant["key"] as? String
         else {
-            throw AIArtError.rejected((grant["message"] as? String).map { "Fraimic: \($0)" } ?? "Fraimic didn't give an upload address.")
+            throw AIArtError.rejected((grant["message"] as? String).map { String(localized: "Fraimic: \($0)") } ?? String(localized: "Fraimic didn't give an upload address."))
         }
         let fields = grant["fields"] as? [String: String] ?? [:]
 
@@ -98,7 +98,7 @@ struct FraimicVoiceArtClient {
         let (_, uploadResponse) = try await AIArtHTTP.send(upload, service: "Fraimic")
         let uploadStatus = (uploadResponse as? HTTPURLResponse)?.statusCode ?? 0
         guard [200, 201, 204].contains(uploadStatus) else {
-            throw AIArtError.rejected("Fraimic didn't take the recording (error \(uploadStatus)).")
+            throw AIArtError.rejected(String(localized: "Fraimic didn't take the recording (error \(uploadStatus))."))
         }
 
         // 3. Transcribe, paint and convert for the panel.
@@ -107,11 +107,11 @@ struct FraimicVoiceArtClient {
         finalize["orientation"] = portrait ? "portrait" : "landscape"
         let result = try await postJSON("/api/v1/upload/audio/finalize", finalize, timeout: 300)
         guard let panelLink = result["presigned_url"] as? String, let panelURL = URL(string: panelLink), panelURL.scheme == "https" else {
-            throw AIArtError.rejected((result["message"] as? String).map { "Fraimic: \($0)" } ?? "Fraimic sent no picture back.")
+            throw AIArtError.rejected((result["message"] as? String).map { String(localized: "Fraimic: \($0)") } ?? String(localized: "Fraimic sent no picture back."))
         }
         let (panel, panelResponse) = try await AIArtHTTP.send(URLRequest(url: panelURL), service: "Fraimic")
         guard (panelResponse as? HTTPURLResponse)?.statusCode == 200 else {
-            throw AIArtError.rejected("Couldn't download the picture from Fraimic.")
+            throw AIArtError.rejected(String(localized: "Couldn't download the picture from Fraimic."))
         }
         return panel
     }
@@ -128,16 +128,16 @@ struct FraimicVoiceArtClient {
         switch status {
         case 200..<300:
             if json["success"] as? Bool == false {
-                throw AIArtError.rejected("Fraimic: \(json["message"] as? String ?? "it refused the request").")
+                throw AIArtError.rejected((json["message"] as? String).map { String(localized: "Fraimic: \($0)") } ?? String(localized: "Fraimic refused the request."))
             }
             return json
         case 401, 403, 404:
-            throw AIArtError.rejected("Fraimic didn't recognise the device key. Check it under Settings, and that the frame is on your Fraimic account.")
+            throw AIArtError.rejected(String(localized: "Fraimic didn't recognise the device key. Check it under Settings, and that the frame is on your Fraimic account."))
         case 402, 429:
-            throw AIArtError.rejected("Fraimic refused: probably out of AI credits. Top up at app.fraimic.com.")
+            throw AIArtError.rejected(String(localized: "Fraimic refused: probably out of AI credits. Top up at app.fraimic.com."))
         default:
             let detail = json["detail"].map { "\($0)" } ?? json["message"] as? String
-            throw AIArtError.rejected("Fraimic answered with error \(status)\(detail.map { ": \($0)" } ?? ".")")
+            throw AIArtError.rejected(detail.map { String(localized: "Fraimic answered with error \(status): \($0)") } ?? String(localized: "Fraimic answered with error \(status)."))
         }
     }
 }
@@ -161,9 +161,9 @@ enum AIArtHTTP {
         do {
             return try await URLSession.shared.data(for: request)
         } catch let error as URLError where error.code == .timedOut {
-            throw AIArtError.offline("\(service) took too long to answer. Try again.")
+            throw AIArtError.offline(String(localized: "\(service) took too long to answer. Try again."))
         } catch let error as URLError {
-            throw AIArtError.offline("Couldn't reach \(service): \(error.localizedDescription)")
+            throw AIArtError.offline(String(localized: "Couldn't reach \(service): \(error.localizedDescription)"))
         }
     }
 }
@@ -220,7 +220,7 @@ enum VoiceAudio {
                     finished = true
                     _ = synthesizer // kept alive until the speech is written
                     if pcm.isEmpty {
-                        continuation.resume(throwing: AIArtError.rejected("This Mac couldn't speak the prompt for Fraimic."))
+                        continuation.resume(throwing: AIArtError.rejected(String(localized: "This Mac couldn't speak the prompt for Fraimic.")))
                     } else {
                         continuation.resume(returning: pcm)
                     }

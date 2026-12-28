@@ -10,7 +10,7 @@ enum MainTab: String, CaseIterable, Identifiable {
     static let key = "mainTab"
 
     var id: String { rawValue }
-    var title: String { self == .photos ? "Photos" : "Pro" }
+    var title: String { self == .photos ? String(localized: "Photos") : String(localized: "Pro") }
 }
 
 struct ContentView: View {
@@ -545,14 +545,14 @@ struct ContentView: View {
 
     private var similarToggleTitle: String {
         let count = coordinator.similarCount
-        if coordinator.isFindingSimilar { return "Skip similar photos (checking…)" }
-        return count == 0 || !skipSimilar ? "Skip similar photos" : "Skip similar photos (\(count) found)"
+        if coordinator.isFindingSimilar { return String(localized: "Skip similar photos (checking…)") }
+        return count == 0 || !skipSimilar ? String(localized: "Skip similar photos") : String(localized: "Skip similar photos (\(count) found)")
     }
 
     private var artMixInTitle: String {
-        if coordinator.isMixingInArt { return "Mix in public domain art (finding…)" }
+        if coordinator.isMixingInArt { return String(localized: "Mix in public domain art (finding…)") }
         let count = coordinator.mixedInArt.count
-        return count == 0 || !artMixIn ? "Mix in public domain art" : "Mix in public domain art (\(count))"
+        return count == 0 || !artMixIn ? String(localized: "Mix in public domain art") : String(localized: "Mix in public domain art (\(count))")
     }
 
     private func remix() {
@@ -563,12 +563,12 @@ struct ContentView: View {
 
     private func sendToFrameTitle(_ frame: SavedDisplay) -> String {
         let count = coordinator.includedCount
-        return count == 0 ? "Send to \(frame.name)" : "Send \(count) Photo\(count == 1 ? "" : "s") to \(frame.name)"
+        return count == 0 ? String(localized: "Send to \(frame.name)") : String(localized: "Send \(count) Photos to \(frame.name)")
     }
 
     private var uploadButtonTitle: String {
         let count = coordinator.includedCount
-        return count == 0 ? "Upload to TV" : "Upload \(count) Photo\(count == 1 ? "" : "s")"
+        return count == 0 ? String(localized: "Upload to TV") : String(localized: "Upload \(count) Photos")
     }
 
     private func chooseFolders() {
@@ -577,8 +577,8 @@ struct ContentView: View {
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.folder, .image]
-        panel.prompt = "Add"
-        panel.message = "Choose folders (subfolders are included) or individual photos."
+        panel.prompt = String(localized: "Add")
+        panel.message = String(localized: "Choose folders (subfolders are included) or individual photos.")
         if panel.runModal() == .OK {
             coordinator.add(urls: panel.urls)
         }
@@ -644,7 +644,7 @@ private struct PhotoGrid: View {
                 work: work,
                 isPicked: coordinator.items.contains { $0.origin.artWork == work && $0.isIncluded },
                 loader: artLoader,
-                pickLabels: ("Don't Upload", "Upload"),
+                pickLabels: (String(localized: "Don't Upload"), String(localized: "Upload")),
                 onTogglePick: {
                     if let item = coordinator.items.first(where: { $0.origin.artWork == work }) {
                         coordinator.toggleIncluded(item.id)
@@ -786,7 +786,7 @@ extension PhotoCell {
     }
 
     private func menuTitle(currentMode: FitMode) -> String {
-        if item.adjustment.crop != nil { return "Custom crop" }
+        if item.adjustment.crop != nil { return String(localized: "Custom crop") }
         return currentMode.label
     }
 }
@@ -799,7 +799,7 @@ private struct StatusBadge: View {
         case .pending:
             EmptyView()
         case .waiting:
-            badge("clock", .secondary, help: "Waiting")
+            badge("clock", .secondary, help: String(localized: "Waiting"))
         case .preparing, .uploading:
             ProgressView()
                 .controlSize(.small)
@@ -807,9 +807,9 @@ private struct StatusBadge: View {
                 .background(.thinMaterial, in: Circle())
                 .help(status == .uploading ? "Uploading" : "Preparing")
         case .uploaded:
-            badge("checkmark.circle.fill", .green, help: "Uploaded")
+            badge("checkmark.circle.fill", .green, help: String(localized: "Uploaded"))
         case .alreadyOnTV:
-            badge("checkmark.circle", .blue, help: "Already on the TV")
+            badge("checkmark.circle", .blue, help: String(localized: "Already on the TV"))
         case .failed(let message):
             badge("exclamationmark.triangle.fill", .orange, help: message)
         }
@@ -842,15 +842,15 @@ private struct SimilarBadge: View {
     }
 
     private var title: String {
-        item.isSimilarKeeper ? "Keeping 1 of \(others.count + 1)" : "Similar"
+        item.isSimilarKeeper ? String(localized: "Keeping 1 of \(others.count + 1)") : String(localized: "Similar")
     }
 
     private var help: String {
-        let names = others.prefix(4).map(\.name).joined(separator: ", ")
-        let more = others.count > 4 ? " and \(others.count - 4) more" : ""
+        var names = others.prefix(4).map(\.name).joined(separator: ", ")
+        if others.count > 4 { names = String(localized: "\(names) and \(others.count - 4) more") }
         if item.isSimilarKeeper {
-            return "Looks like \(names)\(more). This one is uploaded and the others are skipped unless you click them."
+            return String(localized: "Looks like \(names). This one is uploaded and the others are skipped unless you click them.")
         }
-        return "Looks like \(names)\(more). Click to upload it anyway, or right-click to upload it instead."
+        return String(localized: "Looks like \(names). Click to upload it anyway, or right-click to upload it instead.")
     }
 }

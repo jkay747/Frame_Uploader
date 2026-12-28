@@ -27,7 +27,7 @@ final class VoiceCapture: ObservableObject {
         AgentAssistant.shared.setMicrophoneBusy(true)
         defer { if !isRecording { AgentAssistant.shared.setMicrophoneBusy(false) } }
         guard await AVCaptureDevice.requestAccess(for: .audio) else {
-            problem = "PixtureFrame needs the microphone. Allow it in System Settings > Privacy & Security > Microphone."
+            problem = String(localized: "PixtureFrame needs the microphone. Allow it in System Settings > Privacy & Security > Microphone.")
             return
         }
         let speechAllowed = await withCheckedContinuation { continuation in
@@ -42,7 +42,7 @@ final class VoiceCapture: ObservableObject {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
-            problem = "No microphone found on this Mac."
+            problem = String(localized: "No microphone found on this Mac.")
             return
         }
         recorder.reset()
@@ -58,7 +58,7 @@ final class VoiceCapture: ObservableObject {
             try engine.start()
         } catch {
             input.removeTap(onBus: 0)
-            problem = "Couldn't start the microphone: \(error.localizedDescription)"
+            problem = String(localized: "Couldn't start the microphone: \(error.localizedDescription)")
             return
         }
         self.request = request
@@ -68,7 +68,7 @@ final class VoiceCapture: ObservableObject {
                 Task { @MainActor in self?.transcript = text }
             }
         } else if !speechAllowed {
-            problem = "Speech recognition is off, so the words won't show here. Fraimic can still use the recording. Turn it on in System Settings > Privacy & Security > Speech Recognition."
+            problem = String(localized: "Speech recognition is off, so the words won't show here. Fraimic can still use the recording. Turn it on in System Settings > Privacy & Security > Speech Recognition.")
         }
         isRecording = true
     }

@@ -39,8 +39,8 @@ enum PartyCloudError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notConfigured: return "The PixtureFrame party service isn't set up in this build yet."
-        case .signedOut: return "Sign in to your PixtureFrame account first."
+        case .notConfigured: return String(localized: "The PixtureFrame party service isn't set up in this build yet.")
+        case .signedOut: return String(localized: "Sign in to your PixtureFrame account first.")
         case .server(let message): return message
         }
     }
@@ -122,7 +122,7 @@ final class PartyCloud: ObservableObject {
                 let reply = try await self.call("POST", "/auth/v1/verify", body: ["type": "email", "email": email, "token": code], authorized: false)
                 try self.takeSession(reply)
             } catch PartyCloudError.server(let message) where message.range(of: "expired|invalid", options: [.regularExpression, .caseInsensitive]) != nil {
-                throw PartyCloudError.server("That code has expired or was already used. Tapping the link in the email (on a phone, say) uses up the code. Click Send a New Code and type the new code here.")
+                throw PartyCloudError.server(String(localized: "That code has expired or was already used. Tapping the link in the email (on a phone, say) uses up the code. Click Send a New Code and type the new code here."))
             }
         }
     }
@@ -143,7 +143,7 @@ final class PartyCloud: ObservableObject {
               let access = json["access_token"] as? String,
               let refresh = json["refresh_token"] as? String
         else {
-            throw PartyCloudError.server("The sign-in answer couldn't be read.")
+            throw PartyCloudError.server(String(localized: "The sign-in answer couldn't be read."))
         }
         let expiresIn = (json["expires_in"] as? Double) ?? 3600
         accessToken = access
@@ -191,7 +191,7 @@ final class PartyCloud: ObservableObject {
             let code = String((0..<8).map { _ in Array("abcdefghjkmnpqrstuvwxyz23456789").randomElement()! })
             let reply = try await self.call("POST", "/rest/v1/parties", body: ["code": code, "name": name], prefer: "return=representation")
             guard let row = (reply as? [[String: Any]])?.first, let party = Self.party(from: row) else {
-                throw PartyCloudError.server("The party couldn't be created.")
+                throw PartyCloudError.server(String(localized: "The party couldn't be created."))
             }
             self.party = party
             self.importedPhotoIDs = []
@@ -219,13 +219,21 @@ final class PartyCloud: ObservableObject {
         }
     }
 
+    private static let guestPhotoName = String(localized: "Guest photo", comment: "A photo a party guest sent, followed by its number")
+
+    /// Photos from guests are already in the party, so they aren't uploaded to it again. The English name is
+    /// checked too, in case the app's language changed since they came in.
+    private static func isFromGuest(_ name: String) -> Bool {
+        name.hasPrefix(guestPhotoName) || name.hasPrefix("Guest photo")
+    }
+
     func emailGuests(message: String) async -> String {
-        guard let id = party?.id else { return "Start a cloud party first." }
+        guard let id = party?.id else { return String(localized: "Start a cloud party first.") }
         var result = ""
         await run {
             let reply = try await self.call("POST", "/functions/v1/party-email", body: ["party_id": id, "message": message])
             let sent = ((reply as? [String: Any])?["sent"] as? Int) ?? 0
-            result = sent == 0 ? "No guest asked for the link yet." : "Emailed \(sent) guest\(sent == 1 ? "" : "s")."
+            result = sent == 0 ? String(localized: "No guest asked for the link yet.") : String(localized: "Emailed \(sent) guests.")
         }
         return problem ?? result
     }
@@ -290,7 +298,7 @@ final class PartyCloud: ObservableObject {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + Self.fileExtension(of: data))
             try data.write(to: url)
             temporary.append(url)
-            items.append(PhotoItem(origin: .file(url), name: "Guest photo \(importedPhotoIDs.count + items.count + 1)", group: "Party guests", sourceID: nil))
+            items.append(PhotoItem(origin: .file(url), name: "\(Self.guestPhotoName) \(importedPhotoIDs.count + items.count + 1)", group: String(localized: "Party guests"), sourceID: nil))
             newIDs.append(id)
         }
         guard !items.isEmpty else { return }
@@ -303,7 +311,7 @@ final class PartyCloud: ObservableObject {
 
     /// Puts the host's own party photos in the service, so the guests' gallery and party links have them.
     private func uploadHostPhotos(_ party: CloudParty) async throws {
-        let pending = GuestMode.shared.partyPhotos.filter { !uploadedKeys.contains($0.key) && !$0.name.hasPrefix("Guest photo") }
+        let pending = GuestMode.shared.partyPhotos.filter { !uploadedKeys.contains($0.key) && !Self.isFromGuest($0.name) }
         for photo in pending.prefix(10) {
             let origin: PhotoOrigin
             switch photo.source {
@@ -332,7 +340,7 @@ final class PartyCloud: ObservableObject {
         await run {
             let reply = try await self.call("POST", "/rest/v1/rpc/join_party", body: ["party_code": code.lowercased(), "guest_name": "", "wants_link": false])
             guard let row = (reply as? [[String: Any]])?.first, let party = Self.party(from: row) else {
-                throw PartyCloudError.server("No party with that code.")
+                throw PartyCloudError.server(String(localized: "No party with that code."))
             }
             let folder = AppSupport.directory.appendingPathComponent("Party Downloads/\(party.code)", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -375,7 +383,7 @@ final class PartyCloud: ObservableObject {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue(PartyCloudConfig.publishableKey, forHTTPHeaderField: "apikey")
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw PartyCloudError.server("A party photo didn't download.") }
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw PartyCloudError.server(String(localized: "A party photo didn't download.")) }
         return data
     }
 
@@ -411,7 +419,7 @@ final class PartyCloud: ObservableObject {
         guard (200..<300).contains(status) else {
             let info = json as? [String: Any]
             let message = ["msg", "message", "error_description", "error"].compactMap { info?[$0] as? String }.first
-            throw PartyCloudError.server(message ?? "The party service answered with error \(status).")
+            throw PartyCloudError.server(message ?? String(localized: "The party service answered with error \(status)."))
         }
         return json
     }

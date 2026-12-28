@@ -16,7 +16,7 @@ struct TVPhotosView: View {
     @State private var pendingDelete: [TVPhotoBrowser.Photo] = []
 
     private var tvTitle: String {
-        TVStore.shared.hasSeveralTVs ? "“\(TVStore.shared.activeTV.name)”" : "the TV"
+        TVStore.shared.hasSeveralTVs ? "“\(TVStore.shared.activeTV.name)”" : String(localized: "the TV")
     }
 
     private var waitingItems: [PhotoItem] {
@@ -133,15 +133,16 @@ struct TVPhotosView: View {
 
     private var deleteTitle: String {
         let count = pendingDelete.count
-        return count == 1 ? "Delete this photo from the TV?" : "Delete \(count) photos from the TV?"
+        return count == 1 ? String(localized: "Delete this photo from the TV?") : String(localized: "Delete \(count) photos from the TV?")
     }
 
     private var deleteMessage: String {
-        var lines = ["They'll be removed from My Photos on the TV. This can't be undone, but you can upload them again."]
+        var lines = [String(localized: "They'll be removed from My Photos on the TV. This can't be undone, but you can upload them again.")]
         let fromAlbums = pendingDelete.filter { !$0.albumTitles.isEmpty }.count
         if fromAlbums > 0 {
-            let which = fromAlbums == pendingDelete.count ? "These photos are" : "\(fromAlbums) of them are"
-            lines.append("\(which) in a connected album, so the next refresh will send them again unless you take them out of the album.")
+            lines.append(fromAlbums == pendingDelete.count
+                ? String(localized: "These photos are in a connected album, so the next refresh will send them again unless you take them out of the album.")
+                : String(localized: "\(fromAlbums) of them are in a connected album, so the next refresh will send them again unless you take them out of the album."))
         }
         return lines.joined(separator: "\n\n")
     }
@@ -213,12 +214,12 @@ struct TVPhotosView: View {
                     pendingDelete = browser.selectedPhotos
                 } label: {
                     let count = browser.selection.count
-                    Label(count == 0 ? "Delete…" : "Delete \(count) Photo\(count == 1 ? "" : "s")…", systemImage: "trash")
+                    Label(count == 0 ? "Delete…" : "Delete \(count) Photos…", systemImage: "trash")
                 }
                 .disabled(browser.selection.isEmpty || !canChangeTV)
                 .help(coordinator.isBusy ? "Wait for the upload to finish" : "Delete the selected photos from the TV")
             } else {
-                Button("Upload \(waitingItems.count) Photo\(waitingItems.count == 1 ? "" : "s")") {
+                Button("Upload \(waitingItems.count) Photos") {
                     coordinator.startUpload()
                 }
                 .disabled(waitingItems.isEmpty || coordinator.isBusy)
@@ -266,7 +267,7 @@ private struct TVPhotoCell: View {
                     .padding(6)
             }
 
-            Text(photo.uploadedName ?? photo.artwork.addedAt.map { "Added \($0.formatted(date: .abbreviated, time: .omitted))" } ?? photo.id)
+            Text(photo.uploadedName ?? photo.artwork.addedAt.map { String(localized: "Added \($0.formatted(date: .abbreviated, time: .omitted))") } ?? photo.id)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Text(photo.origin)
@@ -317,11 +318,11 @@ private struct WaitingPhotoCell: View {
     private var statusLine: String {
         switch item.status {
         case .pending: return item.group
-        case .waiting: return "Waiting"
-        case .preparing: return "Preparing…"
-        case .uploading: return "Uploading…"
-        case .uploaded, .alreadyOnTV: return "On the TV"
-        case .failed(let reason): return "Didn't upload: \(reason)"
+        case .waiting: return String(localized: "Waiting")
+        case .preparing: return String(localized: "Preparing…")
+        case .uploading: return String(localized: "Uploading…")
+        case .uploaded, .alreadyOnTV: return String(localized: "On the TV")
+        case .failed(let reason): return String(localized: "Didn't upload: \(reason)")
         }
     }
 }

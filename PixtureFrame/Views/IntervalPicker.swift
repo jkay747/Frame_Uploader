@@ -116,9 +116,27 @@ enum IntervalUnit: Int, CaseIterable, Identifiable {
 
     /// "45 minutes", "2 hours", "3 days".
     static func describe(_ minutes: Int) -> String {
+        let (amount, unit) = largestUnit(minutes)
+        switch unit {
+        case .minutes: return String(localized: "\(amount) minutes")
+        case .hours: return String(localized: "\(amount) hours")
+        case .days: return String(localized: "\(amount) days")
+        }
+    }
+
+    /// "every 45 minutes", "every hour", "every 3 days".
+    static func describeEvery(_ minutes: Int) -> String {
+        let (amount, unit) = largestUnit(minutes)
+        switch unit {
+        case .minutes: return amount == 1 ? String(localized: "every minute") : String(localized: "every \(amount) minutes")
+        case .hours: return amount == 1 ? String(localized: "every hour") : String(localized: "every \(amount) hours")
+        case .days: return amount == 1 ? String(localized: "every day") : String(localized: "every \(amount) days")
+        }
+    }
+
+    private static func largestUnit(_ minutes: Int) -> (amount: Int, unit: IntervalUnit) {
         let minutes = max(minutes, 1)
         let unit = allCases.last { minutes % $0.minutes == 0 } ?? .minutes
-        let amount = minutes / unit.minutes
-        return "\(amount) \(unit.label(plural: amount != 1))"
+        return (minutes / unit.minutes, unit)
     }
 }

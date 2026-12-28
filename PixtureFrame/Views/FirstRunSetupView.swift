@@ -41,7 +41,7 @@ struct FirstRunSetupView: View {
             AddFrameWizard(startWithCloud: true) { added in
                 showingCloud = false
                 if let added, let display = store.display(added) {
-                    summary.append("Added \(display.name). Finish its settings in Other Frames.")
+                    summary.append(String(localized: "Added \(display.name). Finish its settings in Other Frames."))
                 }
             }
         }
@@ -55,7 +55,7 @@ struct FirstRunSetupView: View {
                 .font(.system(size: 44))
                 .foregroundStyle(.tint)
             Text(isFirstRun ? "Welcome to PixtureFrame" : "Frame Setup").font(.largeTitle.bold())
-            Text("\(isFirstRun ? "Let's find your frames." : "Let's look for frames you haven't set up yet.") PixtureFrame will look on this Wi-Fi for Samsung Frame TVs, Fraimic and Meural canvases, Google Nest Hubs and Google TVs, Apple TVs and Amazon Echo Show or Fire TV, then set up the ones you pick.")
+            Text((isFirstRun ? String(localized: "Let's find your frames.") : String(localized: "Let's look for frames you haven't set up yet.")) + " " + String(localized: "PixtureFrame will look on this Wi-Fi for Samsung Frame TVs, Fraimic and Meural canvases, Google Nest Hubs and Google TVs, Apple TVs and Amazon Echo Show or Fire TV, then set up the ones you pick."))
                 .font(.title3)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -86,7 +86,7 @@ struct FirstRunSetupView: View {
 
     private var results: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(devices.isEmpty ? "No Frames Found Yet" : "Found \(devices.count) Device\(devices.count == 1 ? "" : "s")")
+            Text(devices.isEmpty ? "No Frames Found Yet" : "Found \(devices.count) Devices")
                 .font(.title2.bold())
             if devices.isEmpty {
                 Text(result?.localNetworkDenied == true
@@ -221,19 +221,19 @@ enum FrameSetup {
         case .meural: return "Meural Canvas"
         case .googleCast: return (device.detail ?? "").lowercased().contains("hub") ? "Google Nest Hub" : "Google Cast"
         case .appleTV: return "Apple TV"
-        case .amazon: return "Amazon Fire TV or Echo Show"
+        case .amazon: return String(localized: "Amazon Fire TV or Echo Show")
         }
     }
 
     /// What setting it up will do, in one line.
     static func plan(for device: FoundDevice) -> String {
         switch device.kind {
-        case .samsungFrame: return "Uploads straight to the TV's Art Mode."
-        case .fraimic: return "Sends straight to the canvas; this Mac rotates the pictures."
-        case .meural: return "Sends straight to the Canvas as a postcard; this Mac rotates the pictures."
-        case .googleCast: return "Fills a Google Photos album that it shows in Photo Frame or Ambient mode (Google sign-in next)."
-        case .appleTV: return "Writes photos to a folder you add to an iCloud Shared Album for its screen saver."
-        case .amazon: return "Gets a private web feed to open in its Silk browser (PixtureFrame sign-in next)."
+        case .samsungFrame: return String(localized: "Uploads straight to the TV's Art Mode.")
+        case .fraimic: return String(localized: "Sends straight to the canvas; this Mac rotates the pictures.")
+        case .meural: return String(localized: "Sends straight to the Canvas as a postcard; this Mac rotates the pictures.")
+        case .googleCast: return String(localized: "Fills a Google Photos album that it shows in Photo Frame or Ambient mode (Google sign-in next).")
+        case .appleTV: return String(localized: "Writes photos to a folder you add to an iCloud Shared Album for its screen saver.")
+        case .amazon: return String(localized: "Gets a private web feed to open in its Silk browser (PixtureFrame sign-in next).")
         }
     }
 
@@ -264,26 +264,26 @@ enum FrameSetup {
                 tvID = tvStore.addTV(in: tvStore.activeTV.locationID).id
             }
             tvStore.setHost(device.host, for: tvID)
-            return "\(device.name): set up as a Frame TV."
+            return String(localized: "\(device.name): set up as a Frame TV.")
         case .fraimic, .meural:
             let kind: DisplayKind = device.kind == .fraimic ? .fraimic : .meural
             let display = store.add(kind, named: device.name.lowercased() == "fraimic" ? nil : device.name) { $0.host = device.host }
             if kind == .fraimic {
                 Task { await store.refreshFraimicModel(display.id) }
             }
-            return "\(display.name): added to Other Frames."
+            return String(localized: "\(display.name): added to Other Frames.")
         case .googleCast:
             if store.displays.contains(where: { $0.kind == .googlePhotosAlbum }) {
-                return "\(device.name): show your PixtureFrame Google Photos album on it."
+                return String(localized: "\(device.name): show your PixtureFrame Google Photos album on it.")
             }
             let display = store.add(.googlePhotosAlbum)
-            return "\(device.name): added the Google Photos album “\(display.name)”. Sign in to Google in Other Frames."
+            return String(localized: "\(device.name): added the Google Photos album “\(display.name)”. Sign in to Google in Other Frames.")
         case .appleTV:
-            let display = store.add(.folderExport, named: "\(device.name) Folder") { $0.sizePreset = .uhd4K }
-            return "\(device.name): added \(display.name). Choose the folder in Other Frames."
+            let display = store.add(.folderExport, named: String(localized: "\(device.name) Folder")) { $0.sizePreset = .uhd4K }
+            return String(localized: "\(device.name): added \(display.name). Choose the folder in Other Frames.")
         case .amazon:
             store.add(.webFeed, named: device.name) { $0.sizePreset = .fullHD }
-            return "\(device.name): added a web feed. Sign in to PixtureFrame in Other Frames for its link."
+            return String(localized: "\(device.name): added a web feed. Sign in to PixtureFrame in Other Frames for its link.")
         }
     }
 }

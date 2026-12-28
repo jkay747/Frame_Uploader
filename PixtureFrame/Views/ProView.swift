@@ -13,11 +13,11 @@ enum ProFeature: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .modes: return "Home, Guest & Party"
-        case .smartFolders: return "Smart Folders"
-        case .morning: return "Morning Calendar & Kay2-dos"
-        case .agent: return "AI Agent"
-        case .godMode: return "Omnipotent Mode"
+        case .modes: return String(localized: "Home, Guest & Party")
+        case .smartFolders: return String(localized: "Smart Folders")
+        case .morning: return String(localized: "Morning Calendar & Kay2-dos")
+        case .agent: return String(localized: "AI Agent")
+        case .godMode: return String(localized: "Omnipotent Mode")
         }
     }
 
@@ -34,15 +34,15 @@ enum ProFeature: CaseIterable, Identifiable {
     var summary: String {
         switch self {
         case .modes:
-            return "One switch swaps your albums for scenery with no faces, or for only the photos from a party. Rental hosts can add a welcome, the Wi-Fi and house rules."
+            return String(localized: "One switch swaps your albums for scenery with no faces, or for only the photos from a party. Rental hosts can add a welcome, the Wi-Fi and house rules.")
         case .smartFolders:
-            return "Pick a few photos you love and PixtureFrame finds more like them in Apple Photos, on this Mac, and keeps looking as you take new ones."
+            return String(localized: "Pick a few photos you love and PixtureFrame finds more like them in Apple Photos, on this Mac, and keeps looking as you take new ones.")
         case .morning:
-            return "Each morning your frames show the day's events from your Google, Outlook and iCloud calendars, and your Kay2-dos if you like. Then your pictures come back."
+            return String(localized: "Each morning your frames show the day's events from your Google, Outlook and iCloud calendars, and your Kay2-dos if you like. Then your pictures come back.")
         case .agent:
-            return "Say “Hey Frame” and a question. ChatGPT, Claude, Gemini or your own agent answers on your frame for a few minutes."
+            return String(localized: "Say “Hey Frame” and a question. ChatGPT, Claude, Gemini or your own agent answers on your frame for a few minutes.")
         case .godMode:
-            return "Every location and the TVs and frames in it, in one window. Open one to see its pictures, guest messages and parties."
+            return String(localized: "Every location and the TVs and frames in it, in one window. Open one to see its pictures, guest messages and parties.")
         }
     }
 }

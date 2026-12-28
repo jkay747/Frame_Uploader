@@ -12,8 +12,8 @@ enum AIArtProvider: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .openAI: return "OpenAI (your API key)"
-        case .fraimicCredits: return "Fraimic credits"
+        case .openAI: return String(localized: "OpenAI (your API key)")
+        case .fraimicCredits: return String(localized: "Fraimic credits")
         }
     }
 
@@ -42,16 +42,16 @@ enum AIArtStyle: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .none: return "As I say it"
-        case .oilPainting: return "Oil painting"
-        case .watercolor: return "Watercolor"
-        case .impressionist: return "Impressionist"
-        case .woodblock: return "Japanese woodblock"
-        case .artDecoPoster: return "Art deco poster"
-        case .midCenturyPoster: return "Mid-century travel poster"
-        case .pencilSketch: return "Pencil sketch"
-        case .popArt: return "Pop art"
-        case .photograph: return "Photograph"
+        case .none: return String(localized: "As I say it")
+        case .oilPainting: return String(localized: "Oil painting")
+        case .watercolor: return String(localized: "Watercolor")
+        case .impressionist: return String(localized: "Impressionist")
+        case .woodblock: return String(localized: "Japanese woodblock")
+        case .artDecoPoster: return String(localized: "Art deco poster")
+        case .midCenturyPoster: return String(localized: "Mid-century travel poster")
+        case .pencilSketch: return String(localized: "Pencil sketch")
+        case .popArt: return String(localized: "Pop art")
+        case .photograph: return String(localized: "Photograph")
         }
     }
 
@@ -59,15 +59,15 @@ enum AIArtStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     var phrase: String {
         switch self {
         case .none: return ""
-        case .oilPainting: return "as a rich oil painting on canvas with visible brushstrokes"
-        case .watercolor: return "as a loose watercolor painting on textured paper"
-        case .impressionist: return "as an impressionist painting in the style of Monet"
-        case .woodblock: return "as a Japanese ukiyo-e woodblock print in the style of Hokusai"
-        case .artDecoPoster: return "as an art deco poster with bold geometric shapes"
-        case .midCenturyPoster: return "as a mid-century modern travel poster with flat colors"
-        case .pencilSketch: return "as a detailed graphite pencil sketch"
-        case .popArt: return "as bold pop art in the style of Roy Lichtenstein"
-        case .photograph: return "as a professional fine-art photograph"
+        case .oilPainting: return String(localized: "as a rich oil painting on canvas with visible brushstrokes")
+        case .watercolor: return String(localized: "as a loose watercolor painting on textured paper")
+        case .impressionist: return String(localized: "as an impressionist painting in the style of Monet")
+        case .woodblock: return String(localized: "as a Japanese ukiyo-e woodblock print in the style of Hokusai")
+        case .artDecoPoster: return String(localized: "as an art deco poster with bold geometric shapes")
+        case .midCenturyPoster: return String(localized: "as a mid-century modern travel poster with flat colors")
+        case .pencilSketch: return String(localized: "as a detailed graphite pencil sketch")
+        case .popArt: return String(localized: "as bold pop art in the style of Roy Lichtenstein")
+        case .photograph: return String(localized: "as a professional fine-art photograph")
         }
     }
 
@@ -97,9 +97,9 @@ enum AIArtDelivery: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .addToRotation: return "Add it to the frame's rotation"
-        case .showNow: return "Show it on the frame right away"
-        case .wait: return "Keep it here until I send it"
+        case .addToRotation: return String(localized: "Add it to the frame's rotation")
+        case .showNow: return String(localized: "Show it on the frame right away")
+        case .wait: return String(localized: "Keep it here until I send it")
         }
     }
 }

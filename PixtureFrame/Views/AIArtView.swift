@@ -135,7 +135,7 @@ struct AIArtView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     if voice.isRecording {
-                        Text(voice.transcript.isEmpty ? "Listening… describe a picture, then press stop." : voice.transcript)
+                        Text(voice.transcript.isEmpty ? String(localized: "Listening… describe a picture, then press stop.") : voice.transcript)
                             .foregroundStyle(voice.transcript.isEmpty ? .secondary : .primary)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     } else {
@@ -266,7 +266,7 @@ struct AIArtView: View {
                 if !result.transcript.isEmpty || (queue.settings.provider == .fraimicCredits && result.wav != nil) {
                     queue.enqueue(prompt: result.transcript, recording: result.wav)
                 } else if voice.problem == nil {
-                    voice.problem = "Didn't catch that. Try again a little closer to the Mac, or type it."
+                    voice.problem = String(localized: "Didn't catch that. Try again a little closer to the Mac, or type it.")
                 }
             } else {
                 await voice.start()
@@ -352,12 +352,12 @@ private struct AIArtRow: View {
     private var stateBadge: some View {
         let (text, color): (String, Color) = {
             switch item.state {
-            case .queued: return ("Queued", .secondary)
-            case .generating: return ("Painting", .blue)
-            case .ready: return ("Ready", .green)
-            case .sending: return ("Sending", .blue)
-            case .sent: return ("Sent", .green)
-            case .failed: return ("Failed", .red)
+            case .queued: return (String(localized: "Queued"), .secondary)
+            case .generating: return (String(localized: "Painting"), .blue)
+            case .ready: return (String(localized: "Ready"), .green)
+            case .sending: return (String(localized: "Sending"), .blue)
+            case .sent: return (String(localized: "Sent"), .green)
+            case .failed: return (String(localized: "Failed"), .red)
             }
         }()
         return Text(text)

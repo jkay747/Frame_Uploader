@@ -15,9 +15,9 @@ enum SimilarityLevel: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .strict: return "Nearly identical only"
-        case .balanced: return "Same moment"
-        case .loose: return "Same scene"
+        case .strict: return String(localized: "Nearly identical only")
+        case .balanced: return String(localized: "Same moment")
+        case .loose: return String(localized: "Same scene")
         }
     }
 

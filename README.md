@@ -133,6 +133,17 @@ As a last resort, turning the Local Network switch off and on, or restarting the
 
 Because the app is signed locally, macOS may ask for Photos or local network permission again after you rebuild it in Xcode.
 
+## Languages
+
+The app is in English, French, Italian, German and Spanish, and follows the Mac's language. To use another one just for PixtureFrame, choose it in **System Settings › General › Language & Region › Applications**. The text it draws on the TV (host cards, the morning screen, the party QR card) and the party page guests open use the app's language.
+
+- All the text is in `PixtureFrame/Localizable.xcstrings`, and macOS's permission prompts are in `PixtureFrame/InfoPlist.xcstrings`. Xcode opens both as tables.
+- New text in SwiftUI views is picked up when you build. Anywhere else, write `String(localized: "…")`. Use whole sentences, and give anything with a count singular and plural forms in the catalog (English too), rather than adding an "s" in code.
+- `python3 Checks/Localization/check.py` lists text with no translation or with mismatched placeholders. Its first lines say how to check it against the code as well.
+- The wake phrase starts as "Hey Frame", "Dis Cadre", "Ehi Cornice", "Hey Rahmen" or "Oye Marco". Speech is recognized in the Mac's language.
+- A Smart Folder's theme words stay in English, because that's how Apple's Vision labels photos.
+- The website's home page is written in `site/index.html` in English. `python3 Checks/Localization/site.py` builds the pages in `site/fr`, `it`, `de` and `es` from it and `Checks/Localization/site-text.json`, so don't edit those by hand. The party, sign-in and web feed pages follow the browser's language with `site/words.js`. Add `--check` to see if anything is missing or out of date.
+
 ## How it works
 
 | Folder | What's there |

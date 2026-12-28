@@ -71,7 +71,7 @@ final class CalendarAccess: ObservableObject {
             let source = calendars.first?.source
             return Account(
                 id: id,
-                title: source?.title ?? "Other",
+                title: source?.title ?? String(localized: "Other"),
                 kind: source.flatMap(Self.kind),
                 calendars: calendars
                     .map { Entry(id: $0.calendarIdentifier, title: $0.title, color: Self.rgb($0.color)) }
@@ -103,7 +103,7 @@ final class CalendarAccess: ObservableObject {
             }
             .map { event in
                 MorningEvent(
-                    title: event.title ?? "Busy",
+                    title: event.title ?? String(localized: "Busy"),
                     start: event.startDate,
                     end: event.endDate,
                     isAllDay: event.isAllDay,
@@ -135,7 +135,7 @@ final class CalendarAccess: ObservableObject {
         switch source.sourceType {
         case .exchange: return title.contains("exchange") || title.contains("outlook") ? nil : "Outlook / Exchange"
         case .calDAV where title.contains("gmail"): return "Google"
-        case .subscribed: return title.contains("subscri") ? nil : "Subscribed"
+        case .subscribed: return title.contains("subscri") ? nil : String(localized: "Subscribed")
         case .birthdays: return nil
         default: return nil
         }

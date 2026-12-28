@@ -6,7 +6,7 @@ import os
 struct AgentSettings: Codable, Equatable {
     /// Listen for the wake phrase while the app is running.
     var listening = false
-    var wakePhrase = "Hey Frame"
+    var wakePhrase = String(localized: "Hey Frame")
     var provider: AgentProvider = .openAI
     /// The model for each agent, by `AgentProvider` raw value; missing means its default.
     var models: [String: String] = [:]
@@ -131,9 +131,9 @@ final class AgentAssistant: ObservableObject {
             paused = nil
         } else if GuestMode.shared.mode == .guest {
             // Rental guests haven't agreed to a microphone, and Airbnb doesn't allow one that records.
-            paused = "Paused in Guest mode, so guests are never listened to."
+            paused = String(localized: "Paused in Guest mode, so guests are never listened to.")
         } else if microphoneBusy {
-            paused = "Paused while AI Art uses the microphone."
+            paused = String(localized: "Paused while AI Art uses the microphone.")
         } else {
             paused = WakeTracker.problem(with: settings.wakePhrase)
         }
@@ -207,9 +207,9 @@ final class AgentAssistant: ObservableObject {
     var setupProblem: String? {
         switch settings.provider {
         case .custom:
-            return AgentClient.chatURL(settings.customAddress) == nil ? "Enter your agent's address." : nil
+            return AgentClient.chatURL(settings.customAddress) == nil ? String(localized: "Enter your agent's address.") : nil
         default:
-            return apiKey(for: settings.provider).isEmpty ? "Add your \(settings.provider.shortTitle) API key." : nil
+            return apiKey(for: settings.provider).isEmpty ? String(localized: "Add your \(settings.provider.shortTitle) API key.") : nil
         }
     }
 
@@ -246,7 +246,7 @@ final class AgentAssistant: ObservableObject {
             modify(id) { $0.answer = answer; $0.state = .showing }
 
             guard let destination else {
-                modify(id) { $0.state = .done; $0.note = "Pick a TV or frame to show answers on." }
+                modify(id) { $0.state = .done; $0.note = String(localized: "Pick a TV or frame to show answers on.") }
                 return
             }
             let time = Date().formatted(date: .omitted, time: .shortened)
@@ -258,7 +258,7 @@ final class AgentAssistant: ObservableObject {
             )
             do {
                 try await AgentDisplay.shared.show(card, style: settings.style, on: destination, minutes: settings.minutes)
-                modify(id) { $0.state = .done; $0.note = "Shown on \(self.name(of: destination))." }
+                modify(id) { $0.state = .done; $0.note = String(localized: "Shown on \(self.name(of: destination)).") }
             } catch {
                 if Task.isCancelled { throw error }
                 log.error("Showing an answer failed: \(error.localizedDescription, privacy: .public)")
@@ -266,7 +266,7 @@ final class AgentAssistant: ObservableObject {
             }
         } catch {
             if Task.isCancelled {
-                modify(id) { $0.state = .failed; $0.note = "Replaced by your next question." }
+                modify(id) { $0.state = .failed; $0.note = String(localized: "Replaced by your next question.") }
                 return
             }
             log.error("Asking the agent failed: \(error.localizedDescription, privacy: .public)")
@@ -277,8 +277,8 @@ final class AgentAssistant: ObservableObject {
 
     func name(of destination: AIArtDestination) -> String {
         switch destination {
-        case .tv(let id): return TVStore.shared.tv(id)?.name ?? "the TV"
-        case .frame(let id): return DisplayStore.shared.display(id)?.name ?? "the frame"
+        case .tv(let id): return TVStore.shared.tv(id)?.name ?? String(localized: "the TV")
+        case .frame(let id): return DisplayStore.shared.display(id)?.name ?? String(localized: "the frame")
         }
     }
 

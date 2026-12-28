@@ -90,13 +90,13 @@ final class LibraryIndex: ObservableObject {
 
     var statusLine: String {
         if isIndexing {
-            return "Indexing your Photos library: \(runDone.formatted()) of \(runTotal.formatted()) new photos…"
+            return String(localized: "Indexing your Photos library: \(runDone.formatted()) of \(runTotal.formatted()) new photos…")
         }
         if let libraryCount {
-            if count >= libraryCount { return "\(count.formatted()) photos indexed. The index is up to date." }
-            return "\(count.formatted()) of \(libraryCount.formatted()) photos indexed."
+            if count >= libraryCount { return String(localized: "\(count.formatted()) photos indexed. The index is up to date.") }
+            return String(localized: "\(count.formatted()) of \(libraryCount.formatted()) photos indexed.")
         }
-        return count == 0 ? "Your Photos library hasn't been indexed yet." : "\(count.formatted()) photos indexed."
+        return count == 0 ? String(localized: "Your Photos library hasn't been indexed yet.") : String(localized: "\(count.formatted()) photos indexed.")
     }
 
     // MARK: - Indexing

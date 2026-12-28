@@ -16,7 +16,7 @@ enum AgentProvider: String, Codable, CaseIterable, Identifiable, Sendable {
         case .openAI: return "ChatGPT (OpenAI)"
         case .claude: return "Claude (Anthropic)"
         case .gemini: return "Gemini (Google)"
-        case .custom: return "My own agent"
+        case .custom: return String(localized: "My own agent")
         }
     }
 
@@ -26,7 +26,7 @@ enum AgentProvider: String, Codable, CaseIterable, Identifiable, Sendable {
         case .openAI: return "ChatGPT"
         case .claude: return "Claude"
         case .gemini: return "Gemini"
-        case .custom: return "My agent"
+        case .custom: return String(localized: "My agent")
         }
     }
 
@@ -52,11 +52,11 @@ enum AgentProvider: String, Codable, CaseIterable, Identifiable, Sendable {
     var note: String {
         switch self {
         case .openAI, .claude:
-            return "Can search the web, so it can answer about weather, news and scores. Uses an API key, billed separately from a \(shortTitle) subscription."
+            return String(localized: "Can search the web, so it can answer about weather, news and scores. Uses an API key, billed separately from a \(shortTitle) subscription.")
         case .gemini:
-            return "Answers from what the model knows; it doesn't search the web here, so it can't tell you today's weather or news. Uses a Gemini API key."
+            return String(localized: "Answers from what the model knows; it doesn't search the web here, so it can't tell you today's weather or news. Uses a Gemini API key.")
         case .custom:
-            return "Any agent with an OpenAI-style chat address, such as Ollama or LM Studio on this network, OpenRouter, or one you run yourself."
+            return String(localized: "Any agent with an OpenAI-style chat address, such as Ollama or LM Studio on this network, OpenRouter, or one you run yourself.")
         }
     }
 }
@@ -112,7 +112,7 @@ struct AgentClient {
         case .custom: answer = try Self.parseChat(try await post(chatRequest(question, now: now)))
         }
         let text = AgentText.plain(answer.text)
-        guard !text.isEmpty else { throw AgentError.refused("\(provider.shortTitle) sent back an empty answer. Try asking again.") }
+        guard !text.isEmpty else { throw AgentError.refused(String(localized: "\(provider.shortTitle) sent back an empty answer. Try asking again.")) }
         return AgentAnswer(text: text, sources: answer.sources)
     }
 
@@ -124,7 +124,7 @@ struct AgentClient {
         clock.dateFormat = "EEEE, MMMM d, yyyy 'at' h:mm a"
         var text = """
             Someone asked this question out loud at home, and your answer will be shown on a picture frame on the wall, read from across the room. \
-            Answer in at most 60 words. Use plain sentences, or up to five short lines starting with "- " for a list. \
+            Answer in the language of the question, in at most 60 words. Use plain sentences, or up to five short lines starting with "- " for a list. \
             Don't use headings, bold, tables, links or emoji, and don't end with a question, because they can't reply. \
             The question came through speech recognition, so read past misheard words. \
             It is \(clock.string(from: now)) (\(timeZone.identifier)).
@@ -152,7 +152,7 @@ struct AgentClient {
         for item in json["output"] as? [[String: Any]] ?? [] where item["type"] as? String == "message" {
             for part in item["content"] as? [[String: Any]] ?? [] {
                 if part["type"] as? String == "refusal" {
-                    throw AgentError.refused("ChatGPT declined to answer that.")
+                    throw AgentError.refused(String(localized: "ChatGPT declined to answer that."))
                 }
                 guard part["type"] as? String == "output_text" else { continue }
                 answer.text += part["text"] as? String ?? ""
@@ -202,12 +202,12 @@ struct AgentClient {
             }
             messages.append(["role": "assistant", "content": content])
         }
-        throw AgentError.refused("Claude took too long searching the web. Try asking again.")
+        throw AgentError.refused(String(localized: "Claude took too long searching the web. Try asking again."))
     }
 
     static func parseClaude(_ json: [String: Any]) throws -> AgentAnswer {
         if json["stop_reason"] as? String == "refusal" {
-            throw AgentError.refused("Claude declined to answer that.")
+            throw AgentError.refused(String(localized: "Claude declined to answer that."))
         }
         var answer = AgentAnswer(text: "")
         for block in json["content"] as? [[String: Any]] ?? [] {
@@ -237,7 +237,7 @@ struct AgentClient {
 
     static func parseGemini(_ json: [String: Any]) throws -> AgentAnswer {
         if (json["promptFeedback"] as? [String: Any])?["blockReason"] != nil {
-            throw AgentError.refused("Gemini declined to answer that.")
+            throw AgentError.refused(String(localized: "Gemini declined to answer that."))
         }
         let candidate = (json["candidates"] as? [[String: Any]])?.first
         let parts = (candidate?["content"] as? [String: Any])?["parts"] as? [[String: Any]] ?? []
@@ -249,7 +249,7 @@ struct AgentClient {
 
     func chatRequest(_ question: String, now: Date) throws -> URLRequest {
         guard let url = Self.chatURL(baseURL) else {
-            throw AgentError.notSetUp("Enter your agent's address, such as http://localhost:11434/v1.")
+            throw AgentError.notSetUp(String(localized: "Enter your agent's address, such as http://localhost:11434/v1."))
         }
         var body: [String: Any] = [
             "messages": [
@@ -281,7 +281,7 @@ struct AgentClient {
     // MARK: - Sending
 
     private func request(_ address: String, headers: [String: String], body: [String: Any]) throws -> URLRequest {
-        guard let url = URL(string: address) else { throw AgentError.notSetUp("That address isn't valid.") }
+        guard let url = URL(string: address) else { throw AgentError.notSetUp(String(localized: "That address isn't valid.")) }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 120
@@ -297,15 +297,15 @@ struct AgentClient {
         let who = provider.shortTitle
         guard (200..<300).contains(status) else {
             let detail = (json?["error"] as? [String: Any])?["message"] as? String ?? json?["error"] as? String
-            let tail = detail.map { " \(who) said: \($0.prefix(300))" } ?? ""
+            let tail = detail.map { String(localized: " \(who) said: \($0.prefix(300))") } ?? ""
             switch status {
-            case 401, 403: throw AgentError.refused("\(who) didn't accept the API key. Check it in the AI Agent window.\(tail)")
-            case 404: throw AgentError.refused("\(who) doesn't know the model “\(model)”, or the address is wrong.\(tail)")
-            case 429: throw AgentError.refused("\(who) is turning requests away: too many at once, or the account is out of credit.\(tail)")
-            default: throw AgentError.refused("\(who) answered with error \(status).\(tail)")
+            case 401, 403: throw AgentError.refused(String(localized: "\(who) didn't accept the API key. Check it in the AI Agent window.\(tail)"))
+            case 404: throw AgentError.refused(String(localized: "\(who) doesn't know the model “\(model)”, or the address is wrong.\(tail)"))
+            case 429: throw AgentError.refused(String(localized: "\(who) is turning requests away: too many at once, or the account is out of credit.\(tail)"))
+            default: throw AgentError.refused(String(localized: "\(who) answered with error \(status).\(tail)"))
             }
         }
-        guard let json else { throw AgentError.refused("\(who) sent something that isn't an answer. Check the address.") }
+        guard let json else { throw AgentError.refused(String(localized: "\(who) sent something that isn't an answer. Check the address.")) }
         return json
     }
 }

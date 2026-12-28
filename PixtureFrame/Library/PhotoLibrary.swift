@@ -17,11 +17,11 @@ enum PhotoLibraryError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .accessDenied:
-            return "PixtureFrame doesn't have access to your Photos library. Allow it in System Settings › Privacy & Security › Photos."
+            return String(localized: "PixtureFrame doesn't have access to your Photos library. Allow it in System Settings › Privacy & Security › Photos.")
         case .assetMissing:
-            return "This photo is no longer in your Photos library."
+            return String(localized: "This photo is no longer in your Photos library.")
         case .loadFailed(let reason):
-            return "Couldn't load the photo from Photos (\(reason))."
+            return String(localized: "Couldn't load the photo from Photos (\(reason)).")
         }
     }
 }
@@ -45,7 +45,7 @@ enum PhotoLibrary {
                 guard count > 0 else { return }
                 albums.append(PhotoAlbum(
                     id: collection.localIdentifier,
-                    title: collection.localizedTitle ?? "Untitled album",
+                    title: collection.localizedTitle ?? String(localized: "Untitled album"),
                     count: count,
                     isShared: collection.assetCollectionSubtype == .albumCloudShared
                 ))
@@ -70,7 +70,7 @@ enum PhotoLibrary {
 
         var assets: [(id: String, name: String)] = []
         PHAsset.fetchAssets(in: album, options: options).enumerateObjects { asset, _, _ in
-            let name = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "Photo"
+            let name = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? String(localized: "Photo")
             assets.append((asset.localIdentifier, name))
         }
         return assets
@@ -81,7 +81,7 @@ enum PhotoLibrary {
         guard !identifiers.isEmpty else { return [] }
         var found: [String: String] = [:]
         PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil).enumerateObjects { asset, _, _ in
-            found[asset.localIdentifier] = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "Photo"
+            found[asset.localIdentifier] = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? String(localized: "Photo")
         }
         return identifiers.compactMap { id in found[id].map { (id, $0) } }
     }
@@ -93,7 +93,7 @@ enum PhotoLibrary {
         }
         return PhotoAlbum(
             id: albumID,
-            title: collection.localizedTitle ?? "Untitled album",
+            title: collection.localizedTitle ?? String(localized: "Untitled album"),
             count: collection.estimatedAssetCount,
             isShared: collection.assetCollectionSubtype == .albumCloudShared
         )
@@ -101,7 +101,7 @@ enum PhotoLibrary {
 
     static func albumTitle(_ albumID: String) -> String {
         PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil)
-            .firstObject?.localizedTitle ?? "Photos"
+            .firstObject?.localizedTitle ?? String(localized: "Photos")
     }
 
     /// Full-resolution bytes of the current (edited) version, downloading from iCloud if needed.
@@ -156,6 +156,6 @@ enum PhotoLibrary {
         if (info?[PHImageCancelledKey] as? Bool) == true {
             return CancellationError()
         }
-        return PhotoLibraryError.loadFailed("no image data")
+        return PhotoLibraryError.loadFailed(String(localized: "no image data"))
     }
 }

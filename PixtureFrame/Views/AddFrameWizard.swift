@@ -18,14 +18,14 @@ enum CloudBrand: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .aura: return "Aura"
-        case .googleNest: return "Google Nest Hub or Google TV"
+        case .googleNest: return String(localized: "Google Nest Hub or Google TV")
         case .nixplay: return "Nixplay"
         case .pixStar: return "Pix-Star"
         case .skylight: return "Skylight"
-        case .frameo: return "Frameo, Pexar and other app frames"
-        case .amazon: return "Amazon Echo Show or Fire TV"
-        case .trmnl: return "TRMNL E Ink display"
-        case .browser: return "DAKboard, Home Assistant, Raspberry Pi or any browser"
+        case .frameo: return String(localized: "Frameo, Pexar and other app frames")
+        case .amazon: return String(localized: "Amazon Echo Show or Fire TV")
+        case .trmnl: return String(localized: "TRMNL E Ink display")
+        case .browser: return String(localized: "DAKboard, Home Assistant, Raspberry Pi or any browser")
         }
     }
 
@@ -83,23 +83,23 @@ enum CloudBrand: String, CaseIterable, Identifiable {
     var how: String {
         switch self {
         case .aura:
-            return "Aura doesn't let other apps send to its frames. PixtureFrame fills a Google Photos album instead; in the Aura app, add that album to your frame and turn on Auto-Add."
+            return String(localized: "Aura doesn't let other apps send to its frames. PixtureFrame fills a Google Photos album instead; in the Aura app, add that album to your frame and turn on Auto-Add.")
         case .googleNest:
-            return "PixtureFrame fills a Google Photos album. Pick it in Photo Frame (Nest Hub) or Ambient mode (Google TV) settings in the Google Home app."
+            return String(localized: "PixtureFrame fills a Google Photos album. Pick it in Photo Frame (Nest Hub) or Ambient mode (Google TV) settings in the Google Home app.")
         case .nixplay:
-            return "Every Nixplay frame has its own address ending in @mynixplay.com, shown in the Nixplay app. PixtureFrame opens emails with the photos attached for you to send (up to 25 MB each)."
+            return String(localized: "Every Nixplay frame has its own address ending in @mynixplay.com, shown in the Nixplay app. PixtureFrame opens emails with the photos attached for you to send (up to 25 MB each).")
         case .pixStar:
-            return "Every Pix-Star frame has its own address ending in @mypixstar.com, shown on the frame and in the Pix-Star web app. PixtureFrame opens emails with the photos attached for you to send."
+            return String(localized: "Every Pix-Star frame has its own address ending in @mypixstar.com, shown on the frame and in the Pix-Star web app. PixtureFrame opens emails with the photos attached for you to send.")
         case .skylight:
-            return "Every Skylight frame has its own address ending in @ourskylight.com. PixtureFrame opens emails with the photos attached for you to send (up to 25 MB each)."
+            return String(localized: "Every Skylight frame has its own address ending in @ourskylight.com. PixtureFrame opens emails with the photos attached for you to send (up to 25 MB each).")
         case .frameo:
-            return "Frameo frames only take photos from the Frameo phone app, an SD card or a USB drive. PixtureFrame writes them, sized for the frame, to a card or drive you plug into this Mac."
+            return String(localized: "Frameo frames only take photos from the Frameo phone app, an SD card or a USB drive. PixtureFrame writes them, sized for the frame, to a card or drive you plug into this Mac.")
         case .amazon:
-            return "Echo Show and Fire TV have no way in for other apps. PixtureFrame puts your rotation on a private web link; open the slideshow page in the Silk browser and leave it full screen."
+            return String(localized: "Echo Show and Fire TV have no way in for other apps. PixtureFrame puts your rotation on a private web link; open the slideshow page in the Silk browser and leave it full screen.")
         case .trmnl:
-            return "PixtureFrame puts your rotation on a private web link. In TRMNL, add the Image Display plugin and paste the image link; it checks for a new picture at the plugin's refresh rate."
+            return String(localized: "PixtureFrame puts your rotation on a private web link. In TRMNL, add the Image Display plugin and paste the image link; it checks for a new picture at the plugin's refresh rate.")
         case .browser:
-            return "PixtureFrame puts your rotation on a private web link: an image link for DAKboard or Home Assistant, and a full-screen slideshow page for any browser or kiosk."
+            return String(localized: "PixtureFrame puts your rotation on a private web link: an image link for DAKboard or Home Assistant, and a full-screen slideshow page for any browser or kiosk.")
         }
     }
 }
@@ -152,15 +152,15 @@ struct AddFrameWizard: View {
             Text("PixtureFrame can look for frames on this Wi-Fi, or set up a frame that gets its photos through the internet.")
                 .foregroundStyle(.secondary)
             choice(
-                title: "Search This Network",
-                detail: "Finds Samsung Frame TVs, Fraimic and Meural canvases, Google Nest Hubs and Google TVs, Apple TVs, and Amazon Fire TV and Echo Show. Takes about 15 seconds. Wake sleeping frames first: a Fraimic needs a tap.",
+                title: String(localized: "Search This Network"),
+                detail: String(localized: "Finds Samsung Frame TVs, Fraimic and Meural canvases, Google Nest Hubs and Google TVs, Apple TVs, and Amazon Fire TV and Echo Show. Takes about 15 seconds. Wake sleeping frames first: a Fraimic needs a tap."),
                 systemImage: "wifi"
             ) {
                 Task { await scan() }
             }
             choice(
-                title: "My Frame Uses the Cloud",
-                detail: "Aura, Nixplay, Pix-Star, Skylight, Frameo, TRMNL, DAKboard, and screens that can open a web page.",
+                title: String(localized: "My Frame Uses the Cloud"),
+                detail: String(localized: "Aura, Nixplay, Pix-Star, Skylight, Frameo, TRMNL, DAKboard, and screens that can open a web page."),
                 systemImage: "cloud"
             ) {
                 step = .cloud
@@ -259,7 +259,7 @@ struct AddFrameWizard: View {
             let model = device.detail?.lowercased() ?? ""
             return model.contains("hub") ? "Google Nest Hub" : "Google Cast"
         case .appleTV: return "Apple TV"
-        case .amazon: return "Amazon Fire TV or Echo Show"
+        case .amazon: return String(localized: "Amazon Fire TV or Echo Show")
         }
     }
 
@@ -268,11 +268,11 @@ struct AddFrameWizard: View {
         case .samsungFrame, .fraimic, .meural:
             return nil
         case .googleCast:
-            return "Shows a Google Photos album in Photo Frame or Ambient mode."
+            return String(localized: "Shows a Google Photos album in Photo Frame or Ambient mode.")
         case .appleTV:
-            return "Apple TV shows iCloud Shared Albums as its screen saver (Settings > Screen Saver > Photos). PixtureFrame can't fill a Shared Album by itself yet: send to a folder and add it to a Shared Album in Photos."
+            return String(localized: "Apple TV shows iCloud Shared Albums as its screen saver (Settings > Screen Saver > Photos). PixtureFrame can't fill a Shared Album by itself yet: send to a folder and add it to a Shared Album in Photos.")
         case .amazon:
-            return "Opens PixtureFrame's slideshow page in its Silk browser, through a web feed link."
+            return String(localized: "Opens PixtureFrame's slideshow page in its Silk browser, through a web feed link.")
         }
     }
 
@@ -298,13 +298,13 @@ struct AddFrameWizard: View {
             if store.displays.contains(where: { $0.kind == .googlePhotosAlbum }) {
                 Label("Album ready", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
             } else {
-                Button("Add Album") { added(store.add(.googlePhotosAlbum), "Added a Google Photos album. Sign in to Google in Other Frames, then pick the album on \(device.name).") }
+                Button("Add Album") { added(store.add(.googlePhotosAlbum), String(localized: "Added a Google Photos album. Sign in to Google in Other Frames, then pick the album on \(device.name).")) }
             }
         case .appleTV:
-            Button("Add Folder") { added(store.add(.folderExport, named: "Apple TV Folder") { $0.sizePreset = .uhd4K }, "Added a folder. Choose it in Other Frames, then add its photos to a Shared Album in Photos.") }
+            Button("Add Folder") { added(store.add(.folderExport, named: String(localized: "Apple TV Folder")) { $0.sizePreset = .uhd4K }, String(localized: "Added a folder. Choose it in Other Frames, then add its photos to a Shared Album in Photos.")) }
         case .amazon:
             Button("Add Web Feed") {
-                added(store.add(.webFeed, named: device.name) { $0.sizePreset = .fullHD }, "Added a web feed. Sign in to PixtureFrame in Other Frames to get its link.")
+                added(store.add(.webFeed, named: device.name) { $0.sizePreset = .fullHD }, String(localized: "Added a web feed. Sign in to PixtureFrame in Other Frames to get its link."))
             }
         }
     }
@@ -402,12 +402,12 @@ struct AddFrameWizard: View {
         }
         let next: String
         switch brand.kind {
-        case .googlePhotosAlbum: next = "Sign in to Google in Other Frames; the album is made at the first send."
-        case .folderExport: next = "Choose the card or drive in Other Frames."
-        case .webFeed: next = "Its links are in Other Frames."
-        default: next = "Tick photos and click Send to Frames."
+        case .googlePhotosAlbum: next = String(localized: "Sign in to Google in Other Frames; the album is made at the first send.")
+        case .folderExport: next = String(localized: "Choose the card or drive in Other Frames.")
+        case .webFeed: next = String(localized: "Its links are in Other Frames.")
+        default: next = String(localized: "Tick photos and click Send to Frames.")
         }
-        added(display, "Added \(display.name). \(next)")
+        added(display, String(localized: "Added \(display.name). \(next)"))
     }
 
     // MARK: Actions
@@ -424,7 +424,7 @@ struct AddFrameWizard: View {
         if kind == .fraimic {
             Task { await store.refreshFraimicModel(display.id) }
         }
-        added(display, "Added \(display.name).")
+        added(display, String(localized: "Added \(display.name)."))
     }
 
     private func added(_ display: SavedDisplay, _ note: String) {

@@ -21,9 +21,9 @@ final class TVPhotoBrowser: ObservableObject {
 
         /// One line under the preview: where the photo came from.
         var origin: String {
-            if !albumTitles.isEmpty { return "From " + albumTitles.map { "“\($0)”" }.joined(separator: ", ") }
-            if isManualUpload { return "Uploaded with PixtureFrame" }
-            return "Added another way"
+            if !albumTitles.isEmpty { return String(localized: "From \(albumTitles.map { "“\($0)”" }.joined(separator: ", "))") }
+            if isManualUpload { return String(localized: "Uploaded with PixtureFrame") }
+            return String(localized: "Added another way")
         }
     }
 
@@ -96,20 +96,20 @@ final class TVPhotoBrowser: ObservableObject {
     private func load() async {
         guard let tvID else { return }
         let label = TVStore.shared.label(for: tvID)
-        statusText = "Connecting to \(label)…"
+        statusText = String(localized: "Connecting to \(label)…")
         let client: FrameArtClient
         do {
             (client, _) = try await TVLocator.connect(tvID: tvID) { [weak self] text in self?.statusText = text }
         } catch {
             fail(error)
             if let savedListDate, !photos.isEmpty {
-                errorMessage = "Couldn't reach \(label), so this is what was on it \(savedListDate.formatted(.relative(presentation: .named))). \(error.localizedDescription)"
+                errorMessage = String(localized: "Couldn't reach \(label), so this is what was on it \(savedListDate.formatted(.relative(presentation: .named))). \(error.localizedDescription)")
             }
             return
         }
 
         do {
-            statusText = "Reading My Photos…"
+            statusText = String(localized: "Reading My Photos…")
             let artworks = try await client.artworks()
             index.replace(tvID: tvID, with: artworks)
             savedListDate = nil
@@ -130,7 +130,7 @@ final class TVPhotoBrowser: ObservableObject {
         do {
             for start in stride(from: 0, to: missing.count, by: 12) {
                 try Task.checkCancellation()
-                statusText = "Loading previews… \(done) of \(missing.count)"
+                statusText = String(localized: "Loading previews… \(done) of \(missing.count)")
                 let chunk = Array(missing[start..<min(start + 12, missing.count)])
                 for (id, data) in try await client.thumbnails(contentIDs: chunk) {
                     if let image = NSImage(data: data) {
@@ -147,13 +147,13 @@ final class TVPhotoBrowser: ObservableObject {
             // The list is still useful without pictures.
             log.error("Previews failed: \(error.localizedDescription, privacy: .public)")
             statusText = summaryText
-            errorMessage = "Couldn't load every preview: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn't load every preview: \(error.localizedDescription)")
         }
         await client.disconnect()
     }
 
     private var summaryText: String {
-        "\(photos.count) photo\(photos.count == 1 ? "" : "s") in My Photos on the TV."
+        String(localized: "\(photos.count) photos in My Photos on the TV.")
     }
 
     private func describe(_ artworks: [TVArtwork], tvID: UUID) -> [Photo] {
@@ -190,14 +190,13 @@ final class TVPhotoBrowser: ObservableObject {
         defer { phase = .idle }
 
         let targets = photos.map(\.id).filter(ids.contains)
-        let count = "\(targets.count) photo\(targets.count == 1 ? "" : "s")"
         guard let tvID else { return }
-        statusText = "Connecting to \(TVStore.shared.label(for: tvID))…"
+        statusText = String(localized: "Connecting to \(TVStore.shared.label(for: tvID))…")
         do {
             let (client, _) = try await TVLocator.connect(tvID: tvID) { [weak self] text in self?.statusText = text }
             let remaining: Set<String>
             do {
-                statusText = "Deleting \(count) from the TV…"
+                statusText = String(localized: "Deleting \(targets.count) photos from the TV…")
                 try await client.delete(contentIDs: targets)
                 remaining = Set(try await client.artworks().map(\.id))
                 await client.disconnect()
@@ -214,14 +213,14 @@ final class TVPhotoBrowser: ObservableObject {
             for id in deleted { thumbnails[id] = nil }
             selection.subtract(deleted)
 
-            statusText = "Deleted \(deleted.count) photo\(deleted.count == 1 ? "" : "s") from the TV. \(summaryText)"
+            statusText = String(localized: "Deleted \(deleted.count) photos from the TV.") + " " + summaryText
             if deleted.count < targets.count {
                 let kept = targets.count - deleted.count
-                errorMessage = "The TV kept \(kept) of the photos you chose. Try deleting \(kept == 1 ? "it" : "them") again."
+                errorMessage = String(localized: "The TV kept \(kept) of the photos you chose. Try deleting again.")
             }
         } catch {
             statusText = ""
-            errorMessage = "Couldn't delete the photos: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn't delete the photos: \(error.localizedDescription)")
         }
     }
 }

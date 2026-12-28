@@ -53,7 +53,7 @@ final class WebFeedTarget: DisplayTarget {
     // MARK: DisplayTarget
 
     func prepare() async throws {
-        guard !feedID.isEmpty else { throw DisplayError.notSetUp("This web feed has no link yet. Remove it and add it again.") }
+        guard !feedID.isEmpty else { throw DisplayError.notSetUp(String(localized: "This web feed has no link yet. Remove it and add it again.")) }
         _ = try await session()
         try FileManager.default.createDirectory(at: FraimicLibrary.directory(for: id), withIntermediateDirectories: true)
     }
@@ -103,7 +103,7 @@ final class WebFeedTarget: DisplayTarget {
         do {
             return try await PartyCloud.shared.session()
         } catch {
-            throw DisplayError.notSetUp("Sign in to your PixtureFrame account in the Other Frames window to use a web feed.")
+            throw DisplayError.notSetUp(String(localized: "Sign in to your PixtureFrame account in the Other Frames window to use a web feed."))
         }
     }
 
@@ -155,9 +155,9 @@ final class WebFeedTarget: DisplayTarget {
         do {
             reply = try await URLSession.shared.data(for: request)
         } catch {
-            throw DisplayError.unreachable("The PixtureFrame cloud didn't answer (\(error.localizedDescription)). Check this Mac is online.")
+            throw DisplayError.unreachable(String(localized: "The PixtureFrame cloud didn't answer (\(error.localizedDescription)). Check this Mac is online."))
         }
         let status = (reply.1 as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else { throw DisplayError.http(status, "The PixtureFrame cloud") }
+        guard (200..<300).contains(status) else { throw DisplayError.http(status, String(localized: "The PixtureFrame cloud")) }
     }
 }

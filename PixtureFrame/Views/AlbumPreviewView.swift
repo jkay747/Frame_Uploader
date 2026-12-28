@@ -56,12 +56,12 @@ struct AlbumPreviewView: View {
     private var summaryLine: String {
         var parts = [source.serviceName]
         if loading {
-            parts.append("reading the album…")
+            parts.append(String(localized: "reading the album…"))
         } else if errorMessage == nil {
-            parts.append("\(items.count) photo\(items.count == 1 ? "" : "s")")
+            parts.append(String(localized: "\(items.count) photos"))
             if !keysOnTV.isEmpty {
                 let onTV = items.filter { isOnTV($0) }.count
-                parts.append("\(onTV) on the TV")
+                parts.append(String(localized: "\(onTV) on the TV"))
             }
         }
         return parts.joined(separator: " · ")

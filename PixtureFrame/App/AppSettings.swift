@@ -194,21 +194,32 @@ enum Matte {
 
     static func displayName(_ raw: String) -> String {
         let names = [
-            "none": "None (full screen)",
-            "modernthin": "Modern – thin",
-            "modern": "Modern",
-            "modernwide": "Modern – wide",
-            "flexible": "Flexible",
-            "shadowbox": "Shadow box",
-            "panoramic": "Panoramic",
-            "triptych": "Triptych",
-            "mix": "Mix",
-            "squares": "Squares",
-            "polar": "Polar white",
-            "burgandy": "Burgundy",
-            "redorange": "Red-orange",
-            "skyblue": "Sky blue",
-            "turqoise": "Turquoise",
+            "none": String(localized: "None (full screen)"),
+            "modernthin": String(localized: "Modern – thin"),
+            "modern": String(localized: "Modern"),
+            "modernwide": String(localized: "Modern – wide"),
+            "flexible": String(localized: "Flexible"),
+            "shadowbox": String(localized: "Shadow box"),
+            "panoramic": String(localized: "Panoramic"),
+            "triptych": String(localized: "Triptych"),
+            "mix": String(localized: "Mix"),
+            "squares": String(localized: "Squares"),
+            "polar": String(localized: "Polar white"),
+            "black": String(localized: "Black"),
+            "neutral": String(localized: "Neutral"),
+            "antique": String(localized: "Antique"),
+            "warm": String(localized: "Warm"),
+            "sand": String(localized: "Sand"),
+            "seafoam": String(localized: "Seafoam"),
+            "sage": String(localized: "Sage"),
+            "navy": String(localized: "Navy"),
+            "apricot": String(localized: "Apricot"),
+            "byzantine": String(localized: "Byzantine"),
+            "lavender": String(localized: "Lavender"),
+            "burgandy": String(localized: "Burgundy"),
+            "redorange": String(localized: "Red-orange"),
+            "skyblue": String(localized: "Sky blue"),
+            "turqoise": String(localized: "Turquoise"),
         ]
         if let name = names[raw] { return name }
         return raw.prefix(1).uppercased() + String(raw.dropFirst())
@@ -234,16 +245,17 @@ struct SlideshowInterval: Identifiable {
     var id: Int { minutes }
 
     static let options = [
-        SlideshowInterval(minutes: 3, label: "Every 3 minutes"),
-        SlideshowInterval(minutes: 15, label: "Every 15 minutes"),
-        SlideshowInterval(minutes: 60, label: "Every hour"),
-        SlideshowInterval(minutes: 720, label: "Every 12 hours"),
-        SlideshowInterval(minutes: 1440, label: "Every day"),
-        SlideshowInterval(minutes: 10080, label: "Every week"),
+        SlideshowInterval(minutes: 3, label: String(localized: "Every 3 minutes")),
+        SlideshowInterval(minutes: 15, label: String(localized: "Every 15 minutes")),
+        SlideshowInterval(minutes: 60, label: String(localized: "Every hour")),
+        SlideshowInterval(minutes: 720, label: String(localized: "Every 12 hours")),
+        SlideshowInterval(minutes: 1440, label: String(localized: "Every day")),
+        SlideshowInterval(minutes: 10080, label: String(localized: "Every week")),
     ]
 
+    /// For the middle of a sentence: "every 3 minutes".
     static func label(for minutes: Int) -> String {
-        options.first { $0.minutes == minutes }?.label.lowercased() ?? "every \(IntervalUnit.describe(minutes))"
+        minutes == 10_080 ? String(localized: "every week") : IntervalUnit.describeEvery(minutes)
     }
 }
 
@@ -271,11 +283,11 @@ enum TokenStore {
 }
 
 enum TVHelp {
-    static let findIPAddress = """
+    static let findIPAddress = String(localized: """
         Press the Home button on your Samsung remote.
 
         1. Go to Settings.
         2. Select General (or Connection / System depending on your Tizen year).
         3. Choose Network or Device Name.
-        """
+        """)
 }

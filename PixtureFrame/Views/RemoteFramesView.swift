@@ -26,7 +26,7 @@ struct RemoteFramesView: View {
 
             Form {
                 Section("Your PixtureFrame account") {
-                    CloudSignInView(emailLabel: "Your Email")
+                    CloudSignInView(emailLabel: String(localized: "Your Email"))
                     if let problem = cloud.problem, !cloud.isSignedIn {
                         Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                     }
@@ -111,7 +111,7 @@ private struct HubSection: View {
                     Text(loginProblem).font(.caption).foregroundStyle(.orange)
                 }
                 let frames = tvStore.tvsHere.filter { !$0.host.isEmpty }
-                LabeledContent("Frames here", value: frames.isEmpty ? "None set up yet" : frames.map(\.name).joined(separator: ", "))
+                LabeledContent("Frames here", value: frames.isEmpty ? String(localized: "None set up yet") : frames.map(\.name).joined(separator: ", "))
                 if let contact = hub.lastContact {
                     LabeledContent("Last checked in", value: contact.formatted(date: .omitted, time: .shortened))
                 }
@@ -167,14 +167,14 @@ private struct RemoteHubSection: View {
             Button("Remove This Hub…", role: .destructive, action: onRemove)
                 .disabled(remote.isBusy)
         } header: {
-            Text(isThisMac ? "\(hub.name) (this Mac)" : hub.name)
+            Text(isThisMac ? String(localized: "\(hub.name) (this Mac)") : hub.name)
         }
     }
 
     private var status: String {
-        if hub.isOnline { return "Running" }
-        guard let seen = hub.lastSeen else { return "Not seen yet" }
-        return "Last seen \(seen.formatted(.relative(presentation: .named)))"
+        if hub.isOnline { return String(localized: "Running") }
+        guard let seen = hub.lastSeen else { return String(localized: "Not seen yet") }
+        return String(localized: "Last seen \(seen.formatted(.relative(presentation: .named)))")
     }
 }
 
@@ -217,7 +217,7 @@ private struct RemoteFrameRow: View {
         Toggle("Slideshow", isOn: $slideshowOn)
         if slideshowOn {
             IntervalPicker(
-                title: "Change photo",
+                title: String(localized: "Change photo"),
                 minutes: $minutes,
                 presets: SlideshowInterval.options.map { IntervalPreset($0.minutes, $0.label) }
             )
@@ -234,7 +234,7 @@ private struct RemoteFrameRow: View {
 
         let ticked = coordinator.items.filter(\.isIncluded)
         HStack {
-            Button(ticked.isEmpty ? "Send Ticked Photos" : "Send \(ticked.count) Ticked Photo\(ticked.count == 1 ? "" : "s")") {
+            Button(ticked.isEmpty ? "Send Ticked Photos" : "Send \(ticked.count) Ticked Photos") {
                 Task { await remote.send(ticked, to: frame) }
             }
             .disabled(ticked.isEmpty || remote.isBusy)
@@ -247,7 +247,7 @@ private struct RemoteFrameRow: View {
 
         let photos = remote.photos(on: frame)
         if !photos.isEmpty {
-            LabeledContent("Sent from here", value: "\(photos.count) photo\(photos.count == 1 ? "" : "s")")
+            LabeledContent("Sent from here", value: String(localized: "\(photos.count) photos"))
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 8) {
                     ForEach(photos) { photo in
@@ -288,10 +288,10 @@ private struct RemoteFrameRow: View {
     private var details: String {
         var parts: [String] = []
         if !frame.place.isEmpty { parts.append(frame.place) }
-        if hubIsOnline, let online = frame.status.online { parts.append(online ? "answering" : "not answering (asleep or off Wi-Fi)") }
-        if let pictures = frame.status.pictures { parts.append("\(pictures) photo\(pictures == 1 ? "" : "s") on it") }
-        if let albums = frame.status.albums, !albums.isEmpty { parts.append("albums: " + albums.joined(separator: ", ")) }
-        if let followers = frame.status.followers, !followers.isEmpty { parts.append("also feeds " + followers.joined(separator: ", ")) }
+        if hubIsOnline, let online = frame.status.online { parts.append(online ? String(localized: "answering") : String(localized: "not answering (asleep or off Wi-Fi)")) }
+        if let pictures = frame.status.pictures { parts.append(String(localized: "\(pictures) photos on it")) }
+        if let albums = frame.status.albums, !albums.isEmpty { parts.append(String(localized: "albums: \(albums.joined(separator: ", "))")) }
+        if let followers = frame.status.followers, !followers.isEmpty { parts.append(String(localized: "also feeds \(followers.joined(separator: ", "))")) }
         return parts.joined(separator: " · ")
     }
 }

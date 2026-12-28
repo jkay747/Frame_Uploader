@@ -105,8 +105,8 @@ enum FraimicDiscovery {
         guard deviceKey != nil || (firmware != nil && percent != nil) else { return .nothing }
 
         var parts: [String] = []
-        if let percent { parts.append("battery \(percent.intValue)%") }
-        if let firmware { parts.append("firmware \(firmware)") }
+        if let percent { parts.append(String(localized: "battery \(percent.intValue.formatted(.percent))")) }
+        if let firmware { parts.append(String(localized: "firmware \(firmware)")) }
         let ip = isIPv4(host) ? host : (reportedIP.flatMap { isIPv4($0) ? $0 : nil } ?? host)
         return .frame(DiscoveredFraimic(
             host: ip,

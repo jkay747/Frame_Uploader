@@ -25,7 +25,7 @@ final class ArtAlbumStore: ObservableObject {
     @discardableResult
     func createAlbum(named name: String, with works: [ArtWork]) -> ArtAlbum {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let album = ArtAlbum(name: trimmed.isEmpty ? "Public Domain Art" : trimmed, works: unique(works))
+        let album = ArtAlbum(name: trimmed.isEmpty ? String(localized: "Public Domain Art") : trimmed, works: unique(works))
         albums.append(album)
         save()
         SourceStore.shared.connect(.artAlbum(id: album.id), title: album.name)

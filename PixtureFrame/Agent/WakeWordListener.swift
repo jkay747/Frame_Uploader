@@ -52,15 +52,15 @@ final class WakeWordListener: ObservableObject {
         state = .starting
         let attempt = generation
         guard await AVCaptureDevice.requestAccess(for: .audio) else {
-            return fail("PixtureFrame needs the microphone to hear the wake phrase. Allow it in System Settings > Privacy & Security > Microphone.", attempt)
+            return fail(String(localized: "PixtureFrame needs the microphone to hear the wake phrase. Allow it in System Settings > Privacy & Security > Microphone."), attempt)
         }
         guard await Self.askForSpeech() else {
-            return fail("PixtureFrame needs speech recognition to hear the wake phrase. Allow it in System Settings > Privacy & Security > Speech Recognition.", attempt)
+            return fail(String(localized: "PixtureFrame needs speech recognition to hear the wake phrase. Allow it in System Settings > Privacy & Security > Speech Recognition."), attempt)
         }
         // Turned off, or started again, while macOS was asking.
         guard attempt == generation else { return }
         guard let recognizer = SFSpeechRecognizer(), recognizer.supportsOnDeviceRecognition else {
-            return fail("This Mac can't recognise speech in its language without sending it to Apple, so the wake phrase is off. Turning on Dictation in System Settings > Keyboard can download the language.", attempt)
+            return fail(String(localized: "This Mac can't recognise speech in its language without sending it to Apple, so the wake phrase is off. Turning on Dictation in System Settings > Keyboard can download the language."), attempt)
         }
         self.recognizer = recognizer
         self.phrase = phrase
@@ -103,7 +103,7 @@ final class WakeWordListener: ObservableObject {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
-            fail("No microphone found on this Mac. A Mac mini or Mac Studio needs one plugged in.", generation)
+            fail(String(localized: "No microphone found on this Mac. A Mac mini or Mac Studio needs one plugged in."), generation)
             return false
         }
         Self.tap(input, format: format, into: feed)
@@ -113,7 +113,7 @@ final class WakeWordListener: ObservableObject {
             return true
         } catch {
             input.removeTap(onBus: 0)
-            fail("Couldn't start the microphone: \(error.localizedDescription)", generation)
+            fail(String(localized: "Couldn't start the microphone: \(error.localizedDescription)"), generation)
             return false
         }
     }
@@ -192,7 +192,8 @@ final class WakeWordListener: ObservableObject {
         tracker.recognizerRestarted()
         if Date().timeIntervalSince(taskStarted) < 1.5 { quickFailures += 1 } else { quickFailures = 0 }
         if quickFailures >= 6 {
-            problem = "Speech recognition keeps stopping\(reason.map { ": \($0)" } ?? "."). Trying again every 30 seconds."
+            problem = reason.map { String(localized: "Speech recognition keeps stopping: \($0). Trying again every 30 seconds.") }
+                ?? String(localized: "Speech recognition keeps stopping. Trying again every 30 seconds.")
             log.error("Recognition keeps failing: \(reason ?? "no reason", privacy: .public)")
         }
         restartSoon(after: quickFailures >= 6 ? 30 : 0.2 * Double(1 + quickFailures), withEngine: false)

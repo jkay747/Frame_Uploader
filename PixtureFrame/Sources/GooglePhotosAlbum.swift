@@ -11,17 +11,17 @@ enum GooglePhotosError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notAGoogleLink:
-            return "That isn't a Google Photos album link. In Google Photos, open the album, click Share › Create link (or Copy link), and paste the link that starts with https://photos.app.goo.gl/."
+            return String(localized: "That isn't a Google Photos album link. In Google Photos, open the album, click Share › Create link (or Copy link), and paste the link that starts with https://photos.app.goo.gl/.")
         case .needsSignIn:
-            return "This album is private. In Google Photos, open the album's sharing options and turn on link sharing, then copy the link again."
+            return String(localized: "This album is private. In Google Photos, open the album's sharing options and turn on link sharing, then copy the link again.")
         case .noPhotosFound:
-            return "No photos were found at that link. The album may be empty, the link may have been turned off, or Google may have changed its album page."
+            return String(localized: "No photos were found at that link. The album may be empty, the link may have been turned off, or Google may have changed its album page.")
         case .httpStatus(let code):
-            return "Google Photos answered with error \(code). Check that the album link still works in a browser."
+            return String(localized: "Google Photos answered with error \(code). Check that the album link still works in a browser.")
         case .badPhotoAddress:
-            return "This photo's address from Google Photos isn't valid."
+            return String(localized: "This photo's address from Google Photos isn't valid.")
         case .notAnImage:
-            return "Google Photos didn't send an image for this photo."
+            return String(localized: "Google Photos didn't send an image for this photo.")
         }
     }
 }
@@ -80,7 +80,7 @@ enum GooglePhotosAlbum {
             if html.contains("accounts.google.com/ServiceLogin") { throw GooglePhotosError.needsSignIn }
             throw GooglePhotosError.noPhotosFound
         }
-        return Contents(title: parseTitle(in: html) ?? "Google Photos album", photos: photos)
+        return Contents(title: parseTitle(in: html) ?? String(localized: "Google Photos album"), photos: photos)
     }
 
     static func download(_ url: URL) async throws -> Data {

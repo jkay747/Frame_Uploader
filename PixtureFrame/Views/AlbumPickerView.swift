@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 struct AlbumPickerView: View {
-    var title = "Choose Photos Albums"
-    var actionTitle = "Add"
+    var title = String(localized: "Choose Photos Albums")
+    var actionTitle = String(localized: "Add")
     /// List iCloud shared albums before the rest (when connecting albums).
     var sharedFirst = false
     let onAdd: ([PhotoAlbum]) -> Void

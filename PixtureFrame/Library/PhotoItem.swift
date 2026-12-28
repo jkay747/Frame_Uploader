@@ -146,13 +146,13 @@ struct PhotoFileError: LocalizedError {
 
     var errorDescription: String? {
         if !FileManager.default.fileExists(atPath: url.path) {
-            return "The file was moved or deleted after it was added."
+            return String(localized: "The file was moved or deleted after it was added.")
         }
         let status = (try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]))?.ubiquitousItemDownloadingStatus
         if let status, status != .current {
-            return "This file is stored in iCloud and couldn't be downloaded. Download it in Finder (right-click › Download Now), then try again."
+            return String(localized: "This file is stored in iCloud and couldn't be downloaded. Download it in Finder (right-click › Download Now), then try again.")
         }
-        return "Couldn't read the file: \(underlying.localizedDescription)"
+        return String(localized: "Couldn't read the file: \(underlying.localizedDescription)")
     }
 }
 
@@ -166,11 +166,11 @@ struct FolderScanResult {
     /// A short note about skipped files, or nil when nothing was skipped.
     var skippedSummary: String? {
         var parts: [String] = []
-        if videos > 0 { parts.append("\(videos) video\(videos == 1 ? "" : "s")") }
-        if unsupported > 0 { parts.append("\(unsupported) file\(unsupported == 1 ? "" : "s") in formats the TV can't show as a still (GIF, SVG, PDF)") }
-        if cloudOnly > 0 { parts.append("\(cloudOnly) photo\(cloudOnly == 1 ? "" : "s") stored only in iCloud (download \(cloudOnly == 1 ? "it" : "them") in Finder first)") }
+        if videos > 0 { parts.append(String(localized: "\(videos) videos")) }
+        if unsupported > 0 { parts.append(String(localized: "\(unsupported) files in formats the TV can't show as a still (GIF, SVG, PDF)")) }
+        if cloudOnly > 0 { parts.append(String(localized: "\(cloudOnly) photos stored only in iCloud (download in Finder first)")) }
         guard !parts.isEmpty else { return nil }
-        return "Skipped " + parts.joined(separator: ", ") + "."
+        return String(localized: "Skipped \(parts.joined(separator: ", ")).")
     }
 }
 

@@ -202,10 +202,10 @@ struct ArtBrowserView: View {
 
     private var filterBar: some View {
         HStack(spacing: 10) {
-            facetMenu("Type", facets { [$0.type].compactMap { $0 } }, $typeFilter)
-            facetMenu("Category", facets { [$0.category].compactMap { $0 } }, $categoryFilter)
-            facetMenu("Subject", facets(\.subjects), $subjectFilter)
-            facetMenu("Artist", facets { [$0.artist].compactMap { $0 } }, $artistFilter)
+            facetMenu(String(localized: "Type"), facets { [$0.type].compactMap { $0 } }, $typeFilter)
+            facetMenu(String(localized: "Category"), facets { [$0.category].compactMap { $0 } }, $categoryFilter)
+            facetMenu(String(localized: "Subject"), facets(\.subjects), $subjectFilter)
+            facetMenu(String(localized: "Artist"), facets { [$0.artist].compactMap { $0 } }, $artistFilter)
             Spacer()
             if !works.isEmpty {
                 Text(countLine)
@@ -222,26 +222,26 @@ struct ArtBrowserView: View {
     }
 
     private var countLine: String {
-        var line = shown.count == works.count ? "\(works.count) works" : "\(shown.count) of \(works.count) works"
-        if skipped > 0 { line += " · \(skipped) left out (not free to use or no image)" }
+        var line = shown.count == works.count ? String(localized: "\(works.count) works") : String(localized: "\(shown.count) of \(works.count) works")
+        if skipped > 0 { line += " · " + String(localized: "\(skipped) left out (not free to use or no image)") }
         return line
     }
 
     private func facetMenu(_ title: String, _ values: [Facet], _ selection: Binding<String?>) -> some View {
         Menu {
-            Button("Any \(title)") { selection.wrappedValue = nil }
+            Button("Any") { selection.wrappedValue = nil }
             Divider()
             ForEach(values) { facet in
                 Button("\(facet.value) (\(facet.count))") { selection.wrappedValue = facet.value }
             }
         } label: {
-            Text(selection.wrappedValue.map { "\(title): \($0)" } ?? "\(title): Any")
+            Text(selection.wrappedValue.map { "\(title): \($0)" } ?? "\(title): \(String(localized: "Any"))")
                 .lineLimit(1)
         }
         .frame(maxWidth: 200)
         .fixedSize(horizontal: selection.wrappedValue == nil, vertical: false)
         .disabled(values.isEmpty)
-        .help("Show only works with this \(title.lowercased()). Choices come from the results loaded so far.")
+        .help("Narrow the results. Choices come from the results loaded so far.")
     }
 
     // MARK: - Results
@@ -343,7 +343,7 @@ struct ArtBrowserView: View {
                     ForEach(albums.albums) { album in
                         Button("\(album.name) (\(album.works.count))") {
                             let added = albums.add(picked, to: album.id)
-                            notice = "Added \(added) to “\(album.name)”."
+                            notice = String(localized: "Added \(added) to “\(album.name)”.")
                             picked = []
                         }
                     }
@@ -376,7 +376,7 @@ struct ArtBrowserView: View {
 
     private func saveNewAlbum() {
         let album = albums.createAlbum(named: newAlbumName, with: picked)
-        notice = "Saved \(album.works.count) works as “\(album.name)”. It's in Connected Albums."
+        notice = String(localized: "Saved \(album.works.count) works as “\(album.name)”. It's in Connected Albums.")
         picked = []
     }
 }
@@ -453,7 +453,7 @@ struct ArtWorkDetailView: View {
     let isPicked: Bool
     let loader: AlbumThumbnailLoader
     /// Button titles for when the work is picked and when it isn't.
-    var pickLabels: (picked: String, notPicked: String) = ("Unselect", "Select")
+    var pickLabels: (picked: String, notPicked: String) = (String(localized: "Unselect"), String(localized: "Select"))
     let onTogglePick: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -479,15 +479,15 @@ struct ArtWorkDetailView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(work.title).font(.title3.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 6) {
-                    row("Artist", work.artist)
-                    row("Date", work.date)
-                    row("Type", work.type)
-                    row("Category", work.category)
-                    row("Medium", work.medium)
-                    row("Subjects", work.subjects.isEmpty ? nil : work.subjects.prefix(12).joined(separator: ", "))
-                    row("Source", work.institution)
-                    row("Credit", work.creditLine)
-                    row("Rights", work.rights)
+                    row(String(localized: "Artist"), work.artist)
+                    row(String(localized: "Date"), work.date)
+                    row(String(localized: "Type"), work.type)
+                    row(String(localized: "Category"), work.category)
+                    row(String(localized: "Medium (materials)", defaultValue: "Medium", comment: "What an artwork is made with, such as oil on canvas"), work.medium)
+                    row(String(localized: "Subjects"), work.subjects.isEmpty ? nil : work.subjects.prefix(12).joined(separator: ", "))
+                    row(String(localized: "Source"), work.institution)
+                    row(String(localized: "Credit"), work.creditLine)
+                    row(String(localized: "Rights"), work.rights)
                 }
                 .font(.callout)
                 if let page = work.pageURL.flatMap(URL.init(string:)) {

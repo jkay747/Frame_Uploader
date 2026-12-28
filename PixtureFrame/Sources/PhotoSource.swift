@@ -17,7 +17,7 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         case sentRemotely
     }
 
-    static let sentRemotelyTitle = "Sent from my other Mac"
+    static let sentRemotelyTitle = String(localized: "Sent from my other Mac")
 
     var id = UUID()
     var kind: Kind
@@ -45,10 +45,10 @@ struct PhotoSource: Codable, Identifiable, Hashable {
         switch kind {
         case .appleAlbum: return "Apple Photos"
         case .googleAlbum: return "Google Photos"
-        case .artAlbum: return "Public Domain Art"
-        case .smartFolder: return "Smart Folder"
-        case .guestShowcase: return "Guest Mode"
-        case .sentRemotely: return "Hub"
+        case .artAlbum: return String(localized: "Public Domain Art")
+        case .smartFolder: return String(localized: "Smart Folder")
+        case .guestShowcase: return String(localized: "Guest Mode")
+        case .sentRemotely: return String(localized: "Hub")
         }
     }
 
@@ -72,11 +72,11 @@ enum PhotoSourceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .appleAlbumMissing:
-            return "This album is no longer in Apple Photos. It may have been deleted, or you left the shared album."
+            return String(localized: "This album is no longer in Apple Photos. It may have been deleted, or you left the shared album.")
         case .photosAccessDenied:
             return PhotoLibraryError.accessDenied.localizedDescription
         case .artAlbumMissing:
-            return "This art album no longer exists."
+            return String(localized: "This art album no longer exists.")
         }
     }
 }
@@ -108,7 +108,7 @@ final class SourceStore: ObservableObject {
     /// the scheduler puts it up in Guest mode and takes it off in Home mode.
     func guestSource(for tvID: UUID) -> PhotoSource {
         if let existing = existingGuestSource(for: tvID) { return existing }
-        var source = PhotoSource(kind: .guestShowcase, title: "Guest showcase")
+        var source = PhotoSource(kind: .guestShowcase, title: String(localized: "Guest showcase"))
         source.tvID = tvID
         source.autoRefresh = false
         sources.append(source)
@@ -224,7 +224,7 @@ final class SourceStore: ObservableObject {
             return Snapshot(title: album.name, items: items)
 
         case .guestShowcase:
-            return Snapshot(title: "Guest showcase", items: await GuestMode.photoItems(sourceID: source.id))
+            return Snapshot(title: String(localized: "Guest showcase"), items: await GuestMode.photoItems(sourceID: source.id))
 
         case .sentRemotely:
             let items = try HubLibrary.photoItems(tvID: source.tvID, sourceID: source.id, group: source.title)
@@ -278,11 +278,11 @@ enum RefreshFrequency: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .minutes: return "Every … minutes"
-        case .hourly: return "Every hour"
-        case .every6Hours: return "Every 6 hours"
-        case .daily: return "Every day"
-        case .weekly: return "Every week"
+        case .minutes: return String(localized: "Every … minutes")
+        case .hourly: return String(localized: "Every hour")
+        case .every6Hours: return String(localized: "Every 6 hours")
+        case .daily: return String(localized: "Every day")
+        case .weekly: return String(localized: "Every week")
         }
     }
 
@@ -337,14 +337,16 @@ struct RefreshSchedule: Equatable {
     var description: String {
         switch frequency {
         case .minutes:
-            return intervalMinutes == 1 ? "every minute" : "every \(intervalMinutes) minutes"
-        case .hourly, .every6Hours:
-            return frequency.label.lowercased()
+            return IntervalUnit.describeEvery(intervalMinutes)
+        case .hourly:
+            return IntervalUnit.describeEvery(60)
+        case .every6Hours:
+            return IntervalUnit.describeEvery(360)
         case .daily:
-            return "every day at \(Self.timeString(minuteOfDay))"
+            return String(localized: "every day at \(Self.timeString(minuteOfDay))")
         case .weekly:
             let day = Calendar.current.weekdaySymbols[weekday - 1]
-            return "every \(day) at \(Self.timeString(minuteOfDay))"
+            return String(localized: "every \(day) at \(Self.timeString(minuteOfDay))")
         }
     }
 

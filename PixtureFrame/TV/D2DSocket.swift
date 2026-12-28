@@ -7,7 +7,7 @@ enum D2DSocket {
 
     static func open(host: String, port: Int, secured: Bool) async throws -> NWConnection {
         guard let nwPort = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else {
-            throw FrameTVError.badResponse("invalid upload port \(port)")
+            throw FrameTVError.badResponse(String(localized: "invalid upload port \(port)"))
         }
 
         let parameters: NWParameters
@@ -39,7 +39,7 @@ enum D2DSocket {
                     }
                     connection.cancel()
                 case .cancelled:
-                    once.run { continuation.resume(throwing: FrameTVError.timeout("opening the upload connection")) }
+                    once.run { continuation.resume(throwing: FrameTVError.timeout(String(localized: "opening the upload connection"))) }
                 default:
                     break
                 }
@@ -79,7 +79,7 @@ extension D2DSocket {
                     } else if let error {
                         continuation.resume(throwing: FrameTVError.connectionLost(error.localizedDescription))
                     } else if isComplete {
-                        continuation.resume(throwing: FrameTVError.badResponse("the TV closed the connection early"))
+                        continuation.resume(throwing: FrameTVError.badResponse(String(localized: "the TV closed the connection early")))
                     } else {
                         continuation.resume(returning: Data())
                     }

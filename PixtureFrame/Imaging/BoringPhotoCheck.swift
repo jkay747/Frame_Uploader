@@ -15,14 +15,14 @@ enum BoringReason: String, Hashable, Sendable {
 
     var label: String {
         switch self {
-        case .utility: return "looks like a screenshot or receipt"
-        case .lowAppeal: return "not much to look at"
-        case .noSubject: return "no clear subject"
-        case .document: return "a picture of text"
-        case .blurry: return "blurry"
-        case .tooDark: return "too dark"
-        case .washedOut: return "washed out"
-        case .model: return "forgettable"
+        case .utility: return String(localized: "looks like a screenshot or receipt")
+        case .lowAppeal: return String(localized: "not much to look at")
+        case .noSubject: return String(localized: "no clear subject")
+        case .document: return String(localized: "a picture of text")
+        case .blurry: return String(localized: "blurry")
+        case .tooDark: return String(localized: "too dark")
+        case .washedOut: return String(localized: "washed out")
+        case .model: return String(localized: "forgettable")
         }
     }
 }

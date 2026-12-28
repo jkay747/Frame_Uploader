@@ -82,7 +82,7 @@ struct AgentView: View {
                 TextField("Model", text: Binding(
                     get: { assistant.settings.models[provider.rawValue] ?? "" },
                     set: { assistant.settings.models[provider.rawValue] = $0 }
-                ), prompt: Text(provider.models.first ?? "e.g. llama3.3"))
+                ), prompt: Text(provider.models.first ?? String(localized: "e.g. llama3.3")))
                 if provider.models.count > 1 {
                     Menu("Choose") {
                         ForEach(provider.models, id: \.self) { model in
@@ -96,7 +96,7 @@ struct AgentView: View {
         } header: {
             Text("Agent")
         } footer: {
-            Text(provider.note + (provider == .openAI ? " This is the same key AI Art uses." : ""))
+            Text(provider.note + (provider == .openAI ? " " + String(localized: "This is the same key AI Art uses.") : ""))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -138,10 +138,10 @@ struct AgentView: View {
     private var status: String {
         if let paused = assistant.paused { return paused }
         switch listener.state {
-        case .off: return "Not listening."
-        case .starting: return "Starting…"
-        case .waiting: return "Listening for “\(assistant.settings.wakePhrase)”."
-        case .hearing: return "Go ahead…"
+        case .off: return String(localized: "Not listening.")
+        case .starting: return String(localized: "Starting…")
+        case .waiting: return String(localized: "Listening for “\(assistant.settings.wakePhrase)”.")
+        case .hearing: return String(localized: "Go ahead…")
         }
     }
 
@@ -166,7 +166,7 @@ struct AgentView: View {
             }
             Picker("For", selection: $assistant.settings.minutes) {
                 ForEach([1, 2, 5, 10, 30, 60], id: \.self) { minutes in
-                    Text(minutes == 60 ? "1 hour" : minutes == 1 ? "1 minute" : "\(minutes) minutes").tag(minutes)
+                    Text(IntervalUnit.describe(minutes)).tag(minutes)
                 }
             }
             Picker("Look", selection: $assistant.settings.style) {

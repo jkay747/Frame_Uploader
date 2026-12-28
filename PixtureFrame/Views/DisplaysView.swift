@@ -245,14 +245,14 @@ private struct DisplayEditor: View {
             }
             if let foundFraimics {
                 if foundFraimics.isEmpty {
-                    Text(searchNote ?? "No Fraimic answered. Tap the frame to wake it (its Wi-Fi is off while it sleeps), make sure it's on the same Wi-Fi as this Mac, then search again.")
+                    Text(searchNote ?? String(localized: "No Fraimic answered. Tap the frame to wake it (its Wi-Fi is off while it sleeps), make sure it's on the same Wi-Fi as this Mac, then search again."))
                         .font(.caption)
                         .foregroundStyle(.orange)
                 } else {
                     ForEach(foundFraimics) { frame in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(frame.serviceName.map { "\($0) at \(frame.host)" } ?? "Fraimic at \(frame.host)")
+                                Text(frame.serviceName.map { String(localized: "\($0) at \(frame.host)") } ?? String(localized: "Fraimic at \(frame.host)"))
                                 if let summary = frame.summary {
                                     Text(summary).font(.caption).foregroundStyle(.secondary)
                                 }
@@ -264,7 +264,7 @@ private struct DisplayEditor: View {
                             } else {
                                 Button("Use") {
                                     display.host = frame.host
-                                    checkResult = "Connected" + (frame.summary.map { ": \($0)." } ?? ".")
+                                    checkResult = frame.summary.map { String(localized: "Connected: \($0).") } ?? String(localized: "Connected.")
                                     Task { await readModel() }
                                 }
                             }
@@ -315,18 +315,18 @@ private struct DisplayEditor: View {
     private var rotationSection: some View {
         Section("Rotation") {
             IntervalPicker(
-                title: "Change picture",
+                title: String(localized: "Change picture"),
                 minutes: Binding(get: { display.rotationMinutes ?? 0 }, set: { display.rotationMinutes = $0 }),
                 presets: [
-                    IntervalPreset(0, "Only when I send photos"),
-                    IntervalPreset(5, "Every 5 minutes"),
-                    IntervalPreset(15, "Every 15 minutes"),
-                    IntervalPreset(30, "Every 30 minutes"),
-                    IntervalPreset(60, "Every hour"),
-                    IntervalPreset(180, "Every 3 hours"),
-                    IntervalPreset(360, "Every 6 hours"),
-                    IntervalPreset(720, "Every 12 hours"),
-                    IntervalPreset(1440, "Once a day"),
+                    IntervalPreset(0, String(localized: "Only when I send photos")),
+                    IntervalPreset(5, String(localized: "Every 5 minutes")),
+                    IntervalPreset(15, String(localized: "Every 15 minutes")),
+                    IntervalPreset(30, String(localized: "Every 30 minutes")),
+                    IntervalPreset(60, String(localized: "Every hour")),
+                    IntervalPreset(180, String(localized: "Every 3 hours")),
+                    IntervalPreset(360, String(localized: "Every 6 hours")),
+                    IntervalPreset(720, String(localized: "Every 12 hours")),
+                    IntervalPreset(1440, String(localized: "Once a day")),
                 ]
             )
             Toggle("Shuffle", isOn: Binding(get: { display.shuffle ?? false }, set: { display.shuffle = $0 }))
@@ -363,9 +363,9 @@ private struct DisplayEditor: View {
             }
         }
         if reachable {
-            checkResult = "Connected" + (info.map { ": \($0)." } ?? ".")
+            checkResult = info.map { String(localized: "Connected: \($0).") } ?? String(localized: "Connected.")
         } else {
-            checkResult = "No answer. Check the address, and that the frame is awake."
+            checkResult = String(localized: "No answer. Check the address, and that the frame is awake.")
         }
     }
 
@@ -374,14 +374,14 @@ private struct DisplayEditor: View {
         defer { isSearching = false }
         let result = await FraimicDiscovery.find()
         searchNote = result.localNetworkDenied && result.frames.isEmpty
-            ? "macOS is blocking PixtureFrame from the local network. Turn it on in System Settings > Privacy & Security > Local Network, then search again."
+            ? String(localized: "macOS is blocking PixtureFrame from the local network. Turn it on in System Settings > Privacy & Security > Local Network, then search again.")
             : nil
         foundFraimics = result.frames
         // One frame and nothing that works yet: just use it.
         if result.frames.count == 1, let frame = result.frames.first,
            display.resolvedHost.isEmpty || display.resolvedHost == "fraimic.local" {
             display.host = frame.host
-            checkResult = "Found and connected" + (frame.summary.map { ": \($0)." } ?? ".")
+            checkResult = frame.summary.map { String(localized: "Found and connected: \($0).") } ?? String(localized: "Found and connected.")
             await readModel()
         }
     }
@@ -400,8 +400,8 @@ private struct DisplayEditor: View {
         do {
             try await FraimicTarget(display: display).setWakeSchedule(everyMinutes: minutes > 0 ? max(minutes, 15) : nil)
             wakeResult = minutes > 0
-                ? "The frame now wakes every \(max(minutes, 15)) minutes, and this Mac sends the next picture while it's awake."
-                : "Scheduled wakes are off. The frame wakes only when tapped."
+                ? String(localized: "The frame now wakes every \(max(minutes, 15)) minutes, and this Mac sends the next picture while it's awake.")
+                : String(localized: "Scheduled wakes are off. The frame wakes only when tapped.")
         } catch {
             wakeResult = error.localizedDescription
         }
@@ -492,9 +492,9 @@ private struct DisplayEditor: View {
         }
         Section("Links") {
             if let userID = cloud.userID, cloud.isSignedIn, let feedID = display.feedID {
-                feedLink("Image (TRMNL, DAKboard, Home Assistant)", WebFeedTarget.imageLink(userID: userID, feedID: feedID))
-                feedLink("Slideshow page (Echo Show, Fire TV, iPad, Raspberry Pi)", WebFeedTarget.pageLink(userID: userID, feedID: feedID))
-                feedLink("Feed (JSON)", WebFeedTarget.feedLink(userID: userID, feedID: feedID))
+                feedLink(String(localized: "Image (TRMNL, DAKboard, Home Assistant)"), WebFeedTarget.imageLink(userID: userID, feedID: feedID))
+                feedLink(String(localized: "Slideshow page (Echo Show, Fire TV, iPad, Raspberry Pi)"), WebFeedTarget.pageLink(userID: userID, feedID: feedID))
+                feedLink(String(localized: "Feed (JSON)"), WebFeedTarget.feedLink(userID: userID, feedID: feedID))
             } else {
                 Text("Sign in above to get this frame's links.")
                     .foregroundStyle(.secondary)
@@ -536,7 +536,7 @@ private struct DisplayEditor: View {
     @ViewBuilder
     private var folderSection: some View {
         Section("Folder") {
-            LabeledContent("Folder", value: display.folderPath ?? "None chosen")
+            LabeledContent("Folder", value: display.folderPath ?? String(localized: "None chosen"))
             Button("Choose Folder…", action: chooseFolder)
             presetPicker
             orientationPicker
@@ -552,15 +552,15 @@ private struct DisplayEditor: View {
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "Use Folder"
-        panel.message = "Choose where PixtureFrame puts photos for \(display.name)."
+        panel.prompt = String(localized: "Use Folder")
+        panel.message = String(localized: "Choose where PixtureFrame puts photos for \(display.name).")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             display.folderBookmark = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
             display.folderPath = url.path
             problem = nil
         } catch {
-            problem = "Couldn't keep access to that folder: \(error.localizedDescription)"
+            problem = String(localized: "Couldn't keep access to that folder: \(error.localizedDescription)")
         }
     }
 }
@@ -587,7 +587,7 @@ struct SendToDisplaysView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Send \(coordinator.includedCount) Photo\(coordinator.includedCount == 1 ? "" : "s") to Frames")
+            Text("Send \(coordinator.includedCount) Photos to Frames")
                 .font(.headline)
             if store.displays.isEmpty {
                 Text("No other frames set up yet.")

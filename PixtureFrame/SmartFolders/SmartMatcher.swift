@@ -127,11 +127,11 @@ struct SmartMatcher: Sendable {
         }
         if parts.isEmpty {
             parts = Array(photo.analysis.labelWords.prefix(3))
-            if !parts.isEmpty { parts.insert("looks like your picks", at: 0) }
+            if !parts.isEmpty { parts.insert(String(localized: "looks like your picks"), at: 0) }
         }
-        if theme.people == .none { parts.append("no people") }
-        if theme.color == .blackAndWhite { parts.append("black and white") }
-        return parts.isEmpty ? "looks like your picks" : parts.joined(separator: ", ")
+        if theme.people == .none { parts.append(String(localized: "no people")) }
+        if theme.color == .blackAndWhite { parts.append(String(localized: "black and white")) }
+        return parts.isEmpty ? String(localized: "looks like your picks") : parts.joined(separator: ", ")
     }
 
     // MARK: - Near-duplicates
@@ -203,14 +203,14 @@ struct SmartMatcher: Sendable {
     }
 
     private static func draftName(tags: [String], blackAndWhite: Bool) -> String {
-        guard !tags.isEmpty else { return blackAndWhite ? "Black-and-white favorites" : "Photos like my favorites" }
+        guard !tags.isEmpty else { return blackAndWhite ? String(localized: "Black-and-white favorites") : String(localized: "Photos like my favorites") }
         let words = tags.prefix(3).map { $0.capitalized }
         let list: String
         switch words.count {
         case 1: list = words[0]
-        case 2: list = "\(words[0]) and \(words[1])"
-        default: list = "\(words[0]), \(words[1]) and \(words[2])"
+        case 2: list = String(localized: "\(words[0]) and \(words[1])")
+        default: list = String(localized: "\(words[0]), \(words[1]) and \(words[2])")
         }
-        return blackAndWhite ? "Black-and-white \(list.lowercased())" : list
+        return blackAndWhite ? String(localized: "\(list) in black and white") : list
     }
 }

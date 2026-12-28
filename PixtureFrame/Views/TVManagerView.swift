@@ -78,11 +78,11 @@ struct TVMenu: View {
     }
 
     private func sectionTitle(_ location: TVLocation) -> String {
-        location.id == tvStore.currentLocationID && tvStore.locations.count > 1 ? "\(location.name) (here)" : location.name
+        location.id == tvStore.currentLocationID && tvStore.locations.count > 1 ? String(localized: "\(location.name) (here)") : location.name
     }
 
     private func rowTitle(_ tv: FrameTV) -> String {
-        if tv.host.isEmpty { return "\(tv.name) (not set up)" }
+        if tv.host.isEmpty { return String(localized: "\(tv.name) (not set up)") }
         return tvStore.reachable.contains(tv.id) ? "\(tv.name) ●" : tv.name
     }
 }
@@ -131,9 +131,9 @@ struct TVCheckView: View {
     private var hereLocation: TVLocation? { tvStore.location(tvStore.currentLocationID) }
 
     private var title: String {
-        guard hasChecked, !tvStore.isCheckingNetwork else { return "Checking Which TVs Are Here" }
-        if let hereLocation, tvStore.locations.count > 1 { return "TVs at \(hereLocation.name)" }
-        return "TVs Here"
+        guard hasChecked, !tvStore.isCheckingNetwork else { return String(localized: "Checking Which TVs Are Here") }
+        if let hereLocation, tvStore.locations.count > 1 { return String(localized: "TVs at \(hereLocation.name)") }
+        return String(localized: "TVs Here")
     }
 
     /// TVs at other locations that answered too (rare: two locations sharing a network).
@@ -174,21 +174,21 @@ struct TVCheckView: View {
     }
 
     private func summary(found: Int, of count: Int) -> String {
-        let time = tvStore.lastNetworkCheck.map { " Checked at \($0.formatted(date: .omitted, time: .shortened))." } ?? ""
-        if count == 0 && found == 0 { return "No TVs are saved for this location." + time }
-        if found == 0 { return "None of the TVs answered on this network." + time }
-        return "\(found) TV\(found == 1 ? "" : "s") answered on this network." + time
+        let time = tvStore.lastNetworkCheck.map { " " + String(localized: "Checked at \($0.formatted(date: .omitted, time: .shortened)).") } ?? ""
+        if count == 0 && found == 0 { return String(localized: "No TVs are saved for this location.") + time }
+        if found == 0 { return String(localized: "None of the TVs answered on this network.") + time }
+        return String(localized: "\(found) TVs answered on this network.") + time
     }
 
     private func row(_ tv: FrameTV, showLocation: Bool = false) -> some View {
         let answered = tvStore.reachable.contains(tv.id)
         let status: String
         if tv.host.isEmpty {
-            status = "Not set up yet"
+            status = String(localized: "Not set up yet")
         } else if answered {
-            status = "Found at \(tv.host)"
+            status = String(localized: "Found at \(tv.host)")
         } else {
-            status = "Didn't answer at \(tv.host)"
+            status = String(localized: "Didn't answer at \(tv.host)")
         }
         let location = showLocation ? tvStore.location(tv.locationID)?.name : nil
         return HStack(spacing: 10) {
@@ -276,7 +276,7 @@ struct TVManagerView: View {
 
             HStack {
                 Button {
-                    let location = tvStore.addLocation(named: "New Location")
+                    let location = tvStore.addLocation(named: String(localized: "New Location"))
                     settingUp = tvStore.addTV(in: location.id)
                 } label: {
                     Label("Add Location…", systemImage: "house.badge.plus" )
@@ -330,15 +330,15 @@ struct TVManagerView: View {
             Button("Cancel", role: .cancel) {}
         } message: { location in
             let count = tvStore.tvs(in: location.id).count
-            Text(count == 0 ? "It has no TVs." : "Its \(count) TV\(count == 1 ? "" : "s") and their albums, schedules, settings and upload history are forgotten. Photos already on the TVs stay there.")
+            Text(count == 0 ? "It has no TVs." : "Its \(count) TVs and their albums, schedules, settings and upload history are forgotten. Photos already on the TVs stay there.")
         }
     }
 
     private var checkSummary: String {
-        guard let last = tvStore.lastNetworkCheck else { return "Not checked yet." }
+        guard let last = tvStore.lastNetworkCheck else { return String(localized: "Not checked yet.") }
         let count = tvStore.reachable.count
-        let answered = count == 0 ? "no TV answered" : "\(count) TV\(count == 1 ? "" : "s") answered"
-        return "Checked \(last.formatted(date: .omitted, time: .shortened)): \(answered). The app checks again when this Mac changes networks or wakes."
+        let answered = count == 0 ? String(localized: "no TV answered") : String(localized: "\(count) TVs answered")
+        return String(localized: "Checked \(last.formatted(date: .omitted, time: .shortened)): \(answered). The app checks again when this Mac changes networks or wakes.")
     }
 
     private func locationHeader(_ location: TVLocation) -> some View {
@@ -412,11 +412,11 @@ struct TVManagerView: View {
 
     private func details(_ tv: FrameTV) -> String {
         var parts: [String] = []
-        parts.append(tv.host.isEmpty ? "Not set up yet" : tv.host)
+        parts.append(tv.host.isEmpty ? String(localized: "Not set up yet") : tv.host)
         let albums = sources.sources(for: tv.id).count
-        parts.append(albums == 0 ? "no connected albums" : "\(albums) connected album\(albums == 1 ? "" : "s")")
+        parts.append(albums == 0 ? String(localized: "no connected albums") : String(localized: "\(albums) connected albums"))
         if let saved = TVPhotoIndex.shared.snapshot(for: tv.id) {
-            parts.append("\(saved.photos.count) photo\(saved.photos.count == 1 ? "" : "s") on it \(saved.updatedAt.formatted(.relative(presentation: .named)))")
+            parts.append(String(localized: "\(saved.photos.count) photos on it \(saved.updatedAt.formatted(.relative(presentation: .named)))"))
         }
         return parts.joined(separator: " · ")
     }

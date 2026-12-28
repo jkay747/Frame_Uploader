@@ -13,7 +13,7 @@ struct ArtMixInOptionsView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Mix in public domain art").font(.headline)
             Stepper(value: $count, in: ArtMixIn.countRange) {
-                Text("\(count) work\(count == 1 ? "" : "s"), picked at random")
+                Text("\(count) works, picked at random")
             }
             Picker("From", selection: $source) {
                 Section("Ideas") {
