@@ -1099,6 +1099,34 @@
         }
       }
     },
+    "%@ mode is part of Pro. Your TVs go back to your albums." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Modus „%@“ gehört zu Pro. Deine Fernseher zeigen wieder deine Alben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El modo %@ forma parte de Pro. Tus TV vuelven a tus álbumes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mode %@ fait partie de Pro. Vos TV reviennent à vos albums."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La modalità %@ fa parte di Pro. Le tue TV tornano ai tuoi album."
+          }
+        }
+      }
+    },
     "%@ of %@ photos indexed." : {
       "localizations" : {
         "fr" : {
@@ -13891,6 +13919,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo cambiar la presentación: %@"
+          }
+        }
+      }
+    },
+    "Couldn't check your purchases: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Käufe konnten nicht geprüft werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido comprobar tus compras: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier vos achats : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile controllare i tuoi acquisti: %@"
           }
         }
       }
@@ -27205,6 +27261,34 @@
         }
       }
     },
+    "No Pro purchase was found for this Apple Account." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diesen Apple Account wurde kein Pro-Kauf gefunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha encontrado ninguna compra de Pro para esta cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun achat de Pro n'a été trouvé pour ce compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun acquisto di Pro trovato per questo account Apple."
+          }
+        }
+      }
+    },
     "No Smart Folders yet" : {
       "localizations" : {
         "fr" : {
@@ -29749,6 +29833,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Solo %@."
+          }
+        }
+      }
+    },
+    "Only in test builds: unlocks Pro without buying it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur in Testversionen: schaltet Pro ohne Kauf frei"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en versiones de prueba: desbloquea Pro sin comprarlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement dans les versions de test : déverrouille Pro sans l'acheter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo nelle versioni di prova: sblocca Pro senza acquistarlo"
           }
         }
       }
@@ -36413,6 +36525,34 @@
         }
       }
     },
+    "Restore Purchases" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Käufe wiederherstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar compras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer les achats"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina acquisti"
+          }
+        }
+      }
+    },
     "Retry %lld Failed" : {
       "localizations" : {
         "fr" : {
@@ -42733,6 +42873,62 @@
         }
       }
     },
+    "Switch to Home and Lock" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „Zuhause“ wechseln und sperren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a Casa y bloquear"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer à Maison et verrouiller"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passa a Casa e blocca"
+          }
+        }
+      }
+    },
+    "Switch to Home and lock Pro?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu „Zuhause“ wechseln und Pro sperren?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cambiar a Casa y bloquear Pro?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer à Maison et verrouiller Pro ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passare a Casa e bloccare Pro?"
+          }
+        }
+      }
+    },
     "Switches the main window to this frame and opens a chooser. Tick the photos you want, then click Send." : {
       "localizations" : {
         "fr" : {
@@ -43635,6 +43831,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eran demasiadas a la vez. Prueba con menos fotos."
+          }
+        }
+      }
+    },
+    "The App Store couldn't confirm this purchase. Try Restore Purchases in a few minutes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der App Store konnte diesen Kauf nicht bestätigen. Versuche es in ein paar Minuten mit „Käufe wiederherstellen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El App Store no ha podido confirmar esta compra. Prueba Restaurar compras dentro de unos minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'App Store n'a pas pu confirmer cet achat. Essayez Restaurer les achats dans quelques minutes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'App Store non ha potuto confermare questo acquisto. Prova Ripristina acquisti tra qualche minuto."
+          }
+        }
+      }
+    },
+    "The App Store isn't answering, so Pro can't be bought right now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der App Store antwortet nicht, daher kann Pro gerade nicht gekauft werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El App Store no responde, así que ahora no se puede comprar Pro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'App Store ne répond pas : Pro ne peut pas être acheté pour le moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'App Store non risponde, quindi ora non è possibile acquistare Pro."
           }
         }
       }
@@ -45089,6 +45341,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudieron leer en este Mac las imágenes enviadas desde tu otro Mac."
+          }
+        }
+      }
+    },
+    "The purchase didn't go through: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kauf ist fehlgeschlagen: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La compra no se ha completado: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'achat n'a pas abouti : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'acquisto non è andato a buon fine: %@"
+          }
+        }
+      }
+    },
+    "The purchase is waiting for approval. Pro unlocks by itself once it's approved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kauf wartet auf Genehmigung. Pro wird danach von selbst freigeschaltet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La compra está pendiente de aprobación. Pro se desbloquea solo cuando se apruebe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'achat attend une approbation. Pro se déverrouille automatiquement une fois l'achat approuvé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'acquisto è in attesa di approvazione. Pro si sblocca da solo quando viene approvato."
           }
         }
       }
@@ -47641,30 +47949,58 @@
         }
       }
     },
-    "Unlock Pro for Testing" : {
+    "Unlock Pro for %@" : {
       "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Déverrouiller Pro pour tester"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sblocca Pro per provarlo"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pro zum Testen freischalten"
+            "value" : "Pro für %@ freischalten"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desbloquear Pro para probar"
+            "value" : "Desbloquear Pro por %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouiller Pro pour %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sblocca Pro per %@"
+          }
+        }
+      }
+    },
+    "Unlock for Testing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Testen freischalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquear para pruebas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouiller pour tester"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sblocca per test"
           }
         }
       }
