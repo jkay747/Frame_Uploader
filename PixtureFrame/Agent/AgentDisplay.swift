@@ -83,11 +83,11 @@ final class AgentDisplay: ObservableObject {
     // MARK: - Frame TVs
 
     private func showOnTV(_ id: UUID, card: AgentCard, style: HostCardStyle, until: Date) async throws {
-        guard let tv = TVStore.shared.tv(id) else { throw AgentError.display("The TV for answers was removed. Pick another in the AI Agent window.") }
+        guard let tv = TVStore.shared.tv(id) else { throw AgentError.display(String(localized: "The TV for answers was removed. Pick another in the AI Agent window.")) }
         guard let image = card.image(size: CGSize(width: 3840, height: 2160), colors: .init(style)),
               let jpeg = NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: 0.9])
         else {
-            throw AgentError.display("Couldn't draw the answer.")
+            throw AgentError.display(String(localized: "Couldn't draw the answer."))
         }
         // The TV takes one upload at a time: let one that's running finish, but not for long.
         for _ in 0..<60 where coordinator?.isBusy == true {
@@ -97,7 +97,7 @@ final class AgentDisplay: ObservableObject {
         do {
             // Don't cut into something being watched.
             if (try? await client.artModeIsOn()) == false {
-                throw AgentError.display("\(tv.name) isn't in Art Mode, so the answer is only shown here.")
+                throw AgentError.display(String(localized: "\(tv.name) isn't in Art Mode, so the answer is only shown here."))
             }
             let current = try? await client.currentArtworkID()
             let old = shown[id]
@@ -155,19 +155,19 @@ final class AgentDisplay: ObservableObject {
 
     private func showOnFrame(_ id: UUID, card: AgentCard, style: HostCardStyle, until: Date) async throws {
         let store = DisplayStore.shared
-        guard let listed = store.display(id) else { throw AgentError.display("The frame for answers was removed. Pick another in the AI Agent window.") }
-        guard listed.kind.showsOneImage else { throw AgentError.display("\(listed.name) can't show an answer and then take it down. Pick a Frame TV, Fraimic, Meural or web feed.") }
+        guard let listed = store.display(id) else { throw AgentError.display(String(localized: "The frame for answers was removed. Pick another in the AI Agent window.")) }
+        guard listed.kind.showsOneImage else { throw AgentError.display(String(localized: "\(listed.name) can't show an answer and then take it down. Pick a Frame TV, Fraimic, Meural or web feed.")) }
         let frame = listed.kind == .fraimic ? (await store.refreshFraimicModel(id) ?? listed) : listed
         let target = store.makeTarget(for: frame)
         let spec = target.renderSpec
         let colors: AgentCard.Colors = frame.kind == .fraimic ? .eInk : .init(style)
-        guard let image = card.image(size: spec.size, colors: colors) else { throw AgentError.display("Couldn't draw the answer.") }
+        guard let image = card.image(size: spec.size, colors: colors) else { throw AgentError.display(String(localized: "Couldn't draw the answer.")) }
         let png = try PhotoProcessor.shared.pngData(image)
         let rendered = try await Task.detached(priority: .userInitiated) {
             try PhotoProcessor.shared.makeImage(from: png, spec: spec)
         }.value
         try await target.prepare()
-        let itemID = try await target.send(rendered, name: "Answer")
+        let itemID = try await target.send(rendered, name: String(localized: "Answer"))
         let old = shown[id]
         let previous = old == nil ? frame.currentItemID : old?.previous
         guard await store.show(itemID, on: id) else {
@@ -175,8 +175,8 @@ final class AgentDisplay: ObservableObject {
             store.modify(id) { if $0.pendingItemID == itemID { $0.pendingItemID = nil } }
             try? await target.remove([itemID])
             throw AgentError.display(frame.kind == .fraimic
-                ? "\(frame.name) is asleep, so the answer is only shown here. Tap the frame to wake it, then ask again."
-                : "Couldn't reach \(frame.name), so the answer is only shown here.")
+                ? String(localized: "\(frame.name) is asleep, so the answer is only shown here. Tap the frame to wake it, then ask again.")
+                : String(localized: "Couldn't reach \(frame.name), so the answer is only shown here."))
         }
         shown[id] = Shown(isTV: false, itemID: itemID, previous: previous, until: until)
         if let old { try? await target.remove([old.itemID]) }

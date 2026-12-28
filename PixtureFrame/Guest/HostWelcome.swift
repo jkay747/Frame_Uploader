@@ -21,9 +21,9 @@ enum HostCardStyle: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .dark: return "Dark"
-        case .light: return "Light"
-        case .warm: return "Warm"
+        case .dark: return String(localized: "Dark")
+        case .light: return String(localized: "Light")
+        case .warm: return String(localized: "Warm")
         }
     }
 
@@ -163,9 +163,9 @@ struct HostInfo: Codable, Equatable, Sendable {
     func welcomeHeading(now: Date = Date()) -> (title: String, subtitle: String?) {
         let property = propertyName.trimmed
         if let guest = activeGuestName(now: now) {
-            return ("Welcome, \(guest)!", property.isEmpty ? nil : "to \(property)")
+            return (String(localized: "Welcome, \(guest)!"), property.isEmpty ? nil : String(localized: "to \(property)", comment: "Under “Welcome, <guest>!” on the welcome card: to <property name>"))
         }
-        return (property.isEmpty ? "Welcome" : "Welcome to \(property)", nil)
+        return (property.isEmpty ? String(localized: "Welcome") : String(localized: "Welcome to \(property)"), nil)
     }
 
     /// The welcome message's paragraphs, signed with the host's name.
@@ -180,7 +180,7 @@ struct HostInfo: Codable, Equatable, Sendable {
     }
 
     /// What the title card tells the guest to do to get past it.
-    static let titleHint = "Press OK on the remote to start the slideshow"
+    static let titleHint = String(localized: "Press OK on the remote to start the slideshow")
 
     /// The title card: the welcome, and the Wi-Fi if the host wants it there. It stays on the TV until the
     /// guest moves on, so it carries what a guest needs first.
@@ -191,10 +191,10 @@ struct HostInfo: Codable, Equatable, Sendable {
         let network = wifiName.trimmed
         if titleShowsWifi, !network.isEmpty {
             let password = wifiPassword.trimmed
-            lines.append(password.isEmpty ? "Wi-Fi:  \(network)" : "Wi-Fi:  \(network)    Password:  \(password)")
-            qr = HostCard.QR(payload: Self.wifiPayload(network: network, password: password), caption: "Scan to join the Wi-Fi")
+            lines.append(password.isEmpty ? String(localized: "Wi-Fi:  \(network)") : String(localized: "Wi-Fi:  \(network)    Password:  \(password)"))
+            qr = HostCard.QR(payload: Self.wifiPayload(network: network, password: password), caption: String(localized: "Scan to join the Wi-Fi"))
         } else if !guideLink.trimmed.isEmpty {
-            qr = HostCard.QR(payload: guideLink.trimmed, caption: "Scan for the house guide")
+            qr = HostCard.QR(payload: guideLink.trimmed, caption: String(localized: "Scan for the house guide"))
         }
         return HostCard(kind: .title, symbol: "sparkles", title: heading.title, subtitle: heading.subtitle, lines: lines, bullets: false, qr: qr)
     }
@@ -216,15 +216,15 @@ struct HostInfo: Codable, Equatable, Sendable {
                 subtitle: subtitle,
                 lines: lines,
                 bullets: false,
-                qr: link.isEmpty ? nil : HostCard.QR(payload: link, caption: "Scan for the house guide")
+                qr: link.isEmpty ? nil : HostCard.QR(payload: link, caption: String(localized: "Scan for the house guide"))
             ))
         }
 
         let network = wifiName.trimmed
         if showWifi, !network.isEmpty {
             let password = wifiPassword.trimmed
-            var lines = ["Network:  \(network)"]
-            if !password.isEmpty { lines.append("Password:  \(password)") }
+            var lines = [String(localized: "Network:  \(network)")]
+            if !password.isEmpty { lines.append(String(localized: "Password:  \(password)")) }
             cards.append(HostCard(
                 kind: .wifi,
                 symbol: "wifi",
@@ -232,13 +232,13 @@ struct HostInfo: Codable, Equatable, Sendable {
                 subtitle: nil,
                 lines: lines,
                 bullets: false,
-                qr: HostCard.QR(payload: Self.wifiPayload(network: network, password: password), caption: "Point your camera here to join")
+                qr: HostCard.QR(payload: Self.wifiPayload(network: network, password: password), caption: String(localized: "Point your camera here to join"))
             ))
         }
 
         let rules = Self.lines(houseRules)
         if showRules, !rules.isEmpty {
-            cards.append(HostCard(kind: .rules, symbol: "list.bullet.clipboard", title: "House rules", subtitle: nil, lines: rules, bullets: true, qr: nil))
+            cards.append(HostCard(kind: .rules, symbol: "list.bullet.clipboard", title: String(localized: "House rules"), subtitle: nil, lines: rules, bullets: true, qr: nil))
         }
 
         let steps = Self.lines(checkoutSteps)
@@ -247,8 +247,8 @@ struct HostInfo: Codable, Equatable, Sendable {
             cards.append(HostCard(
                 kind: .checkout,
                 symbol: "suitcase.rolling",
-                title: time.isEmpty ? "Checkout" : "Checkout by \(time)",
-                subtitle: steps.isEmpty ? nil : "Before you go, please:",
+                title: time.isEmpty ? String(localized: "Checkout") : String(localized: "Checkout by \(time)"),
+                subtitle: steps.isEmpty ? nil : String(localized: "Before you go, please:"),
                 lines: steps,
                 bullets: true,
                 qr: nil
@@ -262,7 +262,7 @@ struct HostInfo: Codable, Equatable, Sendable {
             return note.isEmpty ? name : "\(name):  \(note)"
         }
         if showTips, !tipLines.isEmpty {
-            cards.append(HostCard(kind: .tips, symbol: "map", title: "Local favorites", subtitle: nil, lines: tipLines, bullets: true, qr: nil))
+            cards.append(HostCard(kind: .tips, symbol: "map", title: String(localized: "Local favorites"), subtitle: nil, lines: tipLines, bullets: true, qr: nil))
         }
         return cards
     }
@@ -289,12 +289,12 @@ struct HostCard: Hashable, Sendable {
 
         var displayName: String {
             switch self {
-            case .title: return "Title card"
-            case .welcome: return "Welcome"
+            case .title: return String(localized: "Title card")
+            case .welcome: return String(localized: "Welcome")
             case .wifi: return "Wi-Fi"
-            case .rules: return "House rules"
-            case .checkout: return "Checkout"
-            case .tips: return "Local favorites"
+            case .rules: return String(localized: "House rules")
+            case .checkout: return String(localized: "Checkout")
+            case .tips: return String(localized: "Local favorites")
             }
         }
     }
@@ -386,7 +386,7 @@ final class HostWelcome: ObservableObject {
                     continue
                 }
             }
-            items.append(PhotoItem(origin: .file(url), name: card.kind.displayName, group: "Host info", sourceID: sourceID))
+            items.append(PhotoItem(origin: .file(url), name: card.kind.displayName, group: String(localized: "Host info"), sourceID: sourceID))
         }
         return items
     }

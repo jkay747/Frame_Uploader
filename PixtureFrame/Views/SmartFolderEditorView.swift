@@ -87,7 +87,7 @@ struct SmartFolderEditorView: View {
             await learn()
         }
         .sheet(isPresented: $showingAlbumPicker) {
-            AlbumPickerView(title: "Look Only in These Albums", actionTitle: "Choose") { picked in
+            AlbumPickerView(title: String(localized: "Look Only in These Albums"), actionTitle: String(localized: "Choose")) { picked in
                 albums = picked
                 wholeLibrary = picked.isEmpty
             }
@@ -181,7 +181,7 @@ struct SmartFolderEditorView: View {
 
                 Picker("Look in", selection: $wholeLibrary) {
                     Text("My whole Photos library").tag(true)
-                    Text(albums.isEmpty ? "Chosen albums…" : albums.map(\.title).joined(separator: ", ")).tag(false)
+                    Text(albums.isEmpty ? String(localized: "Chosen albums…") : albums.map(\.title).joined(separator: ", ")).tag(false)
                 }
                 .onChange(of: wholeLibrary) { _, whole in
                     if !whole, albums.isEmpty { showingAlbumPicker = true }

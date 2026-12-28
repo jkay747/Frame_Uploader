@@ -11,8 +11,8 @@ enum FitMode: Sendable {
 
     var label: String {
         switch self {
-        case .smartCrop: return "Smart crop"
-        case .blurredBackground: return "Blurred fill"
+        case .smartCrop: return String(localized: "Smart crop")
+        case .blurredBackground: return String(localized: "Blurred fill")
         }
     }
 
@@ -30,8 +30,8 @@ enum PhotoProcessingError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unreadableImage: return "This file couldn't be read as an image."
-        case .renderFailed: return "The photo couldn't be resized."
+        case .unreadableImage: return String(localized: "This file couldn't be read as an image.")
+        case .renderFailed: return String(localized: "The photo couldn't be resized.")
         }
     }
 }

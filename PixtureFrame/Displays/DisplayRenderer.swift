@@ -108,7 +108,7 @@ enum Spectra6Error: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .wrongSize(let width, let height):
-            return "The E Ink picture came out \(width) × \(height); a Fraimic needs 1600 × 1200 (13.3\") or 1440 × 2560 (31.5\")."
+            return String(localized: "The E Ink picture came out \(width) × \(height); a Fraimic needs 1600 × 1200 (13.3\") or 1440 × 2560 (31.5\").")
         }
     }
 }

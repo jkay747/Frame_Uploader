@@ -30,74 +30,72 @@ struct UploadSummary: Identifiable {
 
     /// One line for the Connected Albums list.
     var shortDescription: String {
-        if cancelled { return "Stopped before it finished." }
-        if tvUnreachable { return "Couldn't reach the Frame. Check that it's on and connected to the network." }
+        if cancelled { return String(localized: "Stopped before it finished.") }
+        if tvUnreachable { return String(localized: "Couldn't reach the Frame. Check that it's on and connected to the network.") }
         if let stopReason { return stopReason }
         var parts: [String] = []
-        if uploaded > 0 { parts.append("\(uploaded) new") }
-        if removed > 0 { parts.append("\(removed) removed") }
-        if alreadyOnTV > 0 { parts.append("\(alreadyOnTV) unchanged") }
-        if failed > 0 { parts.append("\(failed) failed") }
-        return parts.isEmpty ? "Nothing to change." : parts.joined(separator: ", ") + "."
+        if uploaded > 0 { parts.append(String(localized: "\(uploaded) new")) }
+        if removed > 0 { parts.append(String(localized: "\(removed) removed")) }
+        if alreadyOnTV > 0 { parts.append(String(localized: "\(alreadyOnTV) unchanged")) }
+        if failed > 0 { parts.append(String(localized: "\(failed) failed")) }
+        return parts.isEmpty ? String(localized: "Nothing to change.") : parts.joined(separator: ", ") + "."
     }
 
     var title: String {
         if let titleOverride { return titleOverride }
-        if cancelled { return "Upload cancelled" }
-        if tvUnreachable { return "Couldn't reach your Frame" }
-        if stopReason != nil { return "Upload stopped" }
-        if failed > 0 { return "Upload finished with problems" }
-        return "Upload complete"
+        if cancelled { return String(localized: "Upload cancelled") }
+        if tvUnreachable { return String(localized: "Couldn't reach your Frame") }
+        if stopReason != nil { return String(localized: "Upload stopped") }
+        if failed > 0 { return String(localized: "Upload finished with problems") }
+        return String(localized: "Upload complete")
     }
 
     var message: String {
         if tvUnreachable { return unreachableMessage }
         var lines: [String] = []
         if let stopReason { lines.append(stopReason) }
-        if uploaded > 0 { lines.append("Uploaded \(uploaded) photo\(uploaded == 1 ? "" : "s").") }
-        if alreadyOnTV > 0 { lines.append("\(alreadyOnTV) already on the TV, so skipped.") }
+        if uploaded > 0 { lines.append(String(localized: "Uploaded \(uploaded) photos.")) }
+        if alreadyOnTV > 0 { lines.append(String(localized: "\(alreadyOnTV) already on the TV, so skipped.")) }
         if failed > 0 {
-            lines.append("\(failed) photo\(failed == 1 ? "" : "s") didn't upload:")
+            lines.append(String(localized: "\(failed) photos didn't upload:"))
             let shown = 8
             for failure in failures.prefix(shown) {
                 lines.append("• \(failure.name): \(failure.reason)")
             }
             if failures.count > shown {
-                lines.append("• …and \(failures.count - shown) more. Each one is marked in the window with its reason.")
+                lines.append(String(localized: "• …and \(failures.count - shown) more. Each one is marked in the window with its reason."))
             }
         }
         if uploaded > 0 {
+            func decimals(_ value: Double, _ places: Int) -> String { value.formatted(.number.precision(.fractionLength(places))) }
             let megabytes = Double(bytesSent) / 1_000_000
             let seconds = Double(elapsed.components.seconds)
             let perPhoto = seconds / Double(uploaded + alreadyOnTV)
-            lines.append(String(format: "Sent %.1f MB in %.0f s (about %.1f s per photo).", megabytes, seconds, perPhoto))
+            lines.append(String(localized: "Sent \(decimals(megabytes, 1)) MB in \(decimals(seconds, 0)) s (about \(decimals(perPhoto, 1)) s per photo)."))
         }
-        if removed > 0 { lines.append("Removed \(removed) photo\(removed == 1 ? "" : "s") from earlier uploads.") }
+        if removed > 0 { lines.append(String(localized: "Removed \(removed) photos from earlier uploads.")) }
         if let slideshowMessage { lines.append(slideshowMessage) }
         if reconnects > 0 {
-            lines.append("The connection to the TV dropped and was restored \(reconnects == 1 ? "once" : "\(reconnects) times").")
+            lines.append(String(localized: "The connection to the TV dropped and was restored \(reconnects) times."))
         }
         lines += notes
-        if lines.isEmpty { lines.append("Nothing was uploaded.") }
+        if lines.isEmpty { lines.append(String(localized: "Nothing was uploaded.")) }
         return lines.joined(separator: "\n")
     }
 
     /// Short and non-technical: how many photos didn't make it, and what to check.
     private var unreachableMessage: String {
-        func photos(_ count: Int) -> String { "\(count) photo\(count == 1 ? "" : "s")" }
         let outcome: String
         switch (uploaded, failed) {
-        case (0, 0): outcome = "Your photos weren't uploaded."
-        case (0, _): outcome = "Failed to upload \(photos(failed))."
-        default: outcome = "Uploaded \(photos(uploaded)), but failed to upload \(photos(failed))."
+        case (0, 0): outcome = String(localized: "Your photos weren't uploaded.")
+        case (0, _): outcome = String(localized: "Failed to upload \(failed) photos.")
+        default: outcome = String(localized: "Uploaded \(uploaded) photos, but failed to upload \(failed).")
         }
-        return """
-        \(outcome)
-
+        return outcome + "\n\n" + String(localized: """
         Please check that your Frame is turned on and connected to the same network as this Mac, then try again.
 
         Tip: if the Frame drops off the network in Art Mode, turn on “Power On with Mobile” in the TV's Settings › All Settings › Connection › Network › Expert Settings (on 2021 and older Frames: Settings › General › Network › Expert Settings).
-        """
+        """)
     }
 }
 
@@ -151,8 +149,8 @@ final class UploadCoordinator: ObservableObject {
     func add(urls: [URL]) {
         guard !urls.isEmpty else { return }
         let title = urls.count == 1
-            ? "Choose Photos from “\(urls[0].lastPathComponent)”"
-            : "Choose Photos from \(urls.count) Folders"
+            ? String(localized: "Choose Photos from “\(urls[0].lastPathComponent)”")
+            : String(localized: "Choose Photos from \(urls.count) Folders")
         pendingSelection = PendingSelection(title: title) { [weak self] in
             let scan = await Task.detached(priority: .userInitiated) {
                 FolderScanner.scan(urls)
@@ -167,7 +165,7 @@ final class UploadCoordinator: ObservableObject {
 
     func addAlbums(_ albumIDs: [String]) {
         guard !albumIDs.isEmpty else { return }
-        pendingSelection = PendingSelection(title: "Choose Photos from Your Albums") { [weak self] in
+        pendingSelection = PendingSelection(title: String(localized: "Choose Photos from Your Albums")) { [weak self] in
             // Reading file names from Photos is slow for big albums; keep it off the main thread.
             let found = await Task.detached(priority: .userInitiated) {
                 albumIDs.flatMap { albumID -> [PhotoItem] in
@@ -210,7 +208,7 @@ final class UploadCoordinator: ObservableObject {
             added += 1
         }
         if added > 0 {
-            statusText = "\(items.count) photo\(items.count == 1 ? "" : "s") ready."
+            statusText = String(localized: "\(items.count) photos ready.")
             if UserDefaults.standard.bool(forKey: SettingsKey.skipSimilar) {
                 findSimilarPhotos()
             }
@@ -239,7 +237,7 @@ final class UploadCoordinator: ObservableObject {
                 insertRandomly(works)
             } catch {
                 guard !Task.isCancelled else { return }
-                statusText = "Couldn't mix in art: \(error.localizedDescription)"
+                statusText = String(localized: "Couldn't mix in art: \(error.localizedDescription)")
             }
         }
     }
@@ -264,7 +262,7 @@ final class UploadCoordinator: ObservableObject {
     private func insertRandomly(_ works: [ArtWork]) {
         var added = 0
         for work in works {
-            var item = work.photoItem(group: "Mixed in · \(work.institution)")
+            var item = work.photoItem(group: String(localized: "Mixed in · \(work.institution)"))
             guard !knownOrigins.contains(item.origin) else { continue }
             knownOrigins.insert(item.origin)
             item.adjustment = adjustments.adjustment(for: item.origin)
@@ -273,7 +271,7 @@ final class UploadCoordinator: ObservableObject {
             added += 1
         }
         guard added > 0 else { return }
-        statusText = "Mixed in \(added) public domain work\(added == 1 ? "" : "s")."
+        statusText = String(localized: "Mixed in \(added) public domain works.")
         if UserDefaults.standard.bool(forKey: SettingsKey.skipSimilar) {
             findSimilarPhotos()
         }
@@ -391,7 +389,7 @@ final class UploadCoordinator: ObservableObject {
             unprintable.insert(id)
         }
         if !isWorking {
-            statusText = "Looking for similar photos… \(done) of \(total)"
+            statusText = String(localized: "Looking for similar photos… \(done) of \(total)")
         }
     }
 
@@ -413,7 +411,7 @@ final class UploadCoordinator: ObservableObject {
         }
         similarSkipped = []
         similarOverrides = []
-        statusText = "\(items.count) photo\(items.count == 1 ? "" : "s") ready."
+        statusText = String(localized: "\(items.count) photos ready.")
     }
 
     /// Uploads this photo instead of the one kept from its set of similar photos.
@@ -457,8 +455,8 @@ final class UploadCoordinator: ObservableObject {
             let flagged = similarCount
             let sets = Set(items.compactMap { $0.isSimilarDuplicate ? $0.similarKeeper : nil }).count
             statusText = flagged == 0
-                ? "No similar photos found."
-                : "Found \(flagged) photo\(flagged == 1 ? "" : "s") that look like others (\(sets) set\(sets == 1 ? "" : "s")); skipping \(flagged == 1 ? "it" : "them") unless you choose otherwise."
+                ? String(localized: "No similar photos found.")
+                : String(localized: "Found \(flagged) photos that look like others (\(sets) sets); skipping unless you choose otherwise.")
         }
     }
 
@@ -493,7 +491,7 @@ final class UploadCoordinator: ObservableObject {
     /// Photos left out of the album's uploads start unticked.
     func addSource(_ source: PhotoSource) {
         pendingSelection = PendingSelection(
-            title: "Choose Photos from “\(source.title)”",
+            title: String(localized: "Choose Photos from “\(source.title)”"),
             excludedKeys: source.excludedKeys ?? []
         ) { [weak self] in
             let snapshot = try await SourceStore.currentPhotos(of: source)
@@ -538,7 +536,7 @@ final class UploadCoordinator: ObservableObject {
                 if let problem = await startDaySlideshow(shuffle: slideshow.shuffle, tvID: tvID) {
                     var note = UploadSummary()
                     note.stopReason = problem
-                    results.append(("Slideshow", note))
+                    results.append((String(localized: "Slideshow"), note))
                     allSucceeded = false
                 }
             }
@@ -567,11 +565,11 @@ final class UploadCoordinator: ObservableObject {
         let days = DaySchedule.describe(source.days ?? DaySchedule.allDays)
         do {
             summary.removed = try await removeAlbumPhotos(of: source)
-            let what = summary.removed == 0 ? "" : " Removed \(summary.removed) photo\(summary.removed == 1 ? "" : "s")."
-            let why = note ?? "Not on the TV today (shown: \(days))."
+            let what = summary.removed == 0 ? "" : " " + String(localized: "Removed \(summary.removed) photos.")
+            let why = note ?? String(localized: "Not on the TV today (shown: \(days)).")
             sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: "\(why)\(what)", failed: false)
         } catch {
-            summary.stopReason = "Couldn't take it off the TV for today: \(error.localizedDescription)"
+            summary.stopReason = String(localized: "Couldn't take it off the TV for today: \(error.localizedDescription)")
             sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: summary.stopReason!, failed: true)
         }
         return summary
@@ -587,14 +585,14 @@ final class UploadCoordinator: ObservableObject {
         if registry.records(for: tvKey, ownedBy: owner).isEmpty { return 0 }
         isWorking = true
         defer { isWorking = false }
-        statusText = "Connecting to \(tvStore.label(for: tvID))…"
+        statusText = String(localized: "Connecting to \(tvStore.label(for: tvID))…")
         let (connected, _) = try await connectToTV(tvID)
         do {
             let onTV = Set(try await connected.contentIDs())
             let plan = registry.releasePlan(for: owner, keeping: [], host: tvKey)
             let toDelete = plan.delete.filter { onTV.contains($0) }
             if !toDelete.isEmpty {
-                statusText = "Removing \(toDelete.count) photo\(toDelete.count == 1 ? "" : "s") from “\(source.title)”…"
+                statusText = String(localized: "Removing \(toDelete.count) photos from “\(source.title)”…")
                 try await connected.delete(contentIDs: toDelete)
             }
             await connected.disconnect()
@@ -610,8 +608,8 @@ final class UploadCoordinator: ObservableObject {
     /// Puts a TV's saved slideshow settings into effect now, without uploading anything (a hub was asked to).
     /// Returns a problem, if any.
     func applySlideshow(tvID: UUID) async -> String? {
-        guard !isBusy else { return "The hub is busy with this TV. It will try again in a few minutes." }
-        guard let tv = tvStore.tv(tvID) else { return "This TV was removed on the hub." }
+        guard !isBusy else { return String(localized: "The hub is busy with this TV. It will try again in a few minutes.") }
+        guard let tv = tvStore.tv(tvID) else { return String(localized: "This TV was removed on the hub.") }
         let options = UploadOptions.current(for: tv)
         isWorking = true
         defer {
@@ -628,7 +626,7 @@ final class UploadCoordinator: ObservableObject {
                 throw error
             }
         } catch {
-            return "Couldn't change the slideshow: \(error.localizedDescription)"
+            return String(localized: "Couldn't change the slideshow: \(error.localizedDescription)")
         }
         // A title card still waiting for the guest stays up.
         await HostTitleCard.shared.repin(tv)
@@ -642,7 +640,7 @@ final class UploadCoordinator: ObservableObject {
         defer { isWorking = false }
         let minutes = UploadOptions.current(for: tv).slideshowMinutes
         do {
-            statusText = "Updating Art Mode…"
+            statusText = String(localized: "Updating Art Mode…")
             let (connected, _) = try await connectToTV(tvID)
             do {
                 try await connected.setSlideshow(minutes: minutes, shuffle: shuffle)
@@ -653,18 +651,18 @@ final class UploadCoordinator: ObservableObject {
                 throw error
             }
         } catch {
-            return "Couldn't start today's slideshow: \(error.localizedDescription)"
+            return String(localized: "Couldn't start today's slideshow: \(error.localizedDescription)")
         }
     }
 
     private func refreshOne(_ source: PhotoSource, slideshow: DaySlideshow? = nil) async -> UploadSummary {
-        statusText = "Reading “\(source.title)” from \(source.serviceName)…"
+        statusText = String(localized: "Reading “\(source.title)” from \(source.serviceName)…")
         let snapshot: SourceStore.Snapshot
         do {
             snapshot = try await SourceStore.currentPhotos(of: source)
         } catch {
             var summary = UploadSummary()
-            summary.stopReason = "Couldn't read the album: \(error.localizedDescription)"
+            summary.stopReason = String(localized: "Couldn't read the album: \(error.localizedDescription)")
             sourceStore.recordRefresh(source.id, title: nil, photoCount: nil, result: summary.stopReason!, failed: true)
             return summary
         }
@@ -672,8 +670,8 @@ final class UploadCoordinator: ObservableObject {
         guard !snapshot.items.isEmpty || source.kind == .sentRemotely else {
             // Leave the TV alone: an empty read is more likely a hiccup than an emptied album.
             var summary = UploadSummary()
-            summary.notes.append("The album has no photos right now, so nothing on the TV was changed.")
-            sourceStore.recordRefresh(source.id, title: snapshot.title, photoCount: 0, result: "The album is empty; nothing changed.", failed: false)
+            summary.notes.append(String(localized: "The album has no photos right now, so nothing on the TV was changed."))
+            sourceStore.recordRefresh(source.id, title: snapshot.title, photoCount: 0, result: String(localized: "The album is empty; nothing changed."), failed: false)
             return summary
         }
 
@@ -688,9 +686,9 @@ final class UploadCoordinator: ObservableObject {
             do {
                 summary.removed = try await removeAlbumPhotos(of: source)
             } catch {
-                summary.stopReason = "Couldn't update the TV: \(error.localizedDescription)"
+                summary.stopReason = String(localized: "Couldn't update the TV: \(error.localizedDescription)")
             }
-            let emptied = snapshot.items.isEmpty ? "None sent right now, so none are on the TV." : "Every photo is unticked, so none are on the TV."
+            let emptied = snapshot.items.isEmpty ? String(localized: "None sent right now, so none are on the TV.") : String(localized: "Every photo is unticked, so none are on the TV.")
             let result = summary.stopReason ?? emptied
             sourceStore.recordRefresh(source.id, title: snapshot.title, photoCount: snapshot.items.count, result: result, failed: summary.stopReason != nil)
             return summary
@@ -698,7 +696,7 @@ final class UploadCoordinator: ObservableObject {
 
         guard let tv = tvStore.tv(source.tvID) else {
             var summary = UploadSummary()
-            summary.stopReason = "This album's TV has been removed."
+            summary.stopReason = String(localized: "This album's TV has been removed.")
             return summary
         }
         var options = UploadOptions.current(for: tv)
@@ -726,13 +724,13 @@ final class UploadCoordinator: ObservableObject {
     private static func combine(_ results: [(title: String, summary: UploadSummary)]) -> UploadSummary {
         guard results.count > 1 else {
             var single = results.first?.summary ?? UploadSummary()
-            if let title = results.first?.title { single.titleOverride = "Refreshed “\(title)”" }
-            if single.tvUnreachable { single.titleOverride = nil } else if single.didNotFinish { single.titleOverride = "Refresh stopped" }
+            if let title = results.first?.title { single.titleOverride = String(localized: "Refreshed “\(title)”") }
+            if single.tvUnreachable { single.titleOverride = nil } else if single.didNotFinish { single.titleOverride = String(localized: "Refresh stopped") }
             return single
         }
         var combined = UploadSummary()
         combined.titleOverride = results.contains { $0.summary.didNotFinish || $0.summary.failed > 0 }
-            ? "Refresh finished with problems" : "Refresh complete"
+            ? String(localized: "Refresh finished with problems") : String(localized: "Refresh complete")
         combined.notes = results.map { "• \($0.title): \($0.summary.shortDescription)" }
         combined.cancelled = results.contains { $0.summary.cancelled }
         return combined
@@ -746,15 +744,15 @@ final class UploadCoordinator: ObservableObject {
             sourceStore.remove(source.id)
             return nil
         }
-        guard uploadTask == nil else { return "Wait for the current upload to finish, then try again." }
+        guard uploadTask == nil else { return String(localized: "Wait for the current upload to finish, then try again.") }
         do {
             let removed = try await removeAlbumPhotos(of: source)
             sourceStore.remove(source.id)
-            statusText = removed == 0 ? "Disconnected “\(source.title)”." : "Disconnected “\(source.title)” and removed \(removed) photo\(removed == 1 ? "" : "s") from the TV."
+            statusText = removed == 0 ? String(localized: "Disconnected “\(source.title)”.") : String(localized: "Disconnected “\(source.title)” and removed \(removed) photos from the TV.")
             return nil
         } catch {
             statusText = ""
-            return "Couldn't remove the photos from the TV, so the album is still connected: \(error.localizedDescription)"
+            return String(localized: "Couldn't remove the photos from the TV, so the album is still connected: \(error.localizedDescription)")
         }
     }
 
@@ -771,7 +769,7 @@ final class UploadCoordinator: ObservableObject {
 
     func cancelUpload() {
         uploadTask?.cancel()
-        statusText = "Stopping…"
+        statusText = String(localized: "Stopping…")
     }
 
     /// A photo made ready for the TV, or found to be on it already.
@@ -835,14 +833,14 @@ final class UploadCoordinator: ObservableObject {
         var bytesSent = 0
 
         do {
-            statusText = "Connecting to \(tvStore.label(for: options.tvID))… The first time, select Allow on the TV with your remote."
+            statusText = String(localized: "Connecting to \(tvStore.label(for: options.tvID))… The first time, select Allow on the TV with your remote.")
             let (firstConnection, host) = try await connectToTV(options.tvID)
             // Upload history is filed under the TV, not its address.
             let tvKey = options.tvKey
             var connected = firstConnection
             client = connected
 
-            statusText = "Checking what's already on the TV…"
+            statusText = String(localized: "Checking what's already on the TV…")
             var onTV = Set(try await connected.contentIDs())
             registry.prune(host: tvKey, keepingOnly: onTV)
 
@@ -858,7 +856,7 @@ final class UploadCoordinator: ObservableObject {
                 reconnectsLeft -= 1
                 log.error("Reconnecting after: \(error.localizedDescription, privacy: .public)")
                 let previousStatus = statusText
-                statusText = "Lost the connection to the TV. Reconnecting…"
+                statusText = String(localized: "Lost the connection to the TV. Reconnecting…")
                 await connected.disconnect()
                 connected = try await FrameArtClient.connected(to: host, tvID: options.tvID)
                 client = connected
@@ -895,7 +893,7 @@ final class UploadCoordinator: ObservableObject {
                     let rejected = matteID
                     let contentID = try await withReconnect { try await $0.upload(jpeg: jpeg, matteID: "none") }
                     matteID = "none"
-                    summary.notes.append("The TV didn't accept the mat “\(Matte.displayName(rejected))” (Samsung error \(code)), so photos were uploaded without a mat.")
+                    summary.notes.append(String(localized: "The TV didn't accept the mat “\(Matte.displayName(rejected))” (Samsung error \(code)), so photos were uploaded without a mat."))
                     return contentID
                 }
             }
@@ -914,8 +912,8 @@ final class UploadCoordinator: ObservableObject {
             for (index, item) in targets.enumerated() {
                 try Task.checkCancellation()
                 progress = Double(index) / Double(targets.count)
-                let prefix = options.label.map { "\($0): photo" } ?? "Photo"
-                statusText = "\(prefix) \(index + 1) of \(targets.count): \(item.name)"
+                let position = String(localized: "Photo \(index + 1) of \(targets.count): \(item.name)")
+                statusText = options.label.map { "\($0): \(position)" } ?? position
 
                 guard let current = nextPhoto else { break }
                 // Resize the next photo while this one is on its way to the TV.
@@ -990,11 +988,11 @@ final class UploadCoordinator: ObservableObject {
 
             let replacedVersions = supersededIDs.filter { onTV.contains($0) && !batchIDs.contains($0) }
             if !replacedVersions.isEmpty, !options.replacePrevious {
-                statusText = "Replacing earlier versions of re-cropped photos…"
+                statusText = String(localized: "Replacing earlier versions of re-cropped photos…")
                 try await withReconnect { try await $0.delete(contentIDs: replacedVersions) }
                 registry.remove(contentIDs: replacedVersions, for: tvKey)
                 onTV.subtract(replacedVersions)
-                summary.notes.append("Replaced \(replacedVersions.count) earlier version\(replacedVersions.count == 1 ? "" : "s") of photos you re-cropped.")
+                summary.notes.append(String(localized: "Replaced \(replacedVersions.count) earlier versions of photos you re-cropped."))
             }
 
             // Only after a batch that put something on the TV, so a failed read can never empty it.
@@ -1003,8 +1001,9 @@ final class UploadCoordinator: ObservableObject {
                 let plan = registry.releasePlan(for: options.owner, keeping: Set(batchIDs), host: tvKey)
                 let previous = plan.delete.filter { onTV.contains($0) }
                 if !previous.isEmpty {
-                    let what = options.isRefresh ? "that left the album" : "from your previous upload"
-                    statusText = "Removing \(previous.count) photo\(previous.count == 1 ? "" : "s") \(what)…"
+                    statusText = options.isRefresh
+                        ? String(localized: "Removing \(previous.count) photos that left the album…")
+                        : String(localized: "Removing \(previous.count) photos from your previous upload…")
                     try await withReconnect { try await $0.delete(contentIDs: previous) }
                     summary.removed = previous.count
                     onTV.subtract(previous)
@@ -1017,14 +1016,16 @@ final class UploadCoordinator: ObservableObject {
 
             let changedTV = summary.uploaded > 0 || summary.removed > 0
             if !batchIDs.isEmpty, !options.isRefresh || changedTV {
-                statusText = "Updating Art Mode…"
+                statusText = String(localized: "Updating Art Mode…")
                 if options.slideshowEnabled {
                     do {
                         try await connected.setSlideshow(minutes: options.slideshowMinutes, shuffle: options.slideshowShuffle)
-                        let order = options.slideshowShuffle ? "shuffled" : "in order"
-                        summary.slideshowMessage = "Slideshow is on: My Photos changes \(SlideshowInterval.label(for: options.slideshowMinutes)), \(order)."
+                        let interval = SlideshowInterval.label(for: options.slideshowMinutes)
+                        summary.slideshowMessage = options.slideshowShuffle
+                            ? String(localized: "Slideshow is on: My Photos changes \(interval), shuffled.")
+                            : String(localized: "Slideshow is on: My Photos changes \(interval), in order.")
                     } catch {
-                        summary.notes.append("Couldn't start the slideshow: \(error.localizedDescription)")
+                        summary.notes.append(String(localized: "Couldn't start the slideshow: \(error.localizedDescription)"))
                     }
                 } else if !options.isRefresh {
                     try? await connected.selectImage(contentID: batchIDs[0])
@@ -1048,10 +1049,10 @@ final class UploadCoordinator: ObservableObject {
                 continue
             }
             if let stopReason = summary.stopReason {
-                summary.failures.append((item.name, "Not sent because the upload stopped."))
+                summary.failures.append((item.name, String(localized: "Not sent because the upload stopped.")))
                 setStatus(item.id, .failed(summary.tvUnreachable
-                    ? "Not sent: couldn't reach the Frame."
-                    : "Not sent because the upload stopped: \(stopReason)"))
+                    ? String(localized: "Not sent: couldn't reach the Frame.")
+                    : String(localized: "Not sent because the upload stopped: \(stopReason)")))
             } else {
                 setStatus(item.id, .pending)
             }
@@ -1115,7 +1116,7 @@ extension UploadCoordinator {
         let started = clock.now
         let displays = options.displayIDs.compactMap { store.display($0) }
         var summary = UploadSummary()
-        summary.titleOverride = displays.count == 1 ? "Sent to \(displays[0].name)" : "Sent to \(displays.count) frames"
+        summary.titleOverride = displays.count == 1 ? String(localized: "Sent to \(displays[0].name)") : String(localized: "Sent to \(displays.count) frames")
         var bytesSent = 0
         var stepsDone = 0
         let steps = max(displays.count * photos.count, 1)
@@ -1128,13 +1129,13 @@ extension UploadCoordinator {
                 let display = listed.kind == .fraimic ? (await store.refreshFraimicModel(listed.id) ?? listed) : listed
                 let target = store.makeTarget(for: display)
                 let spec = target.renderSpec
-                statusText = "Getting \(display.name) ready…"
+                statusText = String(localized: "Getting \(display.name) ready…")
                 do {
                     try await target.prepare()
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
-                    summary.notes.append("\(display.name): nothing sent. \(error.localizedDescription)")
+                    summary.notes.append(String(localized: "\(display.name): nothing sent. \(error.localizedDescription)"))
                     stepsDone += photos.count
                     continue
                 }
@@ -1182,7 +1183,7 @@ extension UploadCoordinator {
                     try Task.checkCancellation()
                     stepsDone += 1
                     progress = Double(stepsDone) / Double(steps)
-                    statusText = "\(display.name): photo \(index + 1) of \(photos.count): \(photo.name)"
+                    statusText = "\(display.name): \(String(localized: "Photo \(index + 1) of \(photos.count): \(photo.name)"))"
                     setStatus(photo.id, .preparing)
                     do {
                         let adjustment = photo.adjustment
@@ -1230,39 +1231,39 @@ extension UploadCoordinator {
                 if options.replacePrevious, target.capabilities.contains(.delete), !keepIDs.isEmpty {
                     let previous = store.records(for: display.id).map(\.remoteID).filter { !keepIDs.contains($0) }
                     if !previous.isEmpty {
-                        statusText = "Removing \(previous.count) earlier photo\(previous.count == 1 ? "" : "s") from \(display.name)…"
+                        statusText = String(localized: "Removing \(previous.count) earlier photos from \(display.name)…")
                         do {
                             try await target.remove(previous)
                             store.removeRecords(remoteIDs: Set(previous), for: display.id)
                             removed = previous.count
                         } catch {
-                            summary.notes.append("\(display.name): couldn't remove earlier photos. \(error.localizedDescription)")
+                            summary.notes.append(String(localized: "\(display.name): couldn't remove earlier photos. \(error.localizedDescription)"))
                         }
                     }
                 }
                 await target.finish()
 
-                var parts = ["\(sent) sent"]
-                if already > 0 { parts.append("\(already) already there") }
-                if removed > 0 { parts.append("\(removed) removed") }
+                var parts = [String(localized: "\(sent) sent")]
+                if already > 0 { parts.append(String(localized: "\(already) already there")) }
+                if removed > 0 { parts.append(String(localized: "\(removed) removed")) }
                 var line = "\(display.name): " + parts.joined(separator: ", ") + "."
                 if target.capabilities.contains(.userFinishesSend), sent > 0 {
-                    line += " Press Send in each new email to deliver them."
+                    line += " " + String(localized: "Press Send in each new email to deliver them.")
                 }
                 if display.kind == .googlePhotosAlbum, sent > 0 {
-                    line += " Frames following the album pick them up on their own; Aura can take a few minutes."
+                    line += " " + String(localized: "Frames following the album pick them up on their own; Aura can take a few minutes.")
                 }
                 summary.notes.append(line)
 
                 // A Fraimic or Meural shows one picture: put the first new one up now.
                 if target.capabilities.contains(.showsOneImage), let firstNewID {
-                    statusText = "Sending the first picture to \(display.name)…"
+                    statusText = String(localized: "Sending the first picture to \(display.name)…")
                     if await store.show(firstNewID, on: display.id) {
                         summary.notes.append(display.kind == .fraimic
-                            ? "\(display.name) is drawing the first picture now (about 30 seconds)."
-                            : "\(display.name) is showing the first picture now.")
+                            ? String(localized: "\(display.name) is drawing the first picture now (about 30 seconds).")
+                            : String(localized: "\(display.name) is showing the first picture now."))
                     } else {
-                        summary.notes.append(store.statusLines[display.id] ?? "\(display.name) didn't answer; the pictures are saved and will show when it wakes, if rotation is on.")
+                        summary.notes.append(store.statusLines[display.id] ?? String(localized: "\(display.name) didn't answer; the pictures are saved and will show when it wakes, if rotation is on."))
                     }
                 }
             }
@@ -1300,7 +1301,7 @@ extension UploadCoordinator {
         var readEverything = true
         for id in sourceIDs {
             guard let source = sourceStore.source(id) else { continue }
-            statusText = "Reading “\(source.title)” for other frames…"
+            statusText = String(localized: "Reading “\(source.title)” for other frames…")
             guard let snapshot = try? await SourceStore.currentPhotos(of: source) else {
                 readEverything = false
                 continue
@@ -1329,10 +1330,10 @@ extension UploadCoordinator {
             var lines: [String] = result.notes.filter { $0.hasPrefix(prefix) }
             if let failure = result.failures.first(where: { $0.reason.hasPrefix(prefix) }) {
                 let reason = String(failure.reason.dropFirst(prefix.count))
-                lines.append("\(failure.name) failed: \(reason)")
+                lines.append(String(localized: "\(failure.name) failed: \(reason)"))
             }
             if !lines.isEmpty {
-                store.statusLines[display.id] = "Scheduled refresh at \(time). " + lines.joined(separator: " ")
+                store.statusLines[display.id] = String(localized: "Scheduled refresh at \(time).") + " " + lines.joined(separator: " ")
             }
         }
         return readEverything && !result.didNotFinish && result.failed == 0

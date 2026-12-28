@@ -131,7 +131,7 @@ enum HubCloud {
     @discardableResult
     static func update(_ table: String, where filter: String, _ values: [String: Any]) async throws -> Bool {
         let reply = try await cloud.call("PATCH", "/rest/v1/\(table)?\(filter)", body: values, prefer: "return=representation")
-        guard let rows = reply as? [Any] else { throw PartyCloudError.server("The PixtureFrame cloud's answer couldn't be read.") }
+        guard let rows = reply as? [Any] else { throw PartyCloudError.server(String(localized: "The PixtureFrame cloud's answer couldn't be read.")) }
         return !rows.isEmpty
     }
 
@@ -154,7 +154,7 @@ enum HubCloud {
     private static func rows<Row: Decodable>(_ path: String) async throws -> [Row] {
         // Anything that isn't a list of rows is an error, never "no rows": the hub acts on what's missing.
         guard let reply = try await cloud.call("GET", path) as? [[String: Any]] else {
-            throw PartyCloudError.server("The PixtureFrame cloud's answer couldn't be read.")
+            throw PartyCloudError.server(String(localized: "The PixtureFrame cloud's answer couldn't be read."))
         }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -185,14 +185,14 @@ enum HubCloud {
     static func download(_ path: String) async throws -> Data {
         let (token, _) = try await cloud.session()
         guard let url = URL(string: PartyCloudConfig.supabaseURL + "/storage/v1/object/authenticated/\(bucket)/\(path)") else {
-            throw PartyCloudError.server("A picture has a bad address.")
+            throw PartyCloudError.server(String(localized: "A picture has a bad address."))
         }
         var request = URLRequest(url: url, timeoutInterval: 120)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue(PartyCloudConfig.publishableKey, forHTTPHeaderField: "apikey")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200, !data.isEmpty else {
-            throw PartyCloudError.server("A picture didn't download from the PixtureFrame cloud.")
+            throw PartyCloudError.server(String(localized: "A picture didn't download from the PixtureFrame cloud."))
         }
         return data
     }

@@ -90,7 +90,7 @@ struct ConnectedAlbumsView: View {
         .padding(20)
         .frame(width: 640, height: 720)
         .sheet(isPresented: $showingApplePicker) {
-            AlbumPickerView(title: "Connect Apple Photos Albums", actionTitle: "Next", sharedFirst: true) { albums in
+            AlbumPickerView(title: String(localized: "Connect Apple Photos Albums"), actionTitle: String(localized: "Next"), sharedFirst: true) { albums in
                 guard !albums.isEmpty else { return }
                 connecting = PendingConnection(sources: albums.map { PhotoSource(kind: .appleAlbum(id: $0.id), title: $0.title) })
             }
@@ -102,8 +102,8 @@ struct ConnectedAlbumsView: View {
         )) { pending in
             PhotoSelectionView(
                 title: pending.sources.count == 1
-                    ? "Choose Photos from “\(pending.sources[0].title)”"
-                    : "Choose Photos from \(pending.sources.count) Albums",
+                    ? String(localized: "Choose Photos from “\(pending.sources[0].title)”")
+                    : String(localized: "Choose Photos from \(pending.sources.count) Albums"),
                 mode: .connectAlbums,
                 load: {
                     var found: [PhotoItem] = []
@@ -117,7 +117,7 @@ struct ConnectedAlbumsView: View {
         }
         .sheet(item: $choosing) { source in
             PhotoSelectionView(
-                title: "Choose Photos from “\(source.title)”",
+                title: String(localized: "Choose Photos from “\(source.title)”"),
                 mode: .editAlbum,
                 load: { try await SourceStore.currentPhotos(of: source).items },
                 isInitiallyExcluded: { item in
@@ -223,7 +223,7 @@ struct ConnectedAlbumsView: View {
         errorMessage = nil
         Task {
             if !(await coordinator.refresh(ids, showSummary: false)), coordinator.isBusy {
-                errorMessage = "Another upload is running. Try again when it finishes."
+                errorMessage = String(localized: "Another upload is running. Try again when it finishes.")
             }
         }
     }
@@ -307,12 +307,12 @@ private struct SourceRow: View {
         if dayScheduleEnabled, source.autoRefresh {
             parts.append(DaySchedule.describe(source.days ?? DaySchedule.allDays))
         }
-        if let count = source.photoCount { parts.append("\(count) photo\(count == 1 ? "" : "s")") }
-        if let left = source.excludedKeys?.count, left > 0 { parts.append("\(left) left out") }
+        if let count = source.photoCount { parts.append(String(localized: "\(count) photos")) }
+        if let left = source.excludedKeys?.count, left > 0 { parts.append(String(localized: "\(left) left out")) }
         if let date = source.lastRefreshed {
-            parts.append("refreshed \(date.formatted(.relative(presentation: .named)))")
+            parts.append(String(localized: "refreshed \(date.formatted(.relative(presentation: .named)))"))
         } else {
-            parts.append("not refreshed yet")
+            parts.append(String(localized: "not refreshed yet"))
         }
         return parts.joined(separator: " · ")
     }
@@ -373,7 +373,7 @@ private struct ScheduleSettings: View {
                 } else if scheduler.isRefreshing {
                     Text("Refreshing now…")
                 } else if !TVStore.shared.isHere(TVStore.shared.activeTV) {
-                    Text("This TV is at \(TVStore.shared.location(TVStore.shared.activeTV.locationID)?.name ?? "another location"). Its albums refresh when this Mac is on that network.")
+                    Text("This TV is at \(TVStore.shared.location(TVStore.shared.activeTV.locationID)?.name ?? String(localized: "another location")). Its albums refresh when this Mac is on that network.")
                 } else if let next = scheduler.nextRuns[TVStore.shared.activeTVID] {
                     Text("Next refresh: \(next.formatted(date: .abbreviated, time: .shortened)) (\(RefreshSchedule.current(TVStore.shared.activeDefaults).description)).")
                 }
@@ -471,11 +471,11 @@ private struct IntervalField: View {
 
     private static func label(_ minutes: Int) -> String {
         switch minutes {
-        case 1: return "1 minute"
-        case 60: return "60 minutes (1 hour)"
-        case 90: return "90 minutes (1½ hours)"
-        case 120: return "120 minutes (2 hours)"
-        default: return "\(minutes) minutes"
+        case 1: return String(localized: "1 minute")
+        case 60: return String(localized: "60 minutes (1 hour)")
+        case 90: return String(localized: "90 minutes (1½ hours)")
+        case 120: return String(localized: "120 minutes (2 hours)")
+        default: return String(localized: "\(minutes) minutes")
         }
     }
 }

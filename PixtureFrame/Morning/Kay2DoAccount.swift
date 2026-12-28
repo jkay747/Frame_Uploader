@@ -19,8 +19,8 @@ final class Kay2DoAccount: ObservableObject {
 
         var errorDescription: String? {
             switch self {
-            case .signedOut: return "Sign in to Kay2-Do again."
-            case .notACode: return "That isn't a 6-digit code or a sign-in link. Paste either one from the Kay2-Do email."
+            case .signedOut: return String(localized: "Sign in to Kay2-Do again.")
+            case .notACode: return String(localized: "That isn't a 6-digit code or a sign-in link. Paste either one from the Kay2-Do email.")
             case .server(_, let message): return message
             }
         }
@@ -155,13 +155,13 @@ final class Kay2DoAccount: ObservableObject {
             var user: User
         }
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else {
-            throw Problem.server(200, "Kay2-Do's sign-in answer couldn't be read.")
+            throw Problem.server(200, String(localized: "Kay2-Do's sign-in answer couldn't be read."))
         }
         accessToken = reply.access_token
         accessExpiry = Date().addingTimeInterval((reply.expires_in ?? 3600) - 60)
         Keychain.write(reply.refresh_token, account: Self.refreshAccount)
         userID = reply.user.id
-        email = reply.user.email ?? email ?? "Signed in"
+        email = reply.user.email ?? email ?? String(localized: "Signed in")
         UserDefaults.standard.set(userID, forKey: Self.userKey)
         UserDefaults.standard.set(email, forKey: Self.emailKey)
     }
@@ -186,13 +186,13 @@ final class Kay2DoAccount: ObservableObject {
     }
 
     private static func friendly(_ message: String?, status: Int) -> String {
-        guard let message else { return "Kay2-Do answered with error \(status)." }
+        guard let message else { return String(localized: "Kay2-Do answered with error \(status).") }
         let lower = message.lowercased()
         if lower.contains("signups not allowed") {
-            return "There's no Kay2-Do account with that email. Use the one you sign in to Kay2-Do with."
+            return String(localized: "There's no Kay2-Do account with that email. Use the one you sign in to Kay2-Do with.")
         }
         if lower.contains("expired") || lower.contains("invalid") {
-            return "That code or link has expired or was already used. Send a new email, and paste from it without opening the link."
+            return String(localized: "That code or link has expired or was already used. Send a new email, and paste from it without opening the link.")
         }
         return message
     }

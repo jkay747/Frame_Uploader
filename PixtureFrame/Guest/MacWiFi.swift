@@ -31,9 +31,9 @@ final class MacWiFi: NSObject, CLLocationManagerDelegate {
         var errorDescription: String? {
             switch self {
             case .locationDenied:
-                return "macOS only tells apps the Wi-Fi name with Location Services on. Turn on PixtureFrame under System Settings › Privacy & Security › Location Services, or type the name."
+                return String(localized: "macOS only tells apps the Wi-Fi name with Location Services on. Turn on PixtureFrame under System Settings › Privacy & Security › Location Services, or type the name.")
             case .noWiFi:
-                return "This Mac isn't on Wi-Fi right now (or macOS didn't say which network). Type the name and password instead."
+                return String(localized: "This Mac isn't on Wi-Fi right now (or macOS didn't say which network). Type the name and password instead.")
             }
         }
     }
@@ -61,7 +61,7 @@ final class MacWiFi: NSObject, CLLocationManagerDelegate {
             return Reading(network: network, password: "")
         }
         guard let ssidData = interface.ssidData() else {
-            return Reading(network: network, password: nil, passwordNote: "Type the password: macOS didn't share it.")
+            return Reading(network: network, password: nil, passwordNote: String(localized: "Type the password: macOS didn't share it."))
         }
         // Wi-Fi passwords are saved in the System keychain; older setups kept some in the login keychain.
         var lastStatus = errSecItemNotFound
@@ -79,11 +79,11 @@ final class MacWiFi: NSObject, CLLocationManagerDelegate {
         let note: String
         switch lastStatus {
         case errSecUserCanceled, errSecAuthFailed:
-            note = "Type the password: the keychain prompt was denied."
+            note = String(localized: "Type the password: the keychain prompt was denied.")
         case errSecItemNotFound:
-            note = "Type the password: this Mac hasn't saved one for \(network)."
+            note = String(localized: "Type the password: this Mac hasn't saved one for \(network).")
         default:
-            note = "Type the password: macOS didn't let PixtureFrame read it."
+            note = String(localized: "Type the password: macOS didn't let PixtureFrame read it.")
         }
         return Reading(network: network, password: nil, passwordNote: note)
     }

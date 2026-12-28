@@ -31,19 +31,19 @@ struct DayScheduleSection: View {
 
     private var statusLine: String {
         guard autoRefreshEnabled else {
-            return "Turn on automatic refresh to show different albums on different days."
+            return String(localized: "Turn on automatic refresh to show different albums on different days.")
         }
         guard enabled, let today = scheduler.todaysAlbums else {
-            return "Every album with Auto refresh turned on stays on the TV every day."
+            return String(localized: "Every album with Auto refresh turned on stays on the TV every day.")
         }
         let day = DaySchedule.dayName(today.weekday)
         let change = RefreshSchedule.timeString(changeMinute)
         guard !today.sources.isEmpty else {
-            return "Today (\(day)) has no albums, so only your own uploads are on the TV. Albums change over at \(change)."
+            return String(localized: "Today (\(day)) has no albums, so only your own uploads are on the TV. Albums change over at \(change).")
         }
         let names = today.sources.map { "“\($0.title)”" }.joined(separator: ", ")
-        let order = today.shuffled ? "shuffled together" : "in order"
-        return "Today (\(day)): \(names), \(order). Albums change over each day at \(change)."
+        let order = today.shuffled ? String(localized: "shuffled together") : String(localized: "in order")
+        return String(localized: "Today (\(day)): \(names), \(order). Albums change over each day at \(change).")
     }
 }
 
@@ -94,7 +94,7 @@ struct DayScheduleSheet: View {
                                 Toggle("", isOn: dayBinding(source, day))
                                     .labelsHidden()
                                     .toggleStyle(.checkbox)
-                                    .help("Show “\(source.title)” on \(DaySchedule.dayName(day))s")
+                                    .help("Show “\(source.title)” every \(DaySchedule.dayName(day))")
                             }
                         }
                     }
@@ -107,7 +107,7 @@ struct DayScheduleSheet: View {
                             Toggle("", isOn: shuffleBinding(day))
                                 .labelsHidden()
                                 .toggleStyle(.checkbox)
-                                .help("Mix photos from all of \(DaySchedule.dayName(day))'s albums")
+                                .help("Mix the photos from all albums on the TV on \(DaySchedule.dayName(day))")
                         }
                     }
                 }

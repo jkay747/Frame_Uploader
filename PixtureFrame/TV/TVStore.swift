@@ -114,11 +114,11 @@ final class TVStore: ObservableObject {
     /// "Set Up “Living Room Frame” at Home", or "Set Up the New Frame TV at Home" for a TV that hasn't
     /// told the app its own name yet, so it's clear which TV the window is for.
     func setupTitle(for tv: FrameTV) -> String {
-        let place = location(tv.locationID).map { " at \($0.name)" } ?? ""
+        let place = location(tv.locationID)?.name
         if tv.name == FrameTV.placeholderName {
-            return "Set Up the New Frame TV\(place)"
+            return place.map { String(localized: "Set Up the New Frame TV at \($0)") } ?? String(localized: "Set Up the New Frame TV")
         }
-        return "Set Up “\(tv.name)”\(place)"
+        return place.map { String(localized: "Set Up “\(tv.name)” at \($0)") } ?? String(localized: "Set Up “\(tv.name)”")
     }
 
     func location(_ id: UUID?) -> TVLocation? {
@@ -142,7 +142,7 @@ final class TVStore: ObservableObject {
 
     /// How to name a TV in messages: "your TV" while there's only one.
     func label(for id: UUID?) -> String {
-        guard hasSeveralTVs, let tv = tv(id) else { return "your TV" }
+        guard hasSeveralTVs, let tv = tv(id) else { return String(localized: "your TV") }
         return tv.name
     }
 
@@ -175,7 +175,7 @@ final class TVStore: ObservableObject {
 
     @discardableResult
     func addLocation(named name: String) -> TVLocation {
-        let location = TVLocation(name: Self.cleaned(name, or: "New Location"))
+        let location = TVLocation(name: Self.cleaned(name, or: String(localized: "New Location")))
         locations.append(location)
         save()
         return location
@@ -366,7 +366,7 @@ final class TVStore: ObservableObject {
     /// Before TVs and locations, the app had one TV whose settings sat directly in UserDefaults,
     /// with its pairing and upload history filed under its IP address. They become "Frame TV" at "Home".
     private func migrateFromSingleTV() {
-        let home = TVLocation(name: "Home")
+        let home = TVLocation(name: String(localized: "Home"))
         let tv = FrameTV(name: FrameTV.placeholderName, locationID: home.id)
         locations = [home]
         tvs = [tv]

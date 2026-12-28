@@ -36,9 +36,9 @@ enum FrameMode: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .home: return "Home"
-        case .guest: return "Guest"
-        case .party: return "Party"
+        case .home: return String(localized: "Home")
+        case .guest: return String(localized: "Guest")
+        case .party: return String(localized: "Party")
         }
     }
 
@@ -94,16 +94,16 @@ enum GuestTheme: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .mountains: return "Mountains"
-        case .beach: return "Beach & Coast"
-        case .metropolitan: return "Metropolitan"
-        case .forest: return "Forest & Nature"
-        case .lakes: return "Lakes & Rivers"
-        case .desert: return "Desert"
-        case .winter: return "Winter & Snow"
-        case .sunsets: return "Sunsets"
-        case .gardens: return "Gardens & Flowers"
-        case .architecture: return "Architecture"
+        case .mountains: return String(localized: "Mountains")
+        case .beach: return String(localized: "Beach & Coast")
+        case .metropolitan: return String(localized: "Metropolitan")
+        case .forest: return String(localized: "Forest & Nature")
+        case .lakes: return String(localized: "Lakes & Rivers")
+        case .desert: return String(localized: "Desert")
+        case .winter: return String(localized: "Winter & Snow")
+        case .sunsets: return String(localized: "Sunsets")
+        case .gardens: return String(localized: "Gardens & Flowers")
+        case .architecture: return String(localized: "Architecture")
         }
     }
 
@@ -288,14 +288,14 @@ final class GuestMode: ObservableObject {
         case .home:
             break
         case .guest:
-            guard Premium.isUnlocked else { return "Guest mode is part of PixtureFrame Pro. Unlock it on the Pro tab." }
+            guard Premium.isUnlocked else { return String(localized: "Guest mode is part of PixtureFrame Pro. Unlock it on the Pro tab.") }
             if showcase.isEmpty { await rebuild() }
             guard !showcase.isEmpty else {
-                return lastBuildNote ?? "No pictures fit yet, so Guest mode stayed off."
+                return lastBuildNote ?? String(localized: "No pictures fit yet, so Guest mode stayed off.")
             }
         case .party:
-            guard Premium.isUnlocked else { return "Party mode is part of PixtureFrame Pro. Unlock it on the Pro tab." }
-            guard !partyPhotos.isEmpty else { return "Pick some party photos first." }
+            guard Premium.isUnlocked else { return String(localized: "Party mode is part of PixtureFrame Pro. Unlock it on the Pro tab.") }
+            guard !partyPhotos.isEmpty else { return String(localized: "Pick some party photos first.") }
         }
         // Guests arriving: Host mode's title card goes up for them.
         if mode == .home, new != .home { HostWelcome.shared.newStay() }
@@ -374,7 +374,7 @@ final class GuestMode: ObservableObject {
         let settings = self.settings
         let themes = GuestTheme.allCases.filter { settings.themes.contains($0) }
         guard !themes.isEmpty else {
-            lastBuildNote = "Pick at least one theme."
+            lastBuildNote = String(localized: "Pick at least one theme.")
             save()
             return
         }
@@ -389,22 +389,22 @@ final class GuestMode: ObservableObject {
         if settings.includeMyPhotos {
             library = await pickFromLibrary(themes: themes, count: libraryTarget)
             if LibraryIndex.shared.count == 0 {
-                notes.append("Your Photos library isn't indexed yet, so none of your photos could be checked. Index it below.")
+                notes.append(String(localized: "Your Photos library isn't indexed yet, so none of your photos could be checked. Index it below."))
             } else {
-                notes.append("\(library.count) of your photos fit, with no faces in them.")
+                notes.append(String(localized: "\(library.count) of your photos fit, with no faces in them."))
             }
         }
 
         var unsplash: [GuestPick] = []
         if settings.includeUnsplash {
             if unsplashKey.isEmpty {
-                notes.append("Add an Unsplash access key to mix in Unsplash photos.")
+                notes.append(String(localized: "Add an Unsplash access key to mix in Unsplash photos."))
             } else {
                 do {
                     unsplash = try await pickFromUnsplash(themes: themes, count: total - library.count)
-                    notes.append("\(unsplash.count) Unsplash photos, checked for faces.")
+                    notes.append(String(localized: "\(unsplash.count) Unsplash photos, checked for faces."))
                 } catch {
-                    notes.append("Unsplash: \(error.localizedDescription)")
+                    notes.append(String(localized: "Unsplash: \(error.localizedDescription)"))
                 }
             }
         }
@@ -510,9 +510,9 @@ final class GuestMode: ObservableObject {
             case .library(let identifier):
                 // Deleted from Photos since it was picked.
                 guard let name = names[identifier] else { return nil }
-                return PhotoItem(origin: .library(identifier), name: name, group: "Guest showcase", sourceID: sourceID)
+                return PhotoItem(origin: .library(identifier), name: name, group: String(localized: "Guest showcase"), sourceID: sourceID)
             case .unsplash(let work):
-                return work.photoItem(sourceID: sourceID, group: "Guest showcase")
+                return work.photoItem(sourceID: sourceID, group: String(localized: "Guest showcase"))
             }
         }
     }
@@ -527,17 +527,17 @@ final class GuestMode: ObservableObject {
         }.value
         // With guest uploads on, the "Scan to add your photos" card shows in the slideshow too.
         let card = PartyUploads.cardIfShown().map {
-            PhotoItem(origin: .file($0), name: "Scan to add your photos", group: "Party", sourceID: sourceID)
+            PhotoItem(origin: .file($0), name: String(localized: "Scan to add your photos"), group: String(localized: "Party"), sourceID: sourceID)
         }
         return (card.map { [$0] } ?? []) + photos.compactMap { photo in
             switch photo.source {
             case .library(let identifier):
                 guard present.contains(identifier) else { return nil }
-                return PhotoItem(origin: .library(identifier), name: photo.name, group: "Party", sourceID: sourceID)
+                return PhotoItem(origin: .library(identifier), name: photo.name, group: String(localized: "Party"), sourceID: sourceID)
             case .file(let fileName):
                 let url = partyURL(fileName)
                 guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-                return PhotoItem(origin: .file(url), name: photo.name, group: "Party", sourceID: sourceID)
+                return PhotoItem(origin: .file(url), name: photo.name, group: String(localized: "Party"), sourceID: sourceID)
             }
         }
     }
@@ -562,10 +562,10 @@ enum UnsplashClient {
 
         var errorDescription: String? {
             switch self {
-            case .badKey: return "Unsplash didn't accept the access key. Check it in the Guest Mode window."
-            case .rateLimited: return "Unsplash's hourly limit was reached. Try again in an hour."
-            case .status(let code): return "Unsplash answered with error \(code)."
-            case .unreadable: return "Unsplash sent an answer the app couldn't read."
+            case .badKey: return String(localized: "Unsplash didn't accept the access key. Check it in the Guest Mode window.")
+            case .rateLimited: return String(localized: "Unsplash's hourly limit was reached. Try again in an hour.")
+            case .status(let code): return String(localized: "Unsplash answered with error \(code).")
+            case .unreadable: return String(localized: "Unsplash sent an answer the app couldn't read.")
             }
         }
     }

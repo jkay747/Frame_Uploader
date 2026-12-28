@@ -70,7 +70,7 @@ enum TVLocator {
         let host = AppSettings.normalizedHost(defaults.string(forKey: SettingsKey.tvHost) ?? "")
         let wanted = savedIdentity(in: defaults)
         let name = store.label(for: tvID)
-        let whose = store.hasSeveralTVs ? name : "your TV"
+        let whose = name
 
         if !host.isEmpty {
             do {
@@ -98,9 +98,9 @@ enum TVLocator {
             } catch {
                 log.info("Nothing answered at \(host, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
-            status("\(whose.prefix(1).uppercased() + whose.dropFirst()) didn't answer at \(host). Looking for it on the network…")
+            status(String(localized: "\(whose.prefix(1).uppercased() + whose.dropFirst()) didn't answer at \(host). Looking for it on the network…"))
         } else {
-            status("Looking for \(whose) on the network…")
+            status(String(localized: "Looking for \(whose) on the network…"))
         }
 
         // A TV on Wi-Fi often drops off the network in standby. If its MAC address is known, ask it to
@@ -133,7 +133,7 @@ enum TVLocator {
             log.info("TV moved from \(host, privacy: .public) to \(tv.host, privacy: .public)")
         }
         remember(tv.identity, at: tv.host, in: defaults)
-        status("Found \(tv.name) at \(tv.host). Connecting…")
+        status(String(localized: "Found \(tv.name) at \(tv.host). Connecting…"))
         let client = try await FrameArtClient.connected(to: tv.host, tvID: tvID)
         store.found(tvID, name: tv.name)
         return (client, tv.host)

@@ -146,7 +146,7 @@ struct GodModeView: View {
                     .background(Capsule().fill(Color.accentColor.opacity(0.18)))
             }
             Spacer()
-            Text(count == 1 ? "1 device" : "\(count) devices")
+            Text("\(count) devices")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -231,23 +231,23 @@ enum GodDeviceInfo {
     }
 
     static func tvSummary(_ tv: FrameTV, store: TVStore) -> String {
-        var parts = ["\(appliedMode(tv).title) mode"]
+        var parts = [String(localized: "\(appliedMode(tv).title) mode")]
         if let snapshot = TVPhotoIndex.shared.snapshot(for: tv.id) {
-            parts.append(snapshot.photos.count == 1 ? "1 picture" : "\(snapshot.photos.count) pictures")
+            parts.append(String(localized: "\(snapshot.photos.count) pictures"))
         } else {
-            parts.append("pictures not read yet")
+            parts.append(String(localized: "pictures not read yet"))
         }
-        if tv.host.isEmpty { parts.append("not set up") }
+        if tv.host.isEmpty { parts.append(String(localized: "not set up")) }
         return parts.joined(separator: " · ")
     }
 
     static func displaySummary(_ display: SavedDisplay, store: TVStore) -> String {
         var parts: [String] = [display.kind.title]
         if let tvID = display.followsTVID, let tv = store.tv(tvID) {
-            parts.append("follows \(tv.name)")
+            parts.append(String(localized: "follows \(tv.name)"))
         }
         let sent = DisplayStore.shared.records(for: display.id).count
-        parts.append(sent == 1 ? "1 picture" : "\(sent) pictures")
+        parts.append(String(localized: "\(sent) pictures"))
         return parts.joined(separator: " · ")
     }
 }
@@ -288,7 +288,7 @@ struct GodDeviceDetailView: View {
     }
 
     private var title: String {
-        tv?.name ?? display?.destinationLabel ?? "Device"
+        tv?.name ?? display?.destinationLabel ?? String(localized: "Device")
     }
 
     private var place: String? {
@@ -362,21 +362,21 @@ struct GodDeviceDetailView: View {
                 }
             } else {
                 empty(
-                    "No pictures saved for this TV yet",
-                    detail: "Open Photos on TV with this TV selected (at its location) and the app keeps a copy of the list here."
+                    String(localized: "No pictures saved for this TV yet"),
+                    detail: String(localized: "Open Photos on TV with this TV selected (at its location) and the app keeps a copy of the list here.")
                 )
             }
         } else if let display {
             let records = displayStore.records(for: display.id).sorted { $0.sentAt > $1.sentAt }
             if records.isEmpty {
-                empty("Nothing sent here yet", detail: nil)
+                empty(String(localized: "Nothing sent here yet"), detail: nil)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     if let pending = display.pendingItemID, !pending.isEmpty {
                         Label("A picture is waiting for the frame to wake up.", systemImage: "clock")
                             .foregroundStyle(.orange)
                     }
-                    Text(records.count == 1 ? "1 picture sent" : "\(records.count) pictures sent")
+                    Text("\(records.count) pictures sent")
                         .foregroundStyle(.secondary)
                     List(records, id: \.remoteID) { record in
                         HStack {
@@ -398,9 +398,9 @@ struct GodDeviceDetailView: View {
     private var guestMessages: some View {
         let info = host.info
         if !info.enabled {
-            empty("Host cards are off", detail: "Turn them on in Home, Guest & Party → Host to show guests a welcome, the Wi-Fi and the house rules.")
+            empty(String(localized: "Host cards are off"), detail: String(localized: "Turn them on in Home, Guest & Party → Host to show guests a welcome, the Wi-Fi and the house rules."))
         } else if modeTV == nil {
-            empty("This frame doesn't follow a TV", detail: "Guest messages reach frames that follow a TV's schedule. Pick a TV for it in Other Frames.")
+            empty(String(localized: "This frame doesn't follow a TV"), detail: String(localized: "Guest messages reach frames that follow a TV's schedule. Pick a TV for it in Other Frames."))
         } else if let modeTV {
             let applied = GodDeviceInfo.appliedMode(modeTV)
             let showing = applied == .guest || (applied == .party && info.showInParty)
@@ -444,16 +444,16 @@ struct GodDeviceDetailView: View {
     }
 
     private func titleCardState(_ tv: FrameTV, info: HostInfo) -> String {
-        guard info.titleCardEnabled else { return "Off" }
+        guard info.titleCardEnabled else { return String(localized: "Off") }
         var state: String
         if titleCard.isUp(on: tv) {
-            state = "On the TV now"
+            state = String(localized: "On the TV now")
         } else if titleCard.isWaiting(on: tv) {
-            state = "Waiting to go up"
+            state = String(localized: "Waiting to go up")
         } else if titleCard.wasDismissed(on: tv) {
-            state = "The guest has moved past it"
+            state = String(localized: "The guest has moved past it")
         } else {
-            state = "Goes up when Guest mode starts"
+            state = String(localized: "Goes up when Guest mode starts")
         }
         if let note = titleCard.status[tv.id], !note.isEmpty { state += " (\(note))" }
         return state
@@ -464,11 +464,11 @@ struct GodDeviceDetailView: View {
     @ViewBuilder
     private var parties: some View {
         if modeTV == nil {
-            empty("This frame doesn't follow a TV", detail: "Party photos reach frames that follow a TV's schedule. Pick a TV for it in Other Frames.")
+            empty(String(localized: "This frame doesn't follow a TV"), detail: String(localized: "Party photos reach frames that follow a TV's schedule. Pick a TV for it in Other Frames."))
         } else if let modeTV {
             let hasParty = !guestMode.partyPhotos.isEmpty || partyCloud.party != nil || partyUploads.enabled
             if !hasParty {
-                empty("No party is set up", detail: "Pick party photos in Home, Guest & Party → Party.")
+                empty(String(localized: "No party is set up"), detail: String(localized: "Pick party photos in Home, Guest & Party → Party."))
             } else {
                 let applied = GodDeviceInfo.appliedMode(modeTV)
                 ScrollView {
@@ -480,16 +480,16 @@ struct GodDeviceDetailView: View {
                         LabeledContent("Photos picked", value: "\(guestMode.partyPhotos.count)")
 
                         if let party = partyCloud.party {
-                            LabeledContent("Guest uploads", value: party.uploadsOpen ? "Open, from anywhere" : "Closed")
+                            LabeledContent("Guest uploads", value: party.uploadsOpen ? String(localized: "Open, from anywhere") : String(localized: "Closed"))
                             LabeledContent("Party code", value: party.code)
                             LabeledContent("Guests signed up", value: "\(partyCloud.guests.count)")
                             LabeledContent("Photos from guests", value: "\(partyCloud.photoCount)")
                         } else if partyUploads.enabled {
-                            LabeledContent("Guest uploads", value: "On, from this Wi-Fi")
+                            LabeledContent("Guest uploads", value: String(localized: "On, from this Wi-Fi"))
                             LabeledContent("Guests who sent photos", value: "\(partyUploads.guests.count)")
                             LabeledContent("Photos from guests", value: "\(partyUploads.guests.reduce(0) { $0 + $1.photos })")
                         } else {
-                            LabeledContent("Guest uploads", value: "Off")
+                            LabeledContent("Guest uploads", value: String(localized: "Off"))
                         }
 
                         let names = guestMode.partyPhotos.prefix(12).map(\.name)
@@ -516,9 +516,9 @@ struct GodDeviceDetailView: View {
     }
 
     private func partyState(applied: FrameMode, tvName: String) -> String {
-        if applied == .party { return "Showing now on \(tvName)" }
-        if guestMode.mode == .party { return "Party mode is on; \(tvName) gets it at its next refresh" }
-        return "Waiting: shows when Party mode is turned on"
+        if applied == .party { return String(localized: "Showing now on \(tvName)") }
+        if guestMode.mode == .party { return String(localized: "Party mode is on; \(tvName) gets it at its next refresh") }
+        return String(localized: "Waiting: shows when Party mode is turned on")
     }
 
     // MARK: Shared

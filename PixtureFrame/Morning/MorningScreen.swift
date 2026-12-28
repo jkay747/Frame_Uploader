@@ -118,7 +118,7 @@ final class MorningScreen: ObservableObject {
             if let found = CalendarAccess.shared.events(on: now, calendarIDs: settings.calendarIDs) {
                 events = MorningEvent.forDay(found, window: window)
             } else {
-                problems.append("PixtureFrame doesn't have access to your calendars.")
+                problems.append(String(localized: "PixtureFrame doesn't have access to your calendars."))
             }
         }
         var tasks: [Kay2DoTask]?
@@ -130,7 +130,7 @@ final class MorningScreen: ObservableObject {
                     userID: Kay2DoAccount.shared.userID ?? "", now: now
                 )
             } catch {
-                problems.append("Kay2-dos: \(error.localizedDescription)")
+                problems.append(String(localized: "Kay2-dos: \(error.localizedDescription)"))
             }
         }
         problem = problems.isEmpty ? nil : problems.joined(separator: " ")
@@ -255,7 +255,7 @@ final class MorningScreen: ObservableObject {
             }
         } catch {
             retryAt[tv.id] = Date().addingTimeInterval(Self.retryDelay)
-            status[tv.id] = "Couldn't put the morning screen on the TV: \(error.localizedDescription) Trying again."
+            status[tv.id] = String(localized: "Couldn't put the morning screen on the TV: \(error.localizedDescription) Trying again.")
             log.error("Morning screen on \(tv.name, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
         }
     }
@@ -265,7 +265,7 @@ final class MorningScreen: ObservableObject {
     ) async throws {
         // Each on its own: older firmware may not answer one of them.
         guard (try? await client.artModeIsOn()) != false else {
-            status[tv.id] = "Someone's using the TV. The morning screen waits for Art Mode."
+            status[tv.id] = String(localized: "Someone's using the TV. The morning screen waits for Art Mode.")
             return
         }
         let current = try? await client.currentArtworkID()
@@ -276,7 +276,7 @@ final class MorningScreen: ObservableObject {
             try? await client.delete(contentIDs: [contentID])
             clear(tv)
             await restoreSlideshow(tv, previous: nil, using: client)
-            status[tv.id] = "Put away on the TV at \(Self.time()). It's back tomorrow."
+            status[tv.id] = String(localized: "Put away on the TV at \(Self.time()). It's back tomorrow.")
             log.info("Morning screen put away on \(tv.name, privacy: .public)")
             return
         }
@@ -297,7 +297,7 @@ final class MorningScreen: ObservableObject {
         try await client.setSlideshow(minutes: 0, shuffle: false)
         try await client.selectImage(contentID: newID)
         if let contentID { try? await client.delete(contentIDs: [contentID]) }
-        status[tv.id] = "On the TV, updated at \(Self.time())."
+        status[tv.id] = String(localized: "On the TV, updated at \(Self.time()).")
         log.info("Morning screen up on \(tv.name, privacy: .public) (\(newID, privacy: .public))")
     }
 
@@ -385,7 +385,7 @@ final class MorningScreen: ObservableObject {
             guard window(at: Date()) != nil else { return }
             let target = store.makeTarget(for: display)
             try await target.prepare()
-            let itemID = try await target.send(image, name: "Morning screen")
+            let itemID = try await target.send(image, name: String(localized: "Morning screen"))
             // Not in the frame's send history, so its rotation never picks it.
             onDisplays[display.id] = OnDisplay(
                 itemID: itemID, content: content,
@@ -395,7 +395,7 @@ final class MorningScreen: ObservableObject {
             await show(itemID, on: display)
             if let up { try? await target.remove([up.itemID]) }
         } catch {
-            status[display.id] = "Couldn't make the morning screen for \(display.name): \(error.localizedDescription)"
+            status[display.id] = String(localized: "Couldn't make the morning screen for \(display.name): \(error.localizedDescription)")
             log.error("Morning screen for \(display.name, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
         }
     }
@@ -405,7 +405,7 @@ final class MorningScreen: ObservableObject {
         if await store.show(itemID, on: display.id) {
             onDisplays[display.id]?.shown = true
             save()
-            status[display.id] = "On \(display.name), updated at \(Self.time())."
+            status[display.id] = String(localized: "On \(display.name), updated at \(Self.time()).")
         } else {
             status[display.id] = store.statusLines[display.id]
         }

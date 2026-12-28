@@ -50,7 +50,7 @@ final class GoogleAuth: NSObject, ObservableObject, ASWebAuthenticationPresentat
 
     func signIn() async throws {
         guard let scheme = redirectScheme else {
-            throw DisplayError.notSetUp("Paste a Google OAuth client ID (ending in .apps.googleusercontent.com) first.")
+            throw DisplayError.notSetUp(String(localized: "Paste a Google OAuth client ID (ending in .apps.googleusercontent.com) first."))
         }
         let verifier = Self.randomURLSafe(64)
         let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64URLEncoded
@@ -87,7 +87,7 @@ final class GoogleAuth: NSObject, ObservableObject, ASWebAuthenticationPresentat
         guard let code = URLComponents(url: callback, resolvingAgainstBaseURL: false)?
             .queryItems?.first(where: { $0.name == "code" })?.value
         else {
-            throw DisplayError.badResponse("Google's sign-in page")
+            throw DisplayError.badResponse(String(localized: "Google's sign-in page"))
         }
         let tokens = try await tokenRequest([
             "client_id": clientID,
@@ -97,7 +97,7 @@ final class GoogleAuth: NSObject, ObservableObject, ASWebAuthenticationPresentat
             "redirect_uri": redirect,
         ])
         guard let refresh = tokens["refresh_token"] as? String else {
-            throw DisplayError.badResponse("Google (no refresh token)")
+            throw DisplayError.badResponse(String(localized: "Google (no refresh token)"))
         }
         Keychain.write(refresh, account: Self.refreshTokenAccount)
         store(tokens)
@@ -130,7 +130,7 @@ final class GoogleAuth: NSObject, ObservableObject, ASWebAuthenticationPresentat
             throw DisplayError.signInNeeded
         }
         store(tokens)
-        guard let accessToken else { throw DisplayError.badResponse("Google (no access token)") }
+        guard let accessToken else { throw DisplayError.badResponse(String(localized: "Google (no access token)")) }
         return accessToken
     }
 
@@ -151,9 +151,9 @@ final class GoogleAuth: NSObject, ObservableObject, ASWebAuthenticationPresentat
             .data(using: .utf8)
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { throw DisplayError.http(status, "Google sign-in") }
+        guard status == 200 else { throw DisplayError.http(status, String(localized: "Google sign-in")) }
         guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-            throw DisplayError.badResponse("Google sign-in")
+            throw DisplayError.badResponse(String(localized: "Google sign-in"))
         }
         return json
     }
@@ -206,7 +206,7 @@ final class GooglePhotosAlbumTarget: DisplayTarget {
         _ = try await GoogleAuth.shared.validAccessToken()
         if albumID != nil { return }
         let reply = try await call("albums", body: ["album": ["title": name]])
-        guard let id = reply["id"] as? String else { throw DisplayError.badResponse("Google Photos (album)") }
+        guard let id = reply["id"] as? String else { throw DisplayError.badResponse(String(localized: "Google Photos (album)")) }
         albumID = id
         let link = reply["productUrl"] as? String
         let displayID = self.id
@@ -223,7 +223,7 @@ final class GooglePhotosAlbumTarget: DisplayTarget {
     }
 
     func sendBatch(_ images: [(image: RenderedImage, name: String)]) async throws -> [String] {
-        guard let albumID else { throw DisplayError.notSetUp("The Google Photos album isn't set up.") }
+        guard let albumID else { throw DisplayError.notSetUp(String(localized: "The Google Photos album isn't set up.")) }
         var ids: [String] = []
         // batchCreate takes up to 50 items at a time.
         for start in stride(from: 0, to: images.count, by: 50) {
@@ -241,11 +241,11 @@ final class GooglePhotosAlbumTarget: DisplayTarget {
             }
             let reply = try await call("mediaItems:batchCreate", body: ["albumId": albumID, "newMediaItems": newItems])
             let results = reply["newMediaItemResults"] as? [[String: Any]] ?? []
-            guard results.count == chunk.count else { throw DisplayError.badResponse("Google Photos (upload results)") }
+            guard results.count == chunk.count else { throw DisplayError.badResponse(String(localized: "Google Photos (upload results)")) }
             for result in results {
                 guard let item = result["mediaItem"] as? [String: Any], let id = item["id"] as? String else {
-                    let message = (result["status"] as? [String: Any])?["message"] as? String ?? "unknown reason"
-                    throw DisplayError.unreachable("Google Photos didn't take a photo: \(message)")
+                    let message = (result["status"] as? [String: Any])?["message"] as? String ?? String(localized: "unknown reason")
+                    throw DisplayError.unreachable(String(localized: "Google Photos didn't take a photo: \(message)"))
                 }
                 ids.append(id)
             }
@@ -292,7 +292,7 @@ final class GooglePhotosAlbumTarget: DisplayTarget {
         let (reply, response) = try await URLSession.shared.upload(for: request, from: data)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200, let uploadToken = String(data: reply, encoding: .utf8), !uploadToken.isEmpty else {
-            throw DisplayError.http(status, "Google Photos upload")
+            throw DisplayError.http(status, String(localized: "Google Photos upload"))
         }
         return uploadToken
     }
@@ -309,7 +309,7 @@ final class GooglePhotosAlbumTarget: DisplayTarget {
         guard (200..<300).contains(status) else {
             let message = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])
                 .flatMap { ($0["error"] as? [String: Any])?["message"] as? String }
-            throw DisplayError.unreachable("Google Photos refused the request (error \(status)\(message.map { ": \($0)" } ?? "")).")
+            throw DisplayError.unreachable(message.map { String(localized: "Google Photos refused the request (error \(status): \($0)).") } ?? String(localized: "Google Photos refused the request (error \(status))."))
         }
         if data.isEmpty { return [:] }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]

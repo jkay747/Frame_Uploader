@@ -7,9 +7,9 @@ struct ThemeCard: Codable, Hashable, Sendable {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .any: return "With or without people"
-            case .none: return "No people"
-            case .only: return "Only photos with people"
+            case .any: return String(localized: "With or without people")
+            case .none: return String(localized: "No people")
+            case .only: return String(localized: "Only photos with people")
             }
         }
     }
@@ -19,9 +19,9 @@ struct ThemeCard: Codable, Hashable, Sendable {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .any: return "Color or black and white"
-            case .color: return "Color only"
-            case .blackAndWhite: return "Black and white only"
+            case .any: return String(localized: "Color or black and white")
+            case .color: return String(localized: "Color only")
+            case .blackAndWhite: return String(localized: "Black and white only")
             }
         }
     }
@@ -79,8 +79,8 @@ struct SmartFolder: Codable, Identifiable, Sendable {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .review: return "Let me review matches first"
-            case .autoAdd: return "Add matches to the TV automatically"
+            case .review: return String(localized: "Let me review matches first")
+            case .autoAdd: return String(localized: "Add matches to the TV automatically")
             }
         }
     }
@@ -127,9 +127,9 @@ enum SmartFolderError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missing: return "This Smart Folder no longer exists."
-        case .tooFewSeeds: return "Pick at least \(SmartFolderStore.minimumSeeds) photos so there's a theme to learn."
-        case .noIndex: return "Your Photos library hasn't been indexed yet."
+        case .missing: return String(localized: "This Smart Folder no longer exists.")
+        case .tooFewSeeds: return String(localized: "Pick at least \(SmartFolderStore.minimumSeeds) photos so there's a theme to learn.")
+        case .noIndex: return String(localized: "Your Photos library hasn't been indexed yet.")
         }
     }
 }
@@ -251,9 +251,9 @@ final class SmartFolderStore: ObservableObject {
         folder.checkedThrough = checkedThrough
         folder.lastSearch = Date()
         let waiting = folder.waiting.count
-        var parts = ["Found \(found.count) new match\(found.count == 1 ? "" : "es")"]
-        if autoAdded > 0 { parts.append("\(autoAdded) added to the TV") }
-        if waiting > 0 { parts.append("\(waiting) waiting for you") }
+        var parts = [String(localized: "Found \(found.count) new matches")]
+        if autoAdded > 0 { parts.append(String(localized: "\(autoAdded) added to the TV")) }
+        if waiting > 0 { parts.append(String(localized: "\(waiting) waiting for you")) }
         folder.lastSearchSummary = parts.joined(separator: ", ") + "."
         folders[index] = folder
         save()

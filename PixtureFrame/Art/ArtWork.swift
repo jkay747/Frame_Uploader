@@ -38,13 +38,13 @@ enum ArtProvider: String, Codable, CaseIterable, Identifiable, Sendable {
     /// What the collection is known for, shown under its name.
     var blurb: String {
         switch self {
-        case .artInstitute: return "Paintings, prints and drawings marked public domain by the museum."
-        case .met: return "Open Access works, such as Hokusai's woodblock prints. Only works The Met marks public domain."
-        case .cleveland: return "Works the museum released under CC0."
-        case .libraryOfCongress: return "Historic photos and prints marked “No known restrictions on publication”."
-        case .nasa: return "Space and Earth photos. NASA media is generally not under copyright in the U.S."
-        case .flickrCommons: return "Photos from libraries and archives (Library of Congress, NASA on the Commons and more) marked “No known copyright restrictions”. Needs a free Flickr API key in Settings › Art."
-        case .unsplash: return "Photos free to use under the Unsplash License, credited to each photographer. Used by Guest mode."
+        case .artInstitute: return String(localized: "Paintings, prints and drawings marked public domain by the museum.")
+        case .met: return String(localized: "Open Access works, such as Hokusai's woodblock prints. Only works The Met marks public domain.")
+        case .cleveland: return String(localized: "Works the museum released under CC0.")
+        case .libraryOfCongress: return String(localized: "Historic photos and prints marked “No known restrictions on publication”.")
+        case .nasa: return String(localized: "Space and Earth photos. NASA media is generally not under copyright in the U.S.")
+        case .flickrCommons: return String(localized: "Photos from libraries and archives (Library of Congress, NASA on the Commons and more) marked “No known copyright restrictions”. Needs a free Flickr API key in Settings › Art.")
+        case .unsplash: return String(localized: "Photos free to use under the Unsplash License, credited to each photographer. Used by Guest mode.")
         }
     }
 
@@ -133,19 +133,19 @@ struct ArtPreset: Identifiable, Hashable, Sendable {
     var flickrUserID: String?
 
     static let all: [ArtPreset] = [
-        ArtPreset(id: "hokusai", name: "Hokusai woodblock prints", provider: .met, query: ArtQuery(artist: "Katsushika Hokusai")),
-        ArtPreset(id: "hiroshige", name: "Hiroshige landscapes", provider: .artInstitute, query: ArtQuery(text: "Hiroshige")),
-        ArtPreset(id: "impressionism", name: "Impressionist paintings", provider: .artInstitute, query: ArtQuery(text: "impressionism painting")),
+        ArtPreset(id: "hokusai", name: String(localized: "Hokusai woodblock prints"), provider: .met, query: ArtQuery(artist: "Katsushika Hokusai")),
+        ArtPreset(id: "hiroshige", name: String(localized: "Hiroshige landscapes"), provider: .artInstitute, query: ArtQuery(text: "Hiroshige")),
+        ArtPreset(id: "impressionism", name: String(localized: "Impressionist paintings"), provider: .artInstitute, query: ArtQuery(text: "impressionism painting")),
         ArtPreset(id: "vangogh", name: "Van Gogh", provider: .met, query: ArtQuery(artist: "Vincent van Gogh")),
-        ArtPreset(id: "landscapes", name: "Landscape paintings", provider: .cleveland, query: ArtQuery(text: "landscape")),
-        ArtPreset(id: "botanical", name: "Botanical illustrations", provider: .cleveland, query: ArtQuery(text: "botanical")),
-        ArtPreset(id: "seascapes", name: "Seascapes", provider: .artInstitute, query: ArtQuery(text: "seascape")),
-        ArtPreset(id: "photochrom", name: "Photochrom travel views, 1890s", provider: .libraryOfCongress, query: ArtQuery(text: "photochrom")),
-        ArtPreset(id: "national-parks", name: "National parks, vintage", provider: .libraryOfCongress, query: ArtQuery(text: "national park")),
-        ArtPreset(id: "nebulae", name: "Nebulae and galaxies", provider: .nasa, query: ArtQuery(text: "nebula")),
-        ArtPreset(id: "earth", name: "Earth from space", provider: .nasa, query: ArtQuery(text: "earth from space")),
-        ArtPreset(id: "nasa-commons", name: "NASA on the Commons", provider: .flickrCommons, query: ArtQuery(), flickrUserID: "44494372@N05"),
-        ArtPreset(id: "loc-flickr", name: "Library of Congress on Flickr", provider: .flickrCommons, query: ArtQuery(), flickrUserID: "8623220@N02"),
+        ArtPreset(id: "landscapes", name: String(localized: "Landscape paintings"), provider: .cleveland, query: ArtQuery(text: "landscape")),
+        ArtPreset(id: "botanical", name: String(localized: "Botanical illustrations"), provider: .cleveland, query: ArtQuery(text: "botanical")),
+        ArtPreset(id: "seascapes", name: String(localized: "Seascapes"), provider: .artInstitute, query: ArtQuery(text: "seascape")),
+        ArtPreset(id: "photochrom", name: String(localized: "Photochrom travel views, 1890s"), provider: .libraryOfCongress, query: ArtQuery(text: "photochrom")),
+        ArtPreset(id: "national-parks", name: String(localized: "National parks, vintage"), provider: .libraryOfCongress, query: ArtQuery(text: "national park")),
+        ArtPreset(id: "nebulae", name: String(localized: "Nebulae and galaxies"), provider: .nasa, query: ArtQuery(text: "nebula")),
+        ArtPreset(id: "earth", name: String(localized: "Earth from space"), provider: .nasa, query: ArtQuery(text: "earth from space")),
+        ArtPreset(id: "nasa-commons", name: String(localized: "NASA on the Commons"), provider: .flickrCommons, query: ArtQuery(), flickrUserID: "44494372@N05"),
+        ArtPreset(id: "loc-flickr", name: String(localized: "Library of Congress on Flickr"), provider: .flickrCommons, query: ArtQuery(), flickrUserID: "8623220@N02"),
     ]
 
     static func preset(_ id: String) -> ArtPreset? { all.first { $0.id == id } }

@@ -231,7 +231,7 @@ final class RefreshScheduler: ObservableObject {
         let hasTV = !tv.host.isEmpty
         let followers = DisplayStore.shared.followers(of: tv.id)
         guard hasTV || !followers.isEmpty else {
-            record("\(name)This TV isn't set up yet.", for: tv)
+            record(String(localized: "\(name)This TV isn't set up yet."), for: tv)
             return
         }
         let albums = store.autoRefreshSources(for: tv.id)
@@ -272,7 +272,7 @@ final class RefreshScheduler: ObservableObject {
             succeeded = await coordinator.refresh(
                 refreshing.map(\.id),
                 clearing: clearing.map(\.id),
-                clearingNote: guestOn ? "Off the TV while \(mode.title) mode is on." : nil,
+                clearingNote: guestOn ? String(localized: "Off the TV while \(mode.title) mode is on.") : nil,
                 slideshow: slideshow,
                 showSummary: showSummary
             )
@@ -301,20 +301,20 @@ final class RefreshScheduler: ObservableObject {
         setAnchor(Date(), for: tv)
         if succeeded {
             retries[tv.id] = nil
-            record("\(name)Last refresh: \(Date().formatted(date: .abbreviated, time: .shortened))", for: tv)
+            record(String(localized: "\(name)Last refresh: \(Date().formatted(date: .abbreviated, time: .shortened))"), for: tv)
         } else if retry.left > 0 {
             retry.left -= 1
             let retryAt = Date().addingTimeInterval(Self.retryDelay)
             retry.at = retryAt
             retries[tv.id] = retry
             if RefreshSchedule.current(tvDefaults).nextRun(after: Date()) < retryAt {
-                record("\(name)The last refresh had problems; trying again at the next refresh.", for: tv)
+                record(String(localized: "\(name)The last refresh had problems; trying again at the next refresh."), for: tv)
             } else {
-                record("\(name)The last refresh had problems; trying again in 30 minutes.", for: tv)
+                record(String(localized: "\(name)The last refresh had problems; trying again in 30 minutes."), for: tv)
             }
         } else {
             retries[tv.id] = nil
-            record("\(name)The last refresh had problems. See Connected Albums for details.", for: tv)
+            record(String(localized: "\(name)The last refresh had problems. See Connected Albums for details."), for: tv)
         }
         updateNextRun()
     }
@@ -341,7 +341,7 @@ enum LoginItem {
             }
             return nil
         } catch {
-            return "macOS didn't allow this (\(error.localizedDescription)). Move PixtureFrame to your Applications folder and try again, or add it under System Settings › General › Login Items."
+            return String(localized: "macOS didn't allow this (\(error.localizedDescription)). Move PixtureFrame to your Applications folder and try again, or add it under System Settings › General › Login Items.")
         }
     }
 }

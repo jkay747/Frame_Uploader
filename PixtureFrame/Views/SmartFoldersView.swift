@@ -77,7 +77,7 @@ struct SmartFoldersView: View {
                 .environmentObject(coordinator)
         }
         .sheet(isPresented: $showingAlbumPicker) {
-            AlbumPickerView(title: "Choose Albums of Photos You Like", actionTitle: "Use") { albums in
+            AlbumPickerView(title: String(localized: "Choose Albums of Photos You Like"), actionTitle: String(localized: "Use")) { albums in
                 newFromAlbums(albums)
             }
         }
@@ -241,8 +241,8 @@ struct SmartFoldersView: View {
 
     private func detailLine(_ folder: SmartFolder) -> String {
         var parts: [String] = []
-        parts.append(folder.mode == .autoAdd ? "Adds up to \(folder.dailyLimit) a day" : "You review matches")
-        parts.append("\(folder.added.count) on the TV")
+        parts.append(folder.mode == .autoAdd ? String(localized: "Adds up to \(folder.dailyLimit) a day") : String(localized: "You review matches"))
+        parts.append(String(localized: "\(folder.added.count) on the TV"))
         if let summary = folder.lastSearchSummary, let date = folder.lastSearch {
             parts.append("\(date.formatted(date: .abbreviated, time: .shortened)): \(summary)")
         }
@@ -260,7 +260,7 @@ struct SmartFoldersView: View {
     }
 
     private func newFromWindow() {
-        creating = NewFolderRequest(what: "the ticked photos in the window", seeds: windowSeeds)
+        creating = NewFolderRequest(what: String(localized: "the ticked photos in the window"), seeds: windowSeeds)
     }
 
     private func newFromAlbums(_ albums: [PhotoAlbum]) {
@@ -287,10 +287,10 @@ struct SmartFoldersView: View {
             return SeedInput(key: "tv:" + contentID, image: image)
         }
         guard seeds.count >= SmartFolderStore.minimumSeeds else {
-            message = "There aren't enough photo previews saved for this TV. Open Photos on TV once so the app can read them, then try again."
+            message = String(localized: "There aren't enough photo previews saved for this TV. Open Photos on TV once so the app can read them, then try again.")
             return
         }
-        creating = NewFolderRequest(what: "the photos on \(tvStore.activeTV.name)", seeds: seeds)
+        creating = NewFolderRequest(what: String(localized: "the photos on \(tvStore.activeTV.name)"), seeds: seeds)
     }
 
     private func startSearch(_ id: UUID) {

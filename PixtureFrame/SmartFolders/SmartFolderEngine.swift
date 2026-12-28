@@ -97,7 +97,7 @@ enum SmartFolderEngine {
         let store = SmartFolderStore.shared
         guard store.searching[id] == nil else { return 0 }
         guard store.folder(id) != nil else { throw SmartFolderError.missing }
-        store.setSearching("Checking your Photos library for new photos…", for: id)
+        store.setSearching(String(localized: "Checking your Photos library for new photos…"), for: id)
         defer { store.setSearching(nil, for: id) }
 
         let index = LibraryIndex.shared
@@ -106,7 +106,7 @@ enum SmartFolderEngine {
         guard index.count > 0 else { throw SmartFolderError.noIndex }
         let startedAt = Date()
 
-        store.setSearching("Looking for matches…", for: id)
+        store.setSearching(String(localized: "Looking for matches…"), for: id)
         var inScope: Set<String>?
         if let albumIDs = folder.albumIDs {
             inScope = await Task.detached(priority: .utility) {
@@ -129,7 +129,7 @@ enum SmartFolderEngine {
         if ThemeModel.isAvailable, !shortlist.isEmpty {
             let total = shortlist.count
             shortlist = await judge(shortlist, theme: folder.theme) { done in
-                store.setSearching("Apple Intelligence is checking \(done) of \(total) likely matches…", for: id)
+                store.setSearching(String(localized: "Apple Intelligence is checking \(done) of \(total) likely matches…"), for: id)
             }
             shortlist.sort { $0.score > $1.score }
         }
@@ -193,13 +193,13 @@ enum SmartFolderEngine {
     /// next scheduled refresh does it). Returns a note for the user when it couldn't.
     static func sendToTV(_ folder: SmartFolder, coordinator: UploadCoordinator) async -> String? {
         guard let source = SmartFolderStore.shared.source(for: folder) else {
-            return "This Smart Folder isn't connected to a TV."
+            return String(localized: "This Smart Folder isn't connected to a TV.")
         }
         guard let tv = TVStore.shared.tv(folder.tvID), !tv.host.isEmpty else {
-            return "Set up the TV first. The photos will go up at its next refresh."
+            return String(localized: "Set up the TV first. The photos will go up at its next refresh.")
         }
         guard !coordinator.isBusy else {
-            return "Another upload is running. The photos will go up at the next refresh."
+            return String(localized: "Another upload is running. The photos will go up at the next refresh.")
         }
         await coordinator.refresh([source.id], showSummary: true)
         return nil

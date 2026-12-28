@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Signing in to a PixtureFrame account with a code sent by email.
 struct CloudSignInView: View {
-    var emailLabel = "Party Host's Email"
+    var emailLabel = String(localized: "Party Host's Email")
     @ObservedObject private var cloud = PartyCloud.shared
     @State private var email = ""
     @State private var code = ""
@@ -57,7 +57,7 @@ struct PartyCloudSection: View {
                 CloudSignInView()
                 if cloud.isSignedIn {
                     if let party = cloud.party {
-                        LabeledContent("Party", value: "\(party.name) (code \(party.code))")
+                        LabeledContent("Party", value: String(localized: "\(party.name) (code \(party.code))"))
                         LabeledContent("Guests signed up", value: "\(cloud.guests.count)")
                         LabeledContent("Photos in the party", value: "\(cloud.photoCount)")
                         Toggle("Guests can still add photos", isOn: Binding(
@@ -130,7 +130,7 @@ struct OpenPartyView: View {
                     Task {
                         guard let opened = await cloud.openParty(code: code) else { return }
                         coordinator.add(urls: opened.urls)
-                        result = "Added \(opened.urls.count) photos from \(opened.name)."
+                        result = String(localized: "Added \(opened.urls.count) photos from \(opened.name).")
                         onDone()
                     }
                 }

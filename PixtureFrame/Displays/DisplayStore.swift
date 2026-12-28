@@ -14,9 +14,9 @@ enum FrameOrientation: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .landscape: return "Landscape"
-        case .portraitClockwise: return "Portrait (turned right)"
-        case .portraitAnticlockwise: return "Portrait (turned left)"
+        case .landscape: return String(localized: "Landscape")
+        case .portraitClockwise: return String(localized: "Portrait (turned right)")
+        case .portraitAnticlockwise: return String(localized: "Portrait (turned left)")
         }
     }
 
@@ -40,8 +40,8 @@ enum FrameSizePreset: String, Codable, CaseIterable, Identifiable, Sendable {
         case .frameo: return "Frameo 10.1\" (1280 × 800)"
         case .pexar2K: return "Pexar 11\" 2K (2000 × 1200)"
         case .fullHD: return "Full HD (1920 × 1080)"
-        case .uhd4K: return "4K TV, e.g. TCL by USB (3840 × 2160)"
-        case .keepShape: return "Keep each photo's shape"
+        case .uhd4K: return String(localized: "4K TV, e.g. TCL by USB (3840 × 2160)")
+        case .keepShape: return String(localized: "Keep each photo's shape")
         }
     }
 
@@ -126,7 +126,7 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
     /// a Google Photos display is named after its album, e.g. "Frame Uploader" from before the rename.
     var destinationLabel: String {
         switch kind {
-        case .googlePhotosAlbum: return "Google Photos album “\(name)”"
+        case .googlePhotosAlbum: return String(localized: "Google Photos album “\(name)”")
         default: return name
         }
     }
@@ -400,7 +400,7 @@ final class DisplayStore: ObservableObject {
         guard let display = self.display(id), !rotating.contains(id) else { return false }
         let items = FraimicLibrary.itemIDs(for: id, records: records(for: id))
         guard !items.isEmpty else {
-            statusLines[id] = "No pictures to show yet. Send some photos first."
+            statusLines[id] = String(localized: "No pictures to show yet. Send some photos first.")
             return false
         }
         let next: String
@@ -420,7 +420,7 @@ final class DisplayStore: ObservableObject {
         rotating.insert(id)
         defer { rotating.remove(id) }
         let target = makeTarget(for: display)
-        statusLines[id] = "Sending a picture to \(display.name)…"
+        statusLines[id] = String(localized: "Sending a picture to \(display.name)…")
         do {
             try await target.show(itemID)
             modify(id) {
@@ -428,18 +428,20 @@ final class DisplayStore: ObservableObject {
                 $0.lastChangedAt = Date()
                 if $0.pendingItemID == itemID { $0.pendingItemID = nil }
             }
-            let name = records(for: id).first { $0.remoteID == itemID }?.name ?? "a picture"
-            let drawing = display.kind == .fraimic ? "; it takes about 30 seconds to draw" : ""
-            statusLines[id] = "Showing \(name) (sent \(Date().formatted(date: .omitted, time: .shortened))\(drawing))."
+            let name = records(for: id).first { $0.remoteID == itemID }?.name ?? String(localized: "a picture")
+            let time = Date().formatted(date: .omitted, time: .shortened)
+            statusLines[id] = display.kind == .fraimic
+                ? String(localized: "Showing \(name) (sent \(time); it takes about 30 seconds to draw).")
+                : String(localized: "Showing \(name) (sent \(time)).")
             return true
         } catch {
             log.error("Showing a picture failed: \(error.localizedDescription, privacy: .public)")
             if case DisplayError.unreachable = error, display.kind == .fraimic {
                 // Asleep with its Wi-Fi off: keep trying each minute and show it the moment it wakes.
                 modify(id) { $0.pendingItemID = itemID }
-                statusLines[id] = "\(display.name) is asleep. The picture goes as soon as it wakes (tap it, or at its next scheduled wake)."
+                statusLines[id] = String(localized: "\(display.name) is asleep. The picture goes as soon as it wakes (tap it, or at its next scheduled wake).")
             } else {
-                statusLines[id] = "Couldn't reach \(display.name): \(error.localizedDescription) It will try again in a minute if rotation is on."
+                statusLines[id] = String(localized: "Couldn't reach \(display.name): \(error.localizedDescription) It will try again in a minute if rotation is on.")
             }
             return false
         }

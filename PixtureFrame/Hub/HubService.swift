@@ -68,7 +68,7 @@ final class HubService: ObservableObject {
 
     static var suggestedName: String {
         let store = TVStore.shared
-        return store.location(store.currentLocationID)?.name ?? "Home"
+        return store.location(store.currentLocationID)?.name ?? String(localized: "Home")
     }
 
     private func save() {
@@ -217,7 +217,7 @@ final class HubService: ObservableObject {
     private func removedFromAccount() {
         log.info("This hub was removed from the account")
         turnOff()
-        problem = "This hub was removed from your account, so it's off. The pictures already on the TVs were left alone."
+        problem = String(localized: "This hub was removed from your account, so it's off. The pictures already on the TVs were left alone.")
     }
 
     // MARK: - Following what the owner wants
@@ -359,7 +359,7 @@ final class HubService: ObservableObject {
 
     /// Refreshes the TV's albums, the sent pictures among them. Returns a problem, if any.
     private func push(_ tv: FrameTV) async -> String? {
-        guard let scheduler else { return "PixtureFrame is still starting." }
+        guard let scheduler else { return String(localized: "PixtureFrame is still starting.") }
         let started = Date()
         await scheduler.refreshNow(showSummary: false, tvIDs: [tv.id])
 
@@ -367,23 +367,23 @@ final class HubService: ObservableObject {
         let sent = onTV.first { $0.kind == .sentRemotely }
         if let sent, !sent.autoRefresh {
             settle(tv)
-            return "Auto refresh is off for “\(sent.title)” on the hub, so pictures you send stay off this TV."
+            return String(localized: "Auto refresh is off for “\(sent.title)” on the hub, so pictures you send stay off this TV.")
         }
         let showcase = onTV.first { $0.kind == .guestShowcase }
         if sent == nil, showcase == nil, sources.autoRefreshSources(for: tv.id).isEmpty {
             settle(tv)
-            return "No albums are connected to this TV on the hub yet."
+            return String(localized: "No albums are connected to this TV on the hub yet.")
         }
         // Another album's trouble (a Google link that stopped working, say) isn't a reason to send these again.
         let own = [sent, showcase].compactMap { $0 }
         let checked = (own.isEmpty ? onTV : own).filter { ($0.lastRefreshed ?? .distantPast) >= started }
         if checked.isEmpty {
             retryAt[tv.id] = Date().addingTimeInterval(Self.retryDelay)
-            return "The refresh didn't run. The hub will try again in a few minutes."
+            return String(localized: "The refresh didn't run. The hub will try again in a few minutes.")
         }
         if let failed = checked.first(where: \.lastRefreshFailed) {
             retryAt[tv.id] = Date().addingTimeInterval(Self.retryDelay)
-            return failed.lastResult ?? "The refresh had problems."
+            return failed.lastResult ?? String(localized: "The refresh had problems.")
         }
         settle(tv)
         return nil

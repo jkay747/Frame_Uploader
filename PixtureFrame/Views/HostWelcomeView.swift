@@ -95,9 +95,9 @@ struct HostWelcomeForm: View {
     }
 
     private var titleFooter: String {
-        var text = "For Airbnb and VRBO hosts. The title card welcomes your guests with the message below and stays on the TV, with no slideshow, until a guest presses OK on the remote, switches to TV, or turns the TV off and on. Then the Guest slideshow starts. It comes back when you switch to Guest mode, enter a new guest's name, or press Show It Again. The Mac needs to be on and running PixtureFrame to notice."
+        var text = String(localized: "For Airbnb and VRBO hosts. The title card welcomes your guests with the message below and stays on the TV, with no slideshow, until a guest presses OK on the remote, switches to TV, or turns the TV off and on. Then the Guest slideshow starts. It comes back when you switch to Guest mode, enter a new guest's name, or press Show It Again. The Mac needs to be on and running PixtureFrame to notice.")
         if host.info.titleCardEnabled, !titleShowsNow {
-            text += " It goes up when you switch to Guest mode."
+            text += " " + String(localized: "It goes up when you switch to Guest mode.")
         }
         return text
     }
@@ -228,14 +228,16 @@ struct HostWelcomeForm: View {
             HStack {
                 Button("Put on the TVs Now") {
                     scheduler.guestModeChanged()
-                    sentNote = "Sending the cards to the TVs."
+                    sentNote = String(localized: "Sending the cards to the TVs.")
                 }
                 .disabled(!showsNow || !host.info.enabled)
                 Spacer()
             }
             Text(sentNote ?? (showsNow
-                ? "Changes also go up at the next scheduled refresh."
-                : "The cards go up when you switch to Guest mode\(host.info.showInParty ? " or Party mode" : "")."))
+                ? String(localized: "Changes also go up at the next scheduled refresh.")
+                : host.info.showInParty
+                    ? String(localized: "The cards go up when you switch to Guest mode or Party mode.")
+                    : String(localized: "The cards go up when you switch to Guest mode.")))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } header: {
@@ -258,10 +260,10 @@ struct HostWelcomeForm: View {
                 if let password = reading.password {
                     host.info.wifiPassword = password
                     wifiNote = password.isEmpty
-                        ? "Filled in \(reading.network), an open network with no password. Check this is the network guests use."
-                        : "Filled in \(reading.network) and its password. Check this is the network guests use."
+                        ? String(localized: "Filled in \(reading.network), an open network with no password. Check this is the network guests use.")
+                        : String(localized: "Filled in \(reading.network) and its password. Check this is the network guests use.")
                 } else {
-                    wifiNote = "Filled in \(reading.network). \(reading.passwordNote ?? "Type the password.")"
+                    wifiNote = String(localized: "Filled in \(reading.network).") + " " + (reading.passwordNote ?? String(localized: "Type the password."))
                 }
             } catch {
                 wifiNote = error.localizedDescription

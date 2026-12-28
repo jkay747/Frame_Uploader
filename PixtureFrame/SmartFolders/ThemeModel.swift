@@ -41,17 +41,17 @@ enum ThemeModel {
             case .available:
                 return nil
             case .unavailable(.deviceNotEligible):
-                return "This Mac can't run Apple Intelligence, so matching uses Vision only."
+                return String(localized: "This Mac can't run Apple Intelligence, so matching uses Vision only.")
             case .unavailable(.appleIntelligenceNotEnabled):
-                return "Turn on Apple Intelligence in System Settings for smarter matching. Until then, matching uses Vision only."
+                return String(localized: "Turn on Apple Intelligence in System Settings for smarter matching. Until then, matching uses Vision only.")
             case .unavailable(.modelNotReady):
-                return "Apple Intelligence is still getting ready. Matching uses Vision only for now."
+                return String(localized: "Apple Intelligence is still getting ready. Matching uses Vision only for now.")
             case .unavailable:
-                return "Apple Intelligence isn't available, so matching uses Vision only."
+                return String(localized: "Apple Intelligence isn't available, so matching uses Vision only.")
             }
         }
         #endif
-        return "Smarter matching needs macOS 27 with Apple Intelligence. Matching uses Vision only."
+        return String(localized: "Smarter matching needs macOS 27 with Apple Intelligence. Matching uses Vision only.")
     }
 
     /// Names what the seed photos have in common. `labels` are Vision's strongest shared labels.
@@ -132,8 +132,14 @@ private enum ModelCalls {
     static let instructions = """
         You help choose photos to show on a picture-frame TV. You look at photos and describe, in plain \
         words, what they have in common: subject, setting, season, time of day, colors, mood and style. \
-        Be concrete and brief.
+        Be concrete and brief. Write names and reasons in \(language), and tags always in English.
         """
+
+    /// The app's language, by its English name, for the words people read.
+    private static let language: String = {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        return Locale(identifier: "en").localizedString(forLanguageCode: code) ?? "English"
+    }()
 
     static func theme(seedImages: [CGImage], labels: [String]) async -> ThemeModel.Theme? {
         // A handful of seeds is enough to see the theme and keeps the prompt inside the model's context.

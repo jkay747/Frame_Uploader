@@ -123,18 +123,18 @@ final class AIArtQueue: ObservableObject {
     var setupProblem: String? {
         if let tv = selectedTV {
             if settings.provider == .fraimicCredits {
-                return "Fraimic credits only paint for a Fraimic canvas. Switch to OpenAI for \(tv.name)."
+                return String(localized: "Fraimic credits only paint for a Fraimic canvas. Switch to OpenAI for \(tv.name).")
             }
-            if tv.host.isEmpty { return "\(tv.name) isn't set up yet. Use Find My TV in the main window first." }
-            return openAIKey.isEmpty ? "Add your OpenAI API key in Settings below." : nil
+            if tv.host.isEmpty { return String(localized: "\(tv.name) isn't set up yet. Use Find My TV in the main window first.") }
+            return openAIKey.isEmpty ? String(localized: "Add your OpenAI API key in Settings below.") : nil
         }
-        guard let frame = selectedFrame else { return "Pick a TV or frame first." }
+        guard let frame = selectedFrame else { return String(localized: "Pick a TV or frame first.") }
         switch settings.provider {
         case .openAI:
-            if openAIKey.isEmpty { return "Add your OpenAI API key in Settings below." }
+            if openAIKey.isEmpty { return String(localized: "Add your OpenAI API key in Settings below.") }
         case .fraimicCredits:
-            if frame.kind != .fraimic { return "Fraimic credits only paint for a Fraimic canvas. Pick a Fraimic, or switch to OpenAI." }
-            if fraimicDeviceKey(for: frame.id).isEmpty { return "Add \(frame.name)'s device key in Settings below." }
+            if frame.kind != .fraimic { return String(localized: "Fraimic credits only paint for a Fraimic canvas. Pick a Fraimic, or switch to OpenAI.") }
+            if fraimicDeviceKey(for: frame.id).isEmpty { return String(localized: "Add \(frame.name)'s device key in Settings below.") }
         }
         return nil
     }
@@ -145,7 +145,7 @@ final class AIArtQueue: ObservableObject {
     func enqueue(prompt: String, recording: Data?) {
         let words = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !words.isEmpty || recording != nil else { return }
-        var item = AIArtItem(prompt: words.isEmpty ? "(voice recording)" : words, style: settings.style, provider: settings.provider)
+        var item = AIArtItem(prompt: words.isEmpty ? String(localized: "(voice recording)") : words, style: settings.style, provider: settings.provider)
         if let tv = selectedTV {
             // The Frame TV hangs landscape; the TV path fits other shapes on a blurred background.
             item.tvID = tv.id
@@ -234,7 +234,7 @@ final class AIArtQueue: ObservableObject {
         let frame = item.frameID.flatMap { DisplayStore.shared.display($0) }
         let tv = item.tvID.flatMap { TVStore.shared.tv($0) }
         guard frame != nil || tv != nil else {
-            throw AIArtError.notSetUp("Its TV or frame was removed. Pick another and add the prompt again.")
+            throw AIArtError.notSetUp(String(localized: "Its TV or frame was removed. Pick another and add the prompt again."))
         }
         switch item.provider {
         case .openAI:
@@ -250,7 +250,7 @@ final class AIArtQueue: ObservableObject {
 
         case .fraimicCredits:
             guard let frame, frame.kind == .fraimic else {
-                throw AIArtError.notSetUp("Fraimic credits only paint for a Fraimic canvas.")
+                throw AIArtError.notSetUp(String(localized: "Fraimic credits only paint for a Fraimic canvas."))
             }
             let deviceKey = fraimicDeviceKey(for: frame.id)
             let userID = settings.fraimicUserIDs[frame.id.uuidString] ?? ""
@@ -274,7 +274,7 @@ final class AIArtQueue: ObservableObject {
             let current = await DisplayStore.shared.refreshFraimicModel(frame.id) ?? frame
             let wanted = current.fraimicModel == .large ? Spectra6.largeBufferSize : Spectra6.standardBufferSize
             guard panel.count == wanted, let indexed = Spectra6.unpack(panel) else {
-                throw AIArtError.rejected("Fraimic sent a picture for a different canvas (\(panel.count) bytes). Check the frame is the right model in Other Frames.")
+                throw AIArtError.rejected(String(localized: "Fraimic sent a picture for a different canvas (\(panel.count) bytes). Check the frame is the right model in Other Frames."))
             }
             try panel.write(to: panelURL(item.id), options: .atomic)
             var rotation = 0
@@ -293,11 +293,11 @@ final class AIArtQueue: ObservableObject {
         }
         let store = DisplayStore.shared
         guard let frameID = item.frameID, let listed = store.display(frameID) else {
-            modify(item.id) { $0.state = .failed; $0.message = "Its frame was removed." }
+            modify(item.id) { $0.state = .failed; $0.message = String(localized: "Its frame was removed.") }
             return
         }
         modify(item.id) { $0.state = .sending; $0.message = nil }
-        let name = "AI: " + String(item.prompt.prefix(60))
+        let name = String(localized: "AI: ") + String(item.prompt.prefix(60))
         do {
             let frame = listed.kind == .fraimic ? (await store.refreshFraimicModel(frameID) ?? listed) : listed
             let target = store.makeTarget(for: frame)
@@ -329,15 +329,15 @@ final class AIArtQueue: ObservableObject {
                 if show || (!rotates && frame.currentItemID == nil) {
                     let shown = await store.show(remoteID, on: frame.id)
                     modify(item.id) {
-                        $0.message = shown ? "On \(frame.name) now." : store.statusLines[frame.id]
+                        $0.message = shown ? String(localized: "On \(frame.name) now.") : store.statusLines[frame.id]
                     }
                 } else if !rotates {
-                    modify(item.id) { $0.message = "Added to \(frame.name). Its rotation is off, so press Show to put it up." }
+                    modify(item.id) { $0.message = String(localized: "Added to \(frame.name). Its rotation is off, so press Show to put it up.") }
                 } else {
-                    modify(item.id) { $0.message = "Added to \(frame.name)'s rotation." }
+                    modify(item.id) { $0.message = String(localized: "Added to \(frame.name)'s rotation.") }
                 }
             } else {
-                modify(item.id) { $0.message = "Sent to \(frame.destinationLabel)." }
+                modify(item.id) { $0.message = String(localized: "Sent to \(frame.destinationLabel).") }
             }
         } catch {
             log.error("Sending AI art failed: \(error.localizedDescription, privacy: .public)")
@@ -348,12 +348,12 @@ final class AIArtQueue: ObservableObject {
     /// Uploads to a Samsung Frame TV's My Photos, with the TV's own mat setting, like the main window.
     private func deliverToTV(_ item: AIArtItem, tvID: UUID, show: Bool) async {
         guard let tv = TVStore.shared.tv(tvID) else {
-            modify(item.id) { $0.state = .failed; $0.message = "Its TV was removed." }
+            modify(item.id) { $0.state = .failed; $0.message = String(localized: "Its TV was removed.") }
             return
         }
-        modify(item.id) { $0.state = .sending; $0.message = "Connecting to \(tv.name)…" }
+        modify(item.id) { $0.state = .sending; $0.message = String(localized: "Connecting to \(tv.name)…") }
         let options = UploadOptions.current(for: tv)
-        let name = "AI: " + String(item.prompt.prefix(60))
+        let name = String(localized: "AI: ") + String(item.prompt.prefix(60))
         var connected: FrameArtClient?
         do {
             let png = try Data(contentsOf: imageURL(item.id))
@@ -381,13 +381,13 @@ final class AIArtQueue: ObservableObject {
                 sourceName: name,
                 uploadedAt: Date()
             ), for: options.tvKey)
-            var message = "Added to \(tv.name)'s My Photos."
+            var message = String(localized: "Added to \(tv.name)'s My Photos.")
             if show {
                 do {
                     try await client.selectImage(contentID: contentID)
-                    message = "On \(tv.name) now (in Art Mode)."
+                    message = String(localized: "On \(tv.name) now (in Art Mode).")
                 } catch {
-                    message = "Added to \(tv.name)'s My Photos, but it couldn't be put on screen: \(error.localizedDescription)"
+                    message = String(localized: "Added to \(tv.name)'s My Photos, but it couldn't be put on screen: \(error.localizedDescription)")
                 }
             }
             await client.disconnect()
@@ -408,9 +408,9 @@ final class AIArtQueue: ObservableObject {
                     let (client, _) = try await TVLocator.connect(tvID: tvID)
                     try await client.selectImage(contentID: remote)
                     await client.disconnect()
-                    modify(id) { $0.message = "On the TV now (in Art Mode)." }
+                    modify(id) { $0.message = String(localized: "On the TV now (in Art Mode).") }
                 } catch {
-                    modify(id) { $0.message = "Couldn't show it: \(error.localizedDescription)" }
+                    modify(id) { $0.message = String(localized: "Couldn't show it: \(error.localizedDescription)") }
                 }
             }
             return
@@ -418,7 +418,7 @@ final class AIArtQueue: ObservableObject {
         guard let frameID = item.frameID else { return }
         Task {
             let shown = await DisplayStore.shared.show(remote, on: frameID)
-            modify(id) { $0.message = shown ? "On the frame now." : DisplayStore.shared.statusLines[frameID] }
+            modify(id) { $0.message = shown ? String(localized: "On the frame now.") : DisplayStore.shared.statusLines[frameID] }
         }
     }
 

@@ -26,7 +26,7 @@ struct PartyGuest: Codable, Identifiable, Hashable, Sendable {
 @MainActor
 final class PartyUploads: ObservableObject {
     static let shared = PartyUploads()
-    nonisolated static let defaultPartyName = "My Pixture Party"
+    nonisolated static let defaultPartyName = String(localized: "My Pixture Party")
 
     @Published private(set) var enabled = false
     @Published var showQROnTV = true {
@@ -166,7 +166,7 @@ final class PartyUploads: ObservableObject {
             let port = try await server.start()
             self.server = server
             guard let address = Self.localIPv4() else {
-                problem = "This Mac isn't on a Wi-Fi or wired network, so guests can't reach it."
+                problem = String(localized: "This Mac isn't on a Wi-Fi or wired network, so guests can't reach it.")
                 stopServer()
                 return
             }
@@ -174,7 +174,7 @@ final class PartyUploads: ObservableObject {
             makeQRImages()
             log.info("Party upload page at port \(port)")
         } catch {
-            problem = "The upload page couldn't start: \(error.localizedDescription)"
+            problem = String(localized: "The upload page couldn't start: \(error.localizedDescription)")
             server.stop()
         }
     }
@@ -195,7 +195,7 @@ final class PartyUploads: ObservableObject {
 
     func receive(_ submission: PartyServer.Submission) async -> Int {
         guard enabled, GuestMode.shared.mode == .party else { return 0 }
-        let who = submission.guestName.isEmpty ? "Guest" : submission.guestName
+        let who = submission.guestName.isEmpty ? String(localized: "Guest") : submission.guestName
         var items: [PhotoItem] = []
         var temporary: [URL] = []
         for (index, upload) in submission.uploads.enumerated() {
@@ -214,7 +214,7 @@ final class PartyUploads: ObservableObject {
                 continue
             }
             temporary.append(url)
-            items.append(PhotoItem(origin: .file(url), name: "\(who) \(index + 1)", group: "Party guests", sourceID: nil))
+            items.append(PhotoItem(origin: .file(url), name: "\(who) \(index + 1)", group: String(localized: "Party guests"), sourceID: nil))
         }
         let failed = items.isEmpty ? 0 : await GuestMode.shared.addPartyPhotos(items)
         for url in temporary { try? FileManager.default.removeItem(at: url) }
@@ -304,12 +304,12 @@ final class PartyUploads: ObservableObject {
             .foregroundColor: NSColor(calibratedWhite: 0.8, alpha: 1),
         ]
         let textWidth = CGFloat(width) - left - 240
-        NSAttributedString(string: "Add your photos", attributes: title)
+        NSAttributedString(string: String(localized: "Add your photos"), attributes: title)
             .draw(in: NSRect(x: left, y: 1180, width: textWidth, height: 260))
         NSAttributedString(
             string: cloud
-                ? "Point your phone's camera at the code to add your photos of \(partyName) to this screen, and get everyone's photos after the party."
-                : "Point your phone's camera at the code to add your photos of \(partyName) to this screen. Join this home's Wi-Fi first.",
+                ? String(localized: "Point your phone's camera at the code to add your photos of \(partyName) to this screen, and get everyone's photos after the party.")
+                : String(localized: "Point your phone's camera at the code to add your photos of \(partyName) to this screen. Join this home's Wi-Fi first."),
             attributes: body
         ).draw(in: NSRect(x: left, y: 560, width: textWidth, height: 560))
         NSGraphicsContext.restoreGraphicsState()
@@ -325,12 +325,12 @@ final class PartyUploads: ObservableObject {
         isSavingAlbum = true
         defer { isSavingAlbum = false }
         guard await PhotoLibrary.requestAccess() else {
-            albumNote = "PixtureFrame needs access to Photos. Turn it on in System Settings › Privacy & Security › Photos."
+            albumNote = String(localized: "PixtureFrame needs access to Photos. Turn it on in System Settings › Privacy & Security › Photos.")
             return
         }
         let photos = GuestMode.shared.partyPhotos
         guard !photos.isEmpty else {
-            albumNote = "There are no party photos yet."
+            albumNote = String(localized: "There are no party photos yet.")
             return
         }
         let title = "\(displayName.prefix(1).uppercased() + displayName.dropFirst()) (\(Date().formatted(date: .abbreviated, time: .omitted)))"
@@ -356,26 +356,26 @@ final class PartyUploads: ObservableObject {
                     album.addAssets(PHAsset.fetchAssets(withLocalIdentifiers: libraryIDs, options: nil))
                 }
             }
-            albumNote = "Saved \(photos.count) photos to the album “\(title)” in Photos. To share it: in Photos, select the album's photos, choose Share › Shared Albums, make a new shared album, then turn on Public Website in its settings and copy the link into the box below."
+            albumNote = String(localized: "Saved \(photos.count) photos to the album “\(title)” in Photos. To share it: in Photos, select the album's photos, choose Share › Shared Albums, make a new shared album, then turn on Public Website in its settings and copy the link into the box below.")
         } catch {
-            albumNote = "Couldn't make the album: \(error.localizedDescription)"
+            albumNote = String(localized: "Couldn't make the album: \(error.localizedDescription)")
         }
     }
 
     /// Opens a new email in the user's mail app to every guest who left an address (in Bcc), with the link.
     func emailGuests() -> String? {
         let emails = guestEmails
-        guard !emails.isEmpty else { return "No guest left an email address." }
+        guard !emails.isEmpty else { return String(localized: "No guest left an email address.") }
         let link = shareLink.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !link.isEmpty else { return "Paste the link to the shared photos first." }
-        let subject = "Photos from \(displayName)"
-        let body = "Thanks for coming! Here are everyone's photos from \(displayName):\n\n\(link)\n"
+        guard !link.isEmpty else { return String(localized: "Paste the link to the shared photos first.") }
+        let subject = String(localized: "Photos from \(displayName)")
+        let body = String(localized: "Thanks for coming! Here are everyone's photos from \(displayName):\n\n\(link)\n")
         var allowed = CharacterSet.urlQueryAllowed
         allowed.remove(charactersIn: "&=+?,")
         func encode(_ text: String) -> String { text.addingPercentEncoding(withAllowedCharacters: allowed) ?? "" }
         let bcc = emails.map(encode).joined(separator: ",")
         guard let url = URL(string: "mailto:?bcc=\(bcc)&subject=\(encode(subject))&body=\(encode(body))") else {
-            return "Couldn't make the email."
+            return String(localized: "Couldn't make the email.")
         }
         NSWorkspace.shared.open(url)
         return nil

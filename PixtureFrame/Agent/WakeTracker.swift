@@ -39,9 +39,9 @@ struct WakeTracker {
     /// Why this can't be a wake phrase, or nil if it's fine.
     static func problem(with phrase: String) -> String? {
         let words = words(phrase).map(\.plain)
-        if words.isEmpty { return "Type a wake phrase." }
+        if words.isEmpty { return String(localized: "Type a wake phrase.") }
         if words.count < 2 || words.joined().count < 6 {
-            return "Use at least two words, such as “Hey Frame”. A short word would set it off by accident."
+            return String(localized: "Use at least two words, such as “Hey Frame”. A short word would set it off by accident.")
         }
         return nil
     }
@@ -88,8 +88,15 @@ struct WakeTracker {
         let asked = question
         reset()
         let plain = Self.words(asked).map(\.plain).joined(separator: " ")
-        return ["never mind", "nevermind", "cancel", "stop"].contains(plain) ? .gaveUp : .question(asked)
+        return Self.cancelPhrases.contains(plain) ? .gaveUp : .question(asked)
     }
+
+    /// What calls off a question: the English words, and the ones in the app's language.
+    private static let cancelPhrases: Set<String> = {
+        let own = String(localized: "never mind, nevermind, cancel, stop", comment: "Spoken words that call off a question, separated by commas")
+        let all = ["never mind", "nevermind", "cancel", "stop"] + own.components(separatedBy: ",")
+        return Set(all.map { words($0).map(\.plain).joined(separator: " ") })
+    }()
 
     /// The recogniser was restarted: its next transcript starts from nothing.
     mutating func recognizerRestarted() {

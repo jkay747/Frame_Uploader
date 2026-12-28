@@ -103,11 +103,11 @@ struct GuestModeView: View {
     private var modeDescription: String {
         switch guest.mode {
         case .home:
-            return "The TVs show your connected albums as usual."
+            return String(localized: "The TVs show your connected albums as usual.")
         case .guest:
-            return "The TVs here and the frames that follow them show the Guest showcase, shuffled. Your albums are off the TVs until you switch back to Home. Photos you uploaded by hand aren't touched."
+            return String(localized: "The TVs here and the frames that follow them show the Guest showcase, shuffled. Your albums are off the TVs until you switch back to Home. Photos you uploaded by hand aren't touched.")
         case .party:
-            return "The TVs here and the frames that follow them show only your party photos, shuffled. Switch back to Home and your albums return. Photos you uploaded by hand aren't touched."
+            return String(localized: "The TVs here and the frames that follow them show only your party photos, shuffled. Switch back to Home and your albums return. Photos you uploaded by hand aren't touched.")
         }
     }
 
@@ -219,7 +219,7 @@ struct GuestModeView: View {
                                 Button("New Link") { Task { await party.makeNewLink() } }
                                     .help("Makes a new QR code; the old one stops working")
                             }
-                            Text("\(party.guests.count) guest\(party.guests.count == 1 ? "" : "s") sent \(party.guests.reduce(0, { $0 + $1.photos })) photos.")
+                            Text("\(party.guests.count) guests sent photos: \(party.guests.reduce(0, { $0 + $1.photos })).")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -243,7 +243,7 @@ struct GuestModeView: View {
     private var afterPartySection: some View {
         if party.enabled || !party.guests.isEmpty {
             Section("After the party") {
-                Text("\(party.guestEmails.count) guest\(party.guestEmails.count == 1 ? "" : "s") asked for a link to the photos.")
+                Text("\(party.guestEmails.count) guests asked for a link to the photos.")
                 HStack {
                     Button(party.isSavingAlbum ? "Saving…" : "Save Party Photos to an Apple Photos Album") {
                         Task { await party.saveAlbumToPhotos() }
@@ -274,7 +274,7 @@ struct GuestModeView: View {
 
     private func addParty(_ items: [PhotoItem]) async {
         let failed = await guest.addPartyPhotos(items)
-        problem = failed > 0 ? "\(failed) photo\(failed == 1 ? "" : "s") couldn't be read and weren't added." : nil
+        problem = failed > 0 ? String(localized: "\(failed) photos couldn't be read and weren't added.") : nil
         partyChanged()
     }
 
@@ -288,10 +288,10 @@ struct GuestModeView: View {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.allowedContentTypes = [.image]
-        panel.message = "Choose photos for the party"
+        panel.message = String(localized: "Choose photos for the party")
         guard panel.runModal() == .OK else { return }
         let items = panel.urls.map {
-            PhotoItem(origin: .file($0), name: $0.deletingPathExtension().lastPathComponent, group: "Party", sourceID: nil)
+            PhotoItem(origin: .file($0), name: $0.deletingPathExtension().lastPathComponent, group: String(localized: "Party"), sourceID: nil)
         }
         Task { await addParty(items) }
     }

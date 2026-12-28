@@ -10,8 +10,8 @@ enum MorningTaskScope: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .today: return "Due today, late or starred"
-        case .allOpen: return "Everything open"
+        case .today: return String(localized: "Due today, late or starred")
+        case .allOpen: return String(localized: "Everything open")
         }
     }
 }
@@ -214,12 +214,17 @@ struct Kay2DoTask: Decodable, Hashable, Sendable {
             }
     }
 
+    func isLate(now: Date, calendar: Calendar = .current) -> Bool {
+        guard let day = due?.prefix(10) else { return false }
+        return day < MorningSettings.dayKey(now, calendar: calendar)
+    }
+
     /// "Late" or "Today" for a task that's due, nil otherwise.
     func dueLabel(now: Date, calendar: Calendar = .current) -> String? {
         guard let day = due?.prefix(10) else { return nil }
         let today = MorningSettings.dayKey(now, calendar: calendar)
-        if day < today { return "Late" }
-        return day == today ? "Today" : nil
+        if day < today { return String(localized: "Late") }
+        return day == today ? String(localized: "Today") : nil
     }
 }
 
@@ -299,7 +304,7 @@ struct MorningAgenda: Hashable, Sendable {
         guard rows.count > rowLimit else { return Section(title: title, rows: rows, note: nil) }
         // The "+N more" line takes a row's place.
         let shown = Array(rows.prefix(rowLimit - 1))
-        return Section(title: title, rows: shown, note: "+\(rows.count - shown.count) more")
+        return Section(title: title, rows: shown, note: String(localized: "+\(rows.count - shown.count) more"))
     }
 
     /// `events` nil: the calendar isn't on the screen. `tasks` nil: the Kay2-dos aren't.
@@ -325,9 +330,9 @@ struct MorningAgenda: Hashable, Sendable {
             let rows = events.map { event -> Row in
                 let lead: String
                 if event.isAllDay || (event.start <= midnight && event.end >= tomorrow) {
-                    lead = "All day"
+                    lead = String(localized: "All day")
                 } else if event.start < midnight {
-                    lead = "Until " + time.string(from: event.end)
+                    lead = String(localized: "Until \(time.string(from: event.end))")
                 } else {
                     lead = time.string(from: event.start)
                 }
@@ -338,17 +343,17 @@ struct MorningAgenda: Hashable, Sendable {
                     .flatMap { $0.isEmpty || $0.contains("://") ? nil : $0 }
                 return Row(lead: lead, title: event.title, detail: showLocations ? place : nil, color: event.color)
             }
-            sections.append(section("Today", rows: rows, empty: "Nothing on the calendar today."))
+            sections.append(section(String(localized: "Today"), rows: rows, empty: String(localized: "Nothing on the calendar today.")))
         }
         if let tasks {
             let rows = tasks.map { task in
                 let label = task.dueLabel(now: now, calendar: calendar)
-                return Row(lead: "", title: task.title, detail: label, color: nil, isStarred: task.priority, isLate: label == "Late")
+                return Row(lead: "", title: task.title, detail: label, color: nil, isStarred: task.priority, isLate: label != nil && task.isLate(now: now, calendar: calendar))
             }
-            sections.append(section("Kay2-dos", rows: rows, empty: "Nothing to do. Nice."))
+            sections.append(section("Kay2-dos", rows: rows, empty: String(localized: "Nothing to do. Nice.")))
         }
         let hour = calendar.component(.hour, from: window.start)
-        let heading = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
+        let heading = hour < 12 ? String(localized: "Good morning") : hour < 17 ? String(localized: "Good afternoon") : String(localized: "Good evening")
         return MorningAgenda(heading: heading, date: day.string(from: window.start), sections: sections)
     }
 }

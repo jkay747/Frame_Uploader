@@ -69,7 +69,7 @@ struct TVFinderView: View {
                 }
                 Button("Search Again") { Task { await search() } }
                     .buttonStyle(.link)
-                manualEntry(intro: "Not the right TV? Enter its IP address instead.")
+                manualEntry(intro: String(localized: "Not the right TV? Enter its IP address instead."))
 
             case .notFound:
                 Label("Couldn't find a Frame TV on your network.", systemImage: "exclamationmark.magnifyingglass")
@@ -82,7 +82,7 @@ struct TVFinderView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Search Again") { Task { await search() } }
-                manualEntry(intro: "To find your TV's IP address:")
+                manualEntry(intro: String(localized: "To find your TV's IP address:"))
 
             case .localNetworkDenied:
                 Label("macOS is blocking access to your local network.", systemImage: "network.slash")
@@ -152,7 +152,7 @@ struct TVSetupSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(tvStore.hasSeveralTVs ? tvStore.setupTitle(for: tvStore.activeTV) : "Set Up Your Frame TV")
+            Text(tvStore.hasSeveralTVs ? tvStore.setupTitle(for: tvStore.activeTV) : String(localized: "Set Up Your Frame TV"))
                 .font(.title2.weight(.semibold))
             TVFinderView(forTV: tvStore.activeTVID) { host in
                 tvStore.setHost(host, for: tvStore.activeTVID)

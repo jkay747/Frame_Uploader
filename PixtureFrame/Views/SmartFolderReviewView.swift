@@ -58,7 +58,7 @@ struct SmartFolderReviewView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(folder?.name ?? "Smart Folder")
+                Text(folder?.name ?? String(localized: "Smart Folder"))
                     .font(.headline)
                 Text(subtitle)
                     .font(.caption)
@@ -78,9 +78,9 @@ struct SmartFolderReviewView: View {
 
     private var subtitle: String {
         switch tab {
-        case .waiting: return "Ticked photos go to the TV. Unticked ones you reject are never suggested again."
-        case .added: return "Tick photos to take them off the TV. They won't be suggested again."
-        case .rejected: return "Tick photos to give them another chance."
+        case .waiting: return String(localized: "Ticked photos go to the TV. Unticked ones you reject are never suggested again.")
+        case .added: return String(localized: "Tick photos to take them off the TV. They won't be suggested again.")
+        case .rejected: return String(localized: "Tick photos to give them another chance.")
         }
     }
 
@@ -117,9 +117,9 @@ struct SmartFolderReviewView: View {
 
     private var emptyText: String {
         switch tab {
-        case .waiting: return "Nothing waiting. New matches show up here after the next search."
-        case .added: return "No photos from this Smart Folder are on the TV yet."
-        case .rejected: return "No rejected photos."
+        case .waiting: return String(localized: "Nothing waiting. New matches show up here after the next search.")
+        case .added: return String(localized: "No photos from this Smart Folder are on the TV yet.")
+        case .rejected: return String(localized: "No rejected photos.")
         }
     }
 
@@ -169,7 +169,7 @@ struct SmartFolderReviewView: View {
         store.setState(state, for: ids, in: folderID)
         resetTicks()
         guard changesTV, let folder else { return }
-        note = "Updating the TV…"
+        note = String(localized: "Updating the TV…")
         Task {
             note = await SmartFolderEngine.sendToTV(folder, coordinator: coordinator)
         }

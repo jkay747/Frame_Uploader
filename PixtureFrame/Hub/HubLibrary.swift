@@ -12,7 +12,7 @@ enum HubLibrary {
     enum Problem: LocalizedError {
         case unreadable
 
-        var errorDescription: String? { "The pictures sent from your other Mac couldn't be read on this Mac." }
+        var errorDescription: String? { String(localized: "The pictures sent from your other Mac couldn't be read on this Mac.") }
     }
 
     static func folder(_ tvID: UUID) -> URL {

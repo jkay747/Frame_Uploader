@@ -66,7 +66,7 @@ private struct MenuBarContent: View {
 
     var body: some View {
         if coordinator.isWorking {
-            Text(coordinator.statusText.isEmpty ? "Working…" : coordinator.statusText)
+            Text(coordinator.statusText.isEmpty ? String(localized: "Working…") : coordinator.statusText)
         } else if let next = scheduler.nextRun {
             Text("Next refresh: \(next.formatted(date: .abbreviated, time: .shortened))")
         } else {
@@ -110,7 +110,7 @@ private struct MenuBarContent: View {
             }
         )) {
             ForEach(FrameMode.allCases) { mode in
-                Text(mode.title + " Mode").tag(mode)
+                Text("\(mode.title) Mode").tag(mode)
             }
         }
         .pickerStyle(.inline)

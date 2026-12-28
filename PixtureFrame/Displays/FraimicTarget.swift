@@ -51,7 +51,7 @@ final class FraimicTarget: DisplayTarget {
 
     private func endpoint(_ path: String) throws -> URL {
         guard !host.isEmpty, let url = URL(string: "http://\(host)\(path)") else {
-            throw DisplayError.notSetUp("Enter the Fraimic's address (fraimic.local or its IP address) in the Frames window.")
+            throw DisplayError.notSetUp(String(localized: "Enter the Fraimic's address (fraimic.local or its IP address) in the Frames window."))
         }
         return url
     }
@@ -88,7 +88,7 @@ final class FraimicTarget: DisplayTarget {
         let buffer = try Data(contentsOf: FraimicLibrary.bufferURL(for: id, item: item))
         let wanted = model == .large ? Spectra6.largeBufferSize : Spectra6.standardBufferSize
         guard buffer.count == wanted else {
-            throw DisplayError.badResponse("the saved picture: it was made for the other Fraimic canvas. Send the photos again")
+            throw DisplayError.badResponse(String(localized: "the saved picture: it was made for the other Fraimic canvas. Send the photos again"))
         }
         // Firmware 0.2.28 and later take the raw buffer at POST /api/image and say what's wrong when
         // they refuse it. Older firmware only has the portal's multipart /upload (and 0.2.21 hangs on
@@ -131,19 +131,19 @@ final class FraimicTarget: DisplayTarget {
             (data, response) = try await URLSession.shared.upload(for: request, from: body)
         } catch let error as URLError where error.code == .timedOut {
             // A long silence usually means it's drawing already; don't send it twice.
-            throw DisplayError.unreachable("\(name) took too long to answer. It may still be drawing the picture.")
+            throw DisplayError.unreachable(String(localized: "\(name) took too long to answer. It may still be drawing the picture."))
         } catch let error as URLError {
-            throw DisplayError.unreachable("\(name) didn't answer at \(host) (\(error.localizedDescription)). It's probably asleep, with its Wi-Fi off: tap it to wake it, or set a wake schedule in the Fraimic app.")
+            throw DisplayError.unreachable(String(localized: "\(name) didn't answer at \(host) (\(error.localizedDescription)). It's probably asleep, with its Wi-Fi off: tap it to wake it, or set a wake schedule in the Fraimic app."))
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             let reason = Self.errorReason(data)
             Self.log.error("Fraimic \(path, privacy: .public) answered \(status): \(reason ?? "-", privacy: .public)")
             if status == 503, reason == "sleeping" {
-                throw DisplayError.unreachable("\(name) was going to sleep and didn't take the picture. It goes at its next wake.")
+                throw DisplayError.unreachable(String(localized: "\(name) was going to sleep and didn't take the picture. It goes at its next wake."))
             }
             if status == 409 {
-                throw DisplayError.unreachable("\(name) is busy (\(reason ?? "drawing or recording")). It'll get the picture on the next try.")
+                throw DisplayError.unreachable(String(localized: "\(name) is busy (\(reason ?? String(localized: "drawing or recording"))). It'll get the picture on the next try."))
             }
             throw DisplayError.http(status, reason.map { "\(name) (\($0))" } ?? name)
         }
@@ -233,11 +233,11 @@ final class FraimicTarget: DisplayTarget {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
-            throw DisplayError.unreachable("\(name) didn't answer at \(host). Tap it to wake it, then try again.")
+            throw DisplayError.unreachable(String(localized: "\(name) didn't answer at \(host). Tap it to wake it, then try again."))
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 {
-            throw DisplayError.badResponse("\(name): its firmware has no wake schedule yet (needs 0.2.31 or later)")
+            throw DisplayError.badResponse(String(localized: "\(name): its firmware has no wake schedule yet (needs 0.2.31 or later)"))
         }
         guard (200..<300).contains(status) else {
             throw DisplayError.http(status, Self.errorReason(data).map { "\(name) (\($0))" } ?? name)
@@ -277,10 +277,10 @@ final class FraimicTarget: DisplayTarget {
         }
         var parts: [String] = []
         if let battery = json["battery"] as? [String: Any], let percent = battery["percent"] as? NSNumber {
-            parts.append("battery \(percent.intValue)%")
+            parts.append(String(localized: "battery \(percent.intValue.formatted(.percent))"))
         }
         if let firmware = json["firmware_version"] as? String {
-            parts.append("firmware \(firmware)")
+            parts.append(String(localized: "firmware \(firmware)"))
         }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
