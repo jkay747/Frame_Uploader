@@ -121,6 +121,29 @@ final class PartyCloud: ObservableObject {
         Task { await AccountPurchases.shared.sync() }
     }
 
+    /// Deletes the account and everything stored with it, then signs out here. Returns whether it's gone;
+    /// if not, `problem` says why and the account can be deleted again.
+    func deleteAccount() async -> Bool {
+        var deleted = false
+        await run {
+            // The service deletes as many files as fit in one request, and says if there are more.
+            for _ in 0..<200 where !deleted {
+                let reply = try await self.call("POST", "/functions/v1/delete-account", body: [:])
+                deleted = (reply as? [String: Any])?["deleted"] as? Bool ?? false
+            }
+            guard deleted else {
+                throw PartyCloudError.server(String(localized: "Your account isn't completely deleted yet. Click Delete Account again to finish."))
+            }
+        }
+        guard deleted else { return false }
+        if HubService.shared.isOn { HubService.shared.turnOff() }
+        RemoteFrames.shared.forget()
+        signOut()
+        // The guest page's QR code led to a party that's gone.
+        await Guests.shared.syncParties()
+        return true
+    }
+
     private func takeSession(_ reply: Any) throws {
         guard let json = reply as? [String: Any],
               let access = json["access_token"] as? String,
