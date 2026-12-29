@@ -55,20 +55,26 @@ final class RefreshScheduler: ObservableObject {
     private func hasWork(_ tv: FrameTV) -> Bool {
         let reachable = !tv.host.isEmpty || !DisplayStore.shared.followers(of: tv.id).isEmpty
         let content = !store.autoRefreshSources(for: tv.id).isEmpty
-            || GuestMode.shared.isOn
+            || Guests.shared.mode(for: tv) != .home
             || store.existingGuestSource(for: tv.id) != nil
         return reachable && content
     }
 
-    /// Call when the mode (Home, Guest, Party) or its photos change: every TV here changes over right away.
-    func guestModeChanged() {
+    /// Call when a location's mode (Home, Guest, Party) or its photos change: its TVs change over right away
+    /// if the Mac is there, else when it's back.
+    func guestModeChanged(at locationID: UUID) {
+        guard tvStore.tvsHere.contains(where: { $0.locationID == locationID }) else {
+            updateNextRun()
+            Task { await Guests.shared.syncParties() }
+            return
+        }
         for tv in tvStore.tvsHere {
             retries[tv.id] = nil
         }
         updateNextRun()
         Task {
             // The guest upload page runs only in Party mode.
-            await PartyUploads.shared.syncWithMode()
+            await Guests.shared.syncParties()
             // First of all: the family's calendar comes off before guests see anything.
             await checkMorningScreen()
             await refreshNow(showSummary: false)
@@ -77,7 +83,7 @@ final class RefreshScheduler: ObservableObject {
     }
 
     private func guestModeChangeDue(_ tv: FrameTV) -> Bool {
-        (tv.defaults.string(forKey: SettingsKey.appliedGuestMode) ?? FrameMode.home.rawValue) != GuestMode.shared.mode.rawValue
+        (tv.defaults.string(forKey: SettingsKey.appliedGuestMode) ?? FrameMode.home.rawValue) != Guests.shared.mode(for: tv).rawValue
     }
 
     /// TVs whose albums refresh on a schedule from where the Mac is now.
@@ -182,7 +188,7 @@ final class RefreshScheduler: ObservableObject {
             candidates.append(Date())
         }
         let day = DaySchedule.current(tvDefaults)
-        if day.enabled, !GuestMode.shared.isOn {
+        if day.enabled, Guests.shared.mode(for: tv) == .home {
             if dayChangeDue(day, tv: tv), retryAt == nil {
                 candidates.append(Date())
             } else {
@@ -235,7 +241,7 @@ final class RefreshScheduler: ObservableObject {
             return
         }
         let albums = store.autoRefreshSources(for: tv.id)
-        let mode = GuestMode.shared.mode
+        let mode = Guests.shared.mode(for: tv)
         let guestOn = mode != .home
         let modeChanged = guestModeChangeDue(tv)
 

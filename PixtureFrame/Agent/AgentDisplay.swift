@@ -147,7 +147,7 @@ final class AgentDisplay: ObservableObject {
     /// The slideshow this TV plays now, by its settings, its albums by day and the mode.
     private static func slideshow(for tv: FrameTV) -> (minutes: Int, shuffle: Bool) {
         let options = UploadOptions.current(for: tv)
-        if GuestMode.shared.isOn { return (options.slideshowMinutes, true) }
+        if Guests.shared.mode(for: tv) != .home { return (options.slideshowMinutes, true) }
         let day = DaySchedule.current(tv.defaults)
         if day.enabled { return (options.slideshowMinutes, day.shuffles(on: day.activeWeekday(at: Date()))) }
         return (options.slideshowEnabled ? options.slideshowMinutes : 0, options.slideshowShuffle)

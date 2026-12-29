@@ -212,15 +212,20 @@ struct GuestPick: Codable, Hashable, Identifiable, Sendable {
 /// (through the Smart Folders index) and from Unsplash, around the themes chosen. Switching back to
 /// Home mode takes the showcase off and puts the albums back. Photos uploaded by hand aren't touched.
 ///
-/// The showcase is chosen once and saved in ~/Library/Application Support/FrameUploader/guest-mode.json,
-/// so refreshes don't swap the pictures; "Pick New Photos" chooses again.
+/// The showcase is chosen once and saved in guest-mode.json, so refreshes don't swap the pictures;
+/// "Pick New Photos" chooses again.
+///
+/// Every location has its own (see `Guests`).
 @MainActor
 final class GuestMode: ObservableObject {
-    static let shared = GuestMode()
+    let locationID: UUID
+    private let host: HostWelcome
 
     static let unsplashKeyDefaultsKey = "unsplashAccessKey"
 
-    @Published private(set) var mode: FrameMode = .home
+    @Published private(set) var mode: FrameMode = .home {
+        didSet { if mode != oldValue { Guests.shared.modeChanged() } }
+    }
     /// Guest or Party: the showcase is up instead of the albums.
     var isOn: Bool { mode != .home }
     @Published private(set) var partyPhotos: [PartyPhoto] = []
@@ -250,32 +255,23 @@ final class GuestMode: ObservableObject {
         }
     }
 
-    nonisolated static let fileURL = AppSupport.directory.appendingPathComponent("guest-mode.json")
-
-    init() {
-        if let saved = Self.readSaved() {
-            mode = saved.resolvedMode
-            partyPhotos = saved.party ?? []
-            settings = saved.settings
-            showcase = saved.showcase
-            lastBuildNote = saved.note
-        }
-    }
-
-    nonisolated private static func readSaved() -> Saved? {
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return try? JSONDecoder().decode(Saved.self, from: data)
-    }
-
-    /// The saved showcase, for refreshes.
-    nonisolated static func savedShowcase() -> [GuestPick] {
-        readSaved()?.showcase ?? []
+    init(locationID: UUID, host: HostWelcome) {
+        self.locationID = locationID
+        self.host = host
+        guard let data = try? Data(contentsOf: LocationFiles.url(LocationFiles.guestMode, at: locationID)),
+              let saved = try? JSONDecoder().decode(Saved.self, from: data)
+        else { return }
+        mode = saved.resolvedMode
+        partyPhotos = saved.party ?? []
+        settings = saved.settings
+        showcase = saved.showcase
+        lastBuildNote = saved.note
     }
 
     private func save() {
         let saved = Saved(isOn: mode == .guest, settings: settings, showcase: showcase, note: lastBuildNote, mode: mode, party: partyPhotos)
         guard let data = try? JSONEncoder().encode(saved) else { return }
-        try? data.write(to: Self.fileURL, options: .atomic)
+        LocationFiles.write(data, LocationFiles.guestMode, at: locationID)
     }
 
     var unsplashKey: String {
@@ -300,7 +296,7 @@ final class GuestMode: ObservableObject {
             guard !partyPhotos.isEmpty else { return String(localized: "Pick some party photos first.") }
         }
         // Guests arriving: Host mode's title card goes up for them.
-        if mode == .home, new != .home { HostWelcome.shared.newStay() }
+        if mode == .home, new != .home { host.newStay() }
         mode = new
         save()
         return nil
@@ -345,19 +341,14 @@ final class GuestMode: ObservableObject {
     func removePartyPhoto(_ id: PartyPhoto.ID) {
         guard let index = partyPhotos.firstIndex(where: { $0.id == id }) else { return }
         let photo = partyPhotos.remove(at: index)
-        if case .file(let fileName) = photo.source {
-            try? FileManager.default.removeItem(at: PartyPhoto.directory.appendingPathComponent(fileName))
-        }
+        Guests.shared.deleteFile(of: photo)
         save()
     }
 
     func clearPartyPhotos() {
-        for photo in partyPhotos {
-            if case .file(let fileName) = photo.source {
-                try? FileManager.default.removeItem(at: PartyPhoto.directory.appendingPathComponent(fileName))
-            }
-        }
+        let removed = partyPhotos
         partyPhotos = []
+        for photo in removed { Guests.shared.deleteFile(of: photo) }
         save()
     }
 
@@ -489,17 +480,42 @@ final class GuestMode: ObservableObject {
         return result
     }
 
-    /// The showcase as photos for the TV and frames: the party photos in Party mode, otherwise the
-    /// Guest showcase.
-    nonisolated static func photoItems(sourceID: UUID) async -> [PhotoItem] {
-        let saved = readSaved()
-        let mode = saved?.resolvedMode ?? .home
+    /// What a TV's location has for it right now.
+    private struct Content: Sendable {
+        var mode: FrameMode
+        var party: [PartyPhoto]
+        var showcase: [GuestPick]
+        /// The message chosen for this TV.
+        var message: HostMessage
+        var messageKey: String
+        var scanCard: URL?
+    }
+
+    private static func content(for tvID: UUID?) -> Content {
+        let store = TVStore.shared
+        let tv = store.tv(tvID) ?? store.activeTV
+        let place = Guests.shared.at(tv)
+        let message = place.host.message(for: tv)
+        return Content(
+            mode: Premium.isUnlocked ? place.guest.mode : .home,
+            party: place.guest.partyPhotos,
+            showcase: place.guest.showcase,
+            message: message,
+            messageKey: "\(place.id.uuidString)-\(message.id.uuidString)",
+            scanCard: place.uploads.cardIfShown()
+        )
+    }
+
+    /// The showcase as photos for a TV and the frames that follow it: its location's party photos in Party
+    /// mode, otherwise its location's Guest showcase.
+    nonisolated static func photoItems(for tvID: UUID?, sourceID: UUID) async -> [PhotoItem] {
+        let content = await content(for: tvID)
         // A vacation-rental host's welcome and info cards go in with the photos.
-        let hostCards = HostWelcome.photoItems(for: mode, sourceID: sourceID)
-        if mode == .party {
-            return hostCards + (await partyItems(saved?.party ?? [], sourceID: sourceID))
+        let hostCards = HostWelcome.photoItems(content.message.info, key: content.messageKey, for: content.mode, sourceID: sourceID)
+        if content.mode == .party {
+            return hostCards + (await partyItems(content.party, scanCard: content.scanCard, sourceID: sourceID))
         }
-        let picks = saved?.showcase ?? []
+        let picks = content.showcase
         let libraryIDs = picks.compactMap { pick -> String? in
             if case .library(let identifier) = pick.source { return identifier }
             return nil
@@ -519,7 +535,7 @@ final class GuestMode: ObservableObject {
         }
     }
 
-    nonisolated private static func partyItems(_ photos: [PartyPhoto], sourceID: UUID) async -> [PhotoItem] {
+    nonisolated private static func partyItems(_ photos: [PartyPhoto], scanCard: URL?, sourceID: UUID) async -> [PhotoItem] {
         let libraryIDs = photos.compactMap { photo -> String? in
             if case .library(let identifier) = photo.source { return identifier }
             return nil
@@ -528,7 +544,7 @@ final class GuestMode: ObservableObject {
             Set(PhotoLibrary.assets(withIDs: libraryIDs).map(\.id))
         }.value
         // With guest uploads on, the "Scan to add your photos" card shows in the slideshow too.
-        let card = PartyUploads.cardIfShown().map {
+        let card = scanCard.map {
             PhotoItem(origin: .file($0), name: String(localized: "Scan to add your photos"), group: String(localized: "Party"), sourceID: sourceID)
         }
         return (card.map { [$0] } ?? []) + photos.compactMap { photo in

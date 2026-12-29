@@ -196,6 +196,7 @@ final class TVStore: ObservableObject {
         locations.removeAll { $0.id == id }
         if currentLocationID == id { currentLocationID = activeTV.locationID }
         save()
+        Guests.shared.forget(id)
     }
 
     /// Adds a TV, not yet set up. (It isn't selected: switching TVs rebuilds the window.)
@@ -214,9 +215,11 @@ final class TVStore: ObservableObject {
     }
 
     func moveTV(_ id: UUID, to locationID: UUID) {
-        guard let index = tvs.firstIndex(where: { $0.id == id }), location(locationID) != nil else { return }
+        guard let index = tvs.firstIndex(where: { $0.id == id }), location(locationID) != nil, tvs[index].locationID != locationID else { return }
         tvs[index].locationID = locationID
         save()
+        // The new location has its own guest messages.
+        HostTitleCard.shared.forgetDismissal(on: tvs[index])
     }
 
     /// Forgets a TV: its settings, pairing, upload history and connected albums. Photos stay on the TV.

@@ -47,7 +47,7 @@ struct ContentView: View {
     @State private var showingMorningScreen = false
     /// A party link (pixtureframe://party/<code>) waiting to be opened.
     @State private var openPartyCode: String?
-    @ObservedObject private var guestMode = GuestMode.shared
+    @ObservedObject private var guests = Guests.shared
     @ObservedObject private var displayStore = DisplayStore.shared
     /// Same settings as the Send to Frames sheet.
     @AppStorage("displaySendSkipDuplicates", store: .standard) private var frameSkipDuplicates = true
@@ -127,12 +127,13 @@ struct ContentView: View {
                     .help("Remove all photos from this list")
                     .disabled(coordinator.items.isEmpty || coordinator.isWorking)
                 }
-                // Guest and Party change what every TV shows, so say so on either tab while one is on.
-                if guestMode.isOn {
+                // Guest and Party change what every TV at a location shows, so say so on either tab while one is on.
+                let mode = guests.mode(for: tvStore.activeTV)
+                if mode != .home {
                     Button {
                         showingGuestMode = true
                     } label: {
-                        Label("\(guestMode.mode.title) Mode On", systemImage: guestMode.mode.systemImage)
+                        Label("\(mode.title) Mode On", systemImage: mode.systemImage)
                     }
                     .help("Switch the TVs between Home (your albums), Guest (scenery with no faces) and Party (only the photos you pick for an event)")
                 }
@@ -219,8 +220,8 @@ struct ContentView: View {
             scheduler.start(with: coordinator)
             HubService.shared.start(coordinator: coordinator, scheduler: scheduler)
             AgentAssistant.shared.start(coordinator: coordinator)
-            PartyUploads.shared.scheduler = scheduler
-            await PartyUploads.shared.syncWithMode()
+            guests.scheduler = scheduler
+            await guests.syncParties()
             DisplayStore.shared.startRotation()
             tvStore.startWatchingNetwork()
             // A new installation: search for every Frame TV and other frame before asking for anything.

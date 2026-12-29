@@ -54,7 +54,8 @@ struct ProView: View {
     @AppStorage(Premium.purchasedKey, store: .standard) private var purchased = false
     @AppStorage(Premium.testUnlockKey, store: .standard) private var testUnlocked = false
     @ObservedObject private var store = ProStore.shared
-    @ObservedObject private var guestMode = GuestMode.shared
+    @ObservedObject private var guests = Guests.shared
+    @ObservedObject private var tvStore = TVStore.shared
     @EnvironmentObject private var scheduler: RefreshScheduler
     @Environment(\.purchase) private var purchase
     @State private var confirmingLock = false
@@ -74,7 +75,7 @@ struct ProView: View {
                 }
                 if testUnlocked, !purchased {
                     Button("Lock Pro Again") {
-                        if guestMode.isOn { confirmingLock = true } else { testUnlocked = false }
+                        if !guests.notHome.isEmpty { confirmingLock = true } else { testUnlocked = false }
                     }
                     .buttonStyle(.link)
                     .font(.caption)
@@ -83,7 +84,7 @@ struct ProView: View {
                         Button("Switch to Home and Lock") { switchHomeAndLock() }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text("\(guestMode.mode.title) mode is part of Pro. Your TVs go back to your albums.")
+                        Text("\(guests.notHome.first?.guest.mode.title ?? "") mode is part of Pro. Your TVs go back to your albums.")
                     }
                 }
             }
@@ -99,8 +100,10 @@ struct ProView: View {
     /// Guest and Party are Pro features, so the TVs go back to the albums before Pro locks.
     private func switchHomeAndLock() {
         Task {
-            await guestMode.setMode(.home)
-            scheduler.guestModeChanged()
+            for place in guests.notHome {
+                await place.guest.setMode(.home)
+                scheduler.guestModeChanged(at: place.id)
+            }
             testUnlocked = false
         }
     }
@@ -169,8 +172,8 @@ struct ProView: View {
                     Image(systemName: "lock.fill")
                         .foregroundStyle(.secondary)
                         .accessibilityLabel("Locked")
-                } else if feature == .modes, guestMode.isOn {
-                    Text("\(guestMode.mode.title) Mode On")
+                } else if feature == .modes, let mode = guests.notHome.first?.guest.mode {
+                    Text("\(mode.title) Mode On")
                         .font(.caption.bold())
                         .foregroundStyle(.tint)
                 }

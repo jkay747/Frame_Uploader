@@ -53,6 +53,41 @@ struct HubFrameStatus: Codable, Equatable {
     /// Other frames that get the same pictures (a Fraimic that follows the TV, say).
     var followers: [String]?
     var lastRefresh: String?
+    // Everything below is missing from hubs that run an older version.
+    /// Which TV this is, so another Mac that knows the same TV can tell.
+    var tv: TVIdentity?
+    /// What's on the TV: home, guest or party.
+    var mode: String?
+    var message: HubMessageStatus?
+    var party: HubPartyStatus?
+}
+
+/// The guest message picked for a frame on the hub. The Wi-Fi password and the host's texts stay on the hub.
+struct HubMessageStatus: Codable, Equatable {
+    enum TitleCard: String, Codable {
+        case off, showing, waiting, dismissed, later
+    }
+
+    /// Only when the location has several.
+    var name: String?
+    var guest: String?
+    var checkout: Date?
+    /// `HostCard.Kind` raw values, if the cards are on.
+    var cards: [String]?
+    var titleCard: String?
+    var inParty: Bool?
+}
+
+/// The party set up at the hub.
+struct HubPartyStatus: Codable, Equatable {
+    var name: String
+    var photos: Int
+    /// Guests can add photos now.
+    var uploads: Bool
+    /// The cloud party's code.
+    var code: String?
+    var guests: Int
+    var guestPhotos: Int
 }
 
 struct HubFrame: Decodable, Identifiable, Equatable {
@@ -140,7 +175,10 @@ enum HubCloud {
     }
 
     static func json(_ value: some Encodable) throws -> Any {
-        try JSONSerialization.jsonObject(with: JSONEncoder().encode(value))
+        // Dates the way `rows` reads them.
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return try JSONSerialization.jsonObject(with: encoder.encode(value))
     }
 
     /// A column's new value, or null to clear it.

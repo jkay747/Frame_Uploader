@@ -102,8 +102,17 @@ final class MorningScreen: ObservableObject {
         tv.defaults.string(forKey: Key.contentID) != nil
     }
 
+    /// Guests never see the family's calendar: only where the mode is Home.
+    private func mayShow(on tv: FrameTV) -> Bool {
+        window(at: Date()) != nil && Guests.shared.mode(for: tv) == .home
+    }
+
+    private func mayShow(on display: SavedDisplay) -> Bool {
+        window(at: Date()) != nil && Guests.shared.mode(for: display) == .home
+    }
+
     private func window(at now: Date) -> DateInterval? {
-        guard Premium.isUnlocked, GuestMode.shared.mode == .home else { return nil }
+        guard Premium.isUnlocked else { return nil }
         return settings.activeWindow(at: now)
     }
 
@@ -163,7 +172,7 @@ final class MorningScreen: ObservableObject {
         if window(at: now) != nil { agenda = await self.agenda(now: now) }
         for tv in tvs where !tv.host.isEmpty {
             // Asked again for each frame: the mode or the settings can change while a TV is answering.
-            let wanted = window(at: Date()) != nil && isChosen(tv)
+            let wanted = mayShow(on: tv) && isChosen(tv)
             // An AI agent's answer on the TV isn't someone putting the morning screen away; it goes back after it.
             if wanted, AgentDisplay.shared.isShowing(on: tv.id) { continue }
             await check(tv, agenda: wanted ? agenda : nil, wanted: wanted)
@@ -177,7 +186,7 @@ final class MorningScreen: ObservableObject {
         checkingDisplays = true
         defer { checkingDisplays = false }
         for display in DisplayStore.shared.displays where Self.supports(display) {
-            let wanted = window(at: Date()) != nil && settings.displayIDs.contains(display.id)
+            let wanted = mayShow(on: display) && settings.displayIDs.contains(display.id)
             if wanted, AgentDisplay.shared.isShowing(on: display.id) { continue }
             await check(display, agenda: wanted ? agenda : nil, wanted: wanted)
         }
@@ -197,7 +206,7 @@ final class MorningScreen: ObservableObject {
 
     /// After a refresh: it may have started the slideshow or shown a new picture, so the screen goes back up.
     func repin(_ tv: FrameTV, displays: [SavedDisplay]) async {
-        guard window(at: Date()) != nil else { return }
+        guard mayShow(on: tv) else { return }
         if isChosen(tv), let contentID = tv.defaults.string(forKey: Key.contentID) {
             do {
                 try await withTarget(tv) { target in
@@ -290,7 +299,7 @@ final class MorningScreen: ObservableObject {
         }
         let newID = try await target.send(.jpeg(jpeg), name: String(localized: "Morning screen"))
         // The mode can change during the upload: a family calendar mustn't go up in front of guests.
-        guard window(at: Date()) != nil else {
+        guard mayShow(on: tv) else {
             try? await target.remove([newID])
             return
         }
@@ -329,7 +338,7 @@ final class MorningScreen: ObservableObject {
     /// Back to the TV's own slideshow settings (today's, with albums by day), and the picture from before.
     private func restoreSlideshow(_ tv: FrameTV, previous: String?, using target: SamsungFrameTarget) async {
         // In Guest and Party mode the refresh that follows picks the picture and the slideshow.
-        guard GuestMode.shared.mode == .home else { return }
+        guard Guests.shared.mode(for: tv) == .home else { return }
         if let previous { try? await target.show(previous) }
         let options = UploadOptions.current(for: tv)
         let day = DaySchedule.current(tv.defaults)
@@ -386,7 +395,7 @@ final class MorningScreen: ObservableObject {
             let image = try await Task.detached(priority: .utility) {
                 try PhotoProcessor.shared.makeImage(from: png, spec: spec)
             }.value
-            guard window(at: Date()) != nil else { return }
+            guard mayShow(on: display) else { return }
             let target = store.makeTarget(for: display)
             try await target.prepare()
             let itemID = try await target.send(image, name: String(localized: "Morning screen"))

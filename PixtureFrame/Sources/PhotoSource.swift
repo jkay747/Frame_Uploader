@@ -224,7 +224,7 @@ final class SourceStore: ObservableObject {
             return Snapshot(title: album.name, items: items)
 
         case .guestShowcase:
-            return Snapshot(title: String(localized: "Guest showcase"), items: await GuestMode.photoItems(sourceID: source.id))
+            return Snapshot(title: String(localized: "Guest showcase"), items: await GuestMode.photoItems(for: source.tvID, sourceID: source.id))
 
         case .sentRemotely:
             let items = try HubLibrary.photoItems(tvID: source.tvID, sourceID: source.id, group: source.title)

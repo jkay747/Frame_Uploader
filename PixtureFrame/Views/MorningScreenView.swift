@@ -10,7 +10,7 @@ struct MorningScreenView: View {
     @ObservedObject private var calendars = CalendarAccess.shared
     @ObservedObject private var kay2do = Kay2DoAccount.shared
     @ObservedObject private var displays = DisplayStore.shared
-    @ObservedObject private var guest = GuestMode.shared
+    @ObservedObject private var guests = Guests.shared
 
     @State private var preview: CGImage?
     @State private var email = ""
@@ -103,12 +103,12 @@ struct MorningScreenView: View {
                             isShowing = false
                         }
                     }
-                    .disabled(isShowing || morning.settings.activeWindow(at: Date()) == nil || guest.mode != .home)
+                    .disabled(isShowing || morning.settings.activeWindow(at: Date()) == nil || guests.here.guest.mode != .home)
                     .help("Puts it back up if someone put it away on the TV")
                     if isShowing { ProgressView().controlSize(.small) }
                 }
-                if guest.mode != .home {
-                    Text("\(guest.mode.title) mode is on, so the morning screen stays off until you switch back to Home.")
+                if guests.here.guest.mode != .home {
+                    Text("\(guests.here.guest.mode.title) mode is on, so the morning screen stays off until you switch back to Home.")
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
