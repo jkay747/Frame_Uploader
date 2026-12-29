@@ -92,7 +92,7 @@ struct ProView: View {
             .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task { await store.loadProduct() }
+        .task { await store.loadProducts() }
         // The wake phrase starts or stops with Pro.
         .onChange(of: unlocked) { _, _ in AgentAssistant.shared.updateListening() }
     }
@@ -145,7 +145,7 @@ struct ProView: View {
     @ViewBuilder
     private var buyButton: some View {
         if let product = store.product {
-            Button("Unlock Pro for \(product.displayPrice)") { Task { await store.buy(with: purchase) } }
+            Button("Unlock Pro for \(product.displayPrice)") { Task { await store.buy(product, with: purchase) } }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(store.isBusy)
@@ -155,7 +155,7 @@ struct ProView: View {
             HStack(spacing: 8) {
                 Text("The App Store isn't answering, so Pro can't be bought right now.")
                     .foregroundStyle(.secondary)
-                Button("Try Again") { Task { await store.loadProduct() } }
+                Button("Try Again") { Task { await store.loadProducts() } }
             }
             .font(.callout)
         }

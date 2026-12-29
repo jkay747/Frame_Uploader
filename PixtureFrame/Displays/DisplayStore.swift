@@ -135,6 +135,12 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
     var resolvedHost: String { (host ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
     var resolvedPreset: FrameSizePreset { sizePreset ?? .skylight }
 
+    /// Shows pictures in six ink colors (Fraimic).
+    var isEInk: Bool {
+        if case .spectra6 = renderSpec.format { return true }
+        return false
+    }
+
     /// How photos are drawn for it.
     var renderSpec: RenderSpec {
         switch kind {

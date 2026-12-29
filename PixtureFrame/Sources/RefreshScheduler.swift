@@ -10,7 +10,8 @@ import ServiceManagement
 /// If a refresh can't reach a TV, it's retried every 30 minutes, up to three times.
 ///
 /// Every TV has its own schedule, day plan and albums. Only TVs at the location the Mac is at now
-/// (see `TVStore`) are refreshed; the others wait until the Mac is back on their network.
+/// (see `TVStore`) are refreshed; the others wait until the Mac is back on their network. TVs at a location
+/// that hasn't been unlocked aren't refreshed at all.
 ///
 /// With the day schedule on, each refresh puts only today's albums on the TV, and the day's change
 /// time is a refresh of its own: today's albums go up, the others come off, and the slideshow starts.
@@ -63,12 +64,12 @@ final class RefreshScheduler: ObservableObject {
     /// Call when a location's mode (Home, Guest, Party) or its photos change: its TVs change over right away
     /// if the Mac is there, else when it's back.
     func guestModeChanged(at locationID: UUID) {
-        guard tvStore.tvsHere.contains(where: { $0.locationID == locationID }) else {
+        guard tvStore.unlockedTVsHere.contains(where: { $0.locationID == locationID }) else {
             updateNextRun()
             Task { await Guests.shared.syncParties() }
             return
         }
-        for tv in tvStore.tvsHere {
+        for tv in tvStore.unlockedTVsHere {
             retries[tv.id] = nil
         }
         updateNextRun()
@@ -88,7 +89,7 @@ final class RefreshScheduler: ObservableObject {
 
     /// TVs whose albums refresh on a schedule from where the Mac is now.
     var scheduledTVs: [FrameTV] {
-        tvStore.tvsHere.filter(isEnabled(for:))
+        tvStore.unlockedTVsHere.filter(isEnabled(for:))
     }
 
     func start(with coordinator: UploadCoordinator) {
@@ -146,8 +147,12 @@ final class RefreshScheduler: ObservableObject {
     /// Refreshes every album marked for automatic refresh, right now: on these TVs, or on every TV
     /// here that has some.
     func refreshNow(showSummary: Bool = true, tvIDs: [UUID]? = nil) async {
-        let tvs = tvIDs.map { ids in ids.compactMap { tvStore.tv($0) } } ?? tvStore.tvsHere
+        let tvs = tvIDs.map { ids in ids.compactMap { tvStore.tv($0) } } ?? tvStore.unlockedTVsHere
         for tv in tvs where hasWork(tv) {
+            if tvStore.isLocked(tv) {
+                record(LocationLockedError(location: tvStore.location(tv.locationID)?.name ?? tv.name).localizedDescription, for: tv)
+                continue
+            }
             await run(tv, showSummary: showSummary && tvs.count == 1)
         }
     }
@@ -219,14 +224,14 @@ final class RefreshScheduler: ObservableObject {
     /// uploads, like the title card.
     func checkMorningScreen() async {
         guard let coordinator, !coordinator.isBusy, !isRefreshing else { return }
-        await MorningScreen.shared.check(tvStore.tvsHere)
+        await MorningScreen.shared.check(tvStore.unlockedTVsHere)
     }
 
     /// Host mode's title card: up, still waiting for the guest, or done. Only between refreshes and uploads,
     /// so it never talks to a TV at the same time as they do.
     func checkHostTitleCard() async {
         guard let coordinator, !coordinator.isBusy, !isRefreshing else { return }
-        await HostTitleCard.shared.check(tvStore.tvsHere)
+        await HostTitleCard.shared.check(tvStore.unlockedTVsHere)
     }
 
     private func run(_ tv: FrameTV, showSummary: Bool) async {

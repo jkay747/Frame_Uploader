@@ -13,7 +13,9 @@ enum Premium {
 
     static var isPurchased: Bool { UserDefaults.standard.bool(forKey: purchasedKey) }
 
-    static var isUnlocked: Bool { isPurchased || UserDefaults.standard.bool(forKey: testUnlockKey) }
+    static var hasTestUnlock: Bool { UserDefaults.standard.bool(forKey: testUnlockKey) }
+
+    static var isUnlocked: Bool { isPurchased || hasTestUnlock }
 
     /// Omnipotent Mode, once called God Mode, used to have its own switch. Whoever turned it on has Pro now.
     /// Call once at launch.

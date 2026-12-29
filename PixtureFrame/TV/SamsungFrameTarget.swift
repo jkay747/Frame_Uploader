@@ -70,6 +70,13 @@ final class SamsungFrameTarget: DisplayTarget {
         return client
     }
 
+    /// Photos only go to TVs at a location that's free or bought. Everything else, such as deleting, still works.
+    func checkUnlocked() throws {
+        let store = TVStore.shared
+        guard let tv = store.tv(id), store.isLocked(tv) else { return }
+        throw LocationLockedError(location: store.location(tv.locationID)?.name ?? tv.name)
+    }
+
     // MARK: - Photos
 
     /// Adds a photo to My Photos without a mat; returns the TV's content ID for it.
@@ -78,6 +85,7 @@ final class SamsungFrameTarget: DisplayTarget {
     }
 
     func send(_ image: RenderedImage, matteID: String) async throws -> String {
+        try checkUnlocked()
         try await connected().upload(jpeg: image.payload, matteID: matteID)
     }
 

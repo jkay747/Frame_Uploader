@@ -41,10 +41,14 @@ struct ContentView: View {
     @State private var showingMixInOptions = false
     @State private var showingDisplays = false
     @State private var showingSendToDisplays = false
+    @State private var showingInkPreview = false
     @State private var showingGuestMode = false
     @State private var showingGodMode = false
     @State private var showingRemoteFrames = false
     @State private var showingMorningScreen = false
+    @State private var unlockingLocation: TVLocation?
+    /// Watched so the upload button follows the test unlock on the Pro tab.
+    @AppStorage(Premium.testUnlockKey, store: .standard) private var testUnlocked = false
     /// A party link (pixtureframe://party/<code>) waiting to be opened.
     @State private var openPartyCode: String?
     @ObservedObject private var guests = Guests.shared
@@ -212,6 +216,9 @@ struct ContentView: View {
                 onDone: { showingTVCheck = false }
             )
         }
+        .sheet(item: $unlockingLocation) { location in
+            LocationUnlockView(location: location) { unlockingLocation = nil }
+        }
         .sheet(isPresented: $showingTVManager) {
             TVManagerView { showingTVManager = false }
                 .frame(width: 640, height: 520)
@@ -299,6 +306,9 @@ struct ContentView: View {
             GuestModeView { showingGuestMode = false }
                 .environmentObject(scheduler)
                 .environmentObject(coordinator)
+        }
+        .sheet(isPresented: $showingInkPreview) {
+            EInkPreviewView(items: coordinator.items.filter(\.isIncluded), displays: activeFrame.map { [$0] } ?? []) { showingInkPreview = false }
         }
         .sheet(isPresented: $showingSendToDisplays) {
             SendToDisplaysView(
@@ -389,7 +399,7 @@ struct ContentView: View {
     private var activeFrame: SavedDisplay? { displayStore.activeFrame }
 
     private var otherSheetShowing: Bool {
-        showingAlbumPicker || showingAIArt || showingAgent || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingGuestMode || showingRemoteFrames || showingMorningScreen || openPartyCode != nil
+        showingAlbumPicker || showingAIArt || showingAgent || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingInkPreview || showingGuestMode || showingRemoteFrames || showingMorningScreen || unlockingLocation != nil || openPartyCode != nil
     }
 
     private var emptyState: some View {
@@ -506,6 +516,12 @@ struct ContentView: View {
                         .help("Upload only the photos marked with a warning. Previous uploads are left in place.")
                 }
                 if let frame = activeFrame {
+                    if frame.isEInk {
+                        Button("Preview on E Ink…") { showingInkPreview = true }
+                            .controlSize(.large)
+                            .disabled(coordinator.includedCount == 0)
+                            .help("See each photo the way the frame will show it, in its six ink colors, before sending")
+                    }
                     Button {
                         coordinator.sendToDisplays(DisplaySendOptions(displayIDs: [frame.id], skipDuplicates: frameSkipDuplicates, replacePrevious: frameReplacePrevious))
                     } label: {
@@ -527,15 +543,26 @@ struct ContentView: View {
                         .disabled(coordinator.includedCount == 0)
                         .help("Send the ticked photos to your other frames, each sized for its own screen")
                     }
-                    Button {
-                        coordinator.startUpload()
-                    } label: {
-                        Label(uploadButtonTitle, systemImage: "tv")
+                    if let location = tvStore.location(tvStore.activeTV.locationID), tvStore.isLocked(location.id) {
+                        Button {
+                            unlockingLocation = location
+                        } label: {
+                            Label("Unlock “\(location.name)”…", systemImage: "lock.fill")
+                        }
+                        .controlSize(.large)
+                        .buttonStyle(.borderedProminent)
+                        .help("An extra location: its TVs get no photos until it's unlocked")
+                    } else {
+                        Button {
+                            coordinator.startUpload()
+                        } label: {
+                            Label(uploadButtonTitle, systemImage: "tv")
+                        }
+                        .controlSize(.large)
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(coordinator.includedCount == 0 || tvHost.isEmpty)
                     }
-                    .controlSize(.large)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(coordinator.includedCount == 0 || tvHost.isEmpty)
                 }
             }
         }
@@ -591,16 +618,27 @@ private struct PhotoGrid: View {
     @State private var editingItem: PhotoItem?
     @State private var artDetail: ArtWork?
     @State private var artLoader = AlbumThumbnailLoader()
+    @State private var inkItem: PhotoItem?
+    @ObservedObject private var displayStore = DisplayStore.shared
+
+    /// The E Ink frame the photos go to, if that's what is chosen: previews show its six colors.
+    private var inkFrame: SavedDisplay? { displayStore.activeFrame.flatMap { $0.isEInk ? $0 : nil } }
+    private var inkFrames: [SavedDisplay] {
+        inkFrame.map { [$0] } ?? displayStore.displays.filter(\.isEInk)
+    }
 
     var body: some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 210, maximum: 300), spacing: 14)], spacing: 18) {
                 ForEach(coordinator.items) { item in
-                    PhotoCell(item: item) { editingItem = item }
+                    PhotoCell(item: item, inkSpec: inkFrame?.renderSpec) { editingItem = item }
                         .onTapGesture { coordinator.toggleIncluded(item.id) }
                         .contextMenu {
                             Button("Adjust Crop…") { editingItem = item }
                                 .disabled(coordinator.isWorking)
+                            if !inkFrames.isEmpty {
+                                Button("Preview on E Ink…") { inkItem = item }
+                            }
                             Button(item.isIncluded ? "Don't Upload This Photo" : "Upload This Photo") {
                                 coordinator.toggleIncluded(item.id)
                             }
@@ -630,7 +668,8 @@ private struct PhotoGrid: View {
             }
             .padding(16)
 
-            Text("Previews show exactly what the TV will display. Click a photo to leave it out (or put back one that was skipped), or use the menu under it to change how it fits.")
+            Text(inkFrame.map { String(localized: "Previews show the six ink colors \($0.name) will display. Right-click a photo for a larger preview, click it to leave it out, or use the menu under it to change how it fits.") }
+                ?? String(localized: "Previews show exactly what the TV will display. Click a photo to leave it out (or put back one that was skipped), or use the menu under it to change how it fits."))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 16)
@@ -639,6 +678,9 @@ private struct PhotoGrid: View {
             CropEditorView(item: item) { adjustment in
                 coordinator.setAdjustment(adjustment, for: item.id)
             }
+        }
+        .sheet(item: $inkItem) { item in
+            EInkPreviewView(items: coordinator.items, displays: inkFrames, startingAt: item.id) { inkItem = nil }
         }
         .sheet(item: $artDetail) { work in
             ArtWorkDetailView(
@@ -659,21 +701,28 @@ private struct PhotoGrid: View {
 private struct PhotoCell: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     let item: PhotoItem
+    /// The E Ink frame it's shown for; nil is the TV.
+    let inkSpec: RenderSpec?
     let onAdjustCrop: () -> Void
     @State private var preview: PhotoPreview?
     @State private var loadFailed = false
+
+    private var aspect: CGFloat {
+        guard let inkSpec, inkSpec.size.height > 0 else { return 16.0 / 9.0 }
+        return inkSpec.size.width / inkSpec.size.height
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack(alignment: .topTrailing) {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(Color.secondary.opacity(0.15))
-                    .aspectRatio(16.0 / 9.0, contentMode: .fit)
+                    .aspectRatio(aspect, contentMode: .fit)
                     .overlay {
                         if let preview {
                             Image(nsImage: preview.image)
                                 .resizable()
-                                .aspectRatio(16.0 / 9.0, contentMode: .fill)
+                                .aspectRatio(aspect, contentMode: .fill)
                         } else if loadFailed {
                             Image(systemName: "photo.badge.exclamationmark")
                                 .foregroundStyle(.secondary)
@@ -744,8 +793,8 @@ private struct PhotoCell: View {
         }
         .contentShape(Rectangle())
         // Re-render whenever the fit or crop changes.
-        .task(id: "\(item.id)|\(item.adjustment.key)") {
-            let loaded = await coordinator.previews.preview(for: item)
+        .task(id: "\(item.id)|\(item.adjustment.key)|\(inkSpec?.key ?? "")") {
+            let loaded = await coordinator.previews.preview(for: item, spec: inkSpec)
             if !Task.isCancelled {
                 preview = loaded
                 loadFailed = loaded == nil

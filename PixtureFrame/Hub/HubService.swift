@@ -183,7 +183,7 @@ final class HubService: ObservableObject {
                 removedFromAccount()
                 return
             }
-            for tv in tvStore.tvsHere where !tv.host.isEmpty {
+            for tv in tvStore.unlockedTVsHere where !tv.host.isEmpty {
                 try await HubCloud.upsert("hub_frames", conflict: "hub_id,id", [
                     "hub_id": hubID.uuidString,
                     "id": tv.id.uuidString,
@@ -273,7 +273,7 @@ final class HubService: ObservableObject {
                     try await HubCloud.removeFrame(frame)
                     continue
                 }
-                guard tvStore.isHere(tv) else { continue }
+                guard tvStore.isHere(tv), !tvStore.isLocked(tv) else { continue }
                 if try await syncPictures(of: tv, hubID: hubID) {
                     dirty.insert(tv.id)
                     retryAt[tv.id] = nil
@@ -308,7 +308,7 @@ final class HubService: ObservableObject {
         let mode = Guests.shared.here.guest.mode.rawValue
         guard seenMode != mode else { return }
         if seenMode != nil {
-            for tv in tvStore.tvsHere where !tv.host.isEmpty {
+            for tv in tvStore.unlockedTVsHere where !tv.host.isEmpty {
                 dirty.insert(tv.id)
                 retryAt[tv.id] = nil
             }
