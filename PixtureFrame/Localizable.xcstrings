@@ -27261,34 +27261,6 @@
         }
       }
     },
-    "No Pro purchase was found for this Apple Account." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für diesen Apple Account wurde kein Pro-Kauf gefunden."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se ha encontrado ninguna compra de Pro para esta cuenta de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun achat de Pro n'a été trouvé pour ce compte Apple."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessun acquisto di Pro trovato per questo account Apple."
-          }
-        }
-      }
-    },
     "No Smart Folders yet" : {
       "localizations" : {
         "fr" : {
@@ -34043,34 +34015,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arte de dominio público"
-          }
-        }
-      }
-    },
-    "Purchasing isn't built yet, so this is free for now." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'achat n'est pas encore disponible : c'est gratuit pour l'instant."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'acquisto non è ancora disponibile, quindi per ora è gratis."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Kauf ist noch nicht eingebaut, daher ist es vorerst kostenlos."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La compra aún no está disponible, así que por ahora es gratis."
           }
         }
       }
@@ -42817,34 +42761,6 @@
         }
       }
     },
-    "Switch back to Home mode first" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repassez d'abord en mode Maison"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Torna prima alla modalità Casa"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wechsle zuerst zurück zu „Zuhause“"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vuelve antes al modo Casa"
-          }
-        }
-      }
-    },
     "Switch the TVs between Home (your albums), Guest (scenery with no faces) and Party (only the photos you pick for an event)" : {
       "localizations" : {
         "fr" : {
@@ -45369,34 +45285,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'acquisto non è andato a buon fine: %@"
-          }
-        }
-      }
-    },
-    "The purchase is waiting for approval. Pro unlocks by itself once it's approved." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Kauf wartet auf Genehmigung. Pro wird danach von selbst freigeschaltet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La compra está pendiente de aprobación. Pro se desbloquea solo cuando se apruebe."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'achat attend une approbation. Pro se déverrouille automatiquement une fois l'achat approuvé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'acquisto è in attesa di approvazione. Pro si sblocca da solo quando viene approvato."
           }
         }
       }
