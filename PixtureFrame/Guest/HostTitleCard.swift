@@ -79,13 +79,14 @@ final class HostTitleCard: ObservableObject {
     func repin(_ tv: FrameTV) async {
         guard let contentID = tv.defaults.string(forKey: Key.contentID), isDue(on: tv) else { return }
         do {
-            let client = try await FrameArtClient.connected(to: tv.host, tvID: tv.id)
+            let target = SamsungFrameTarget(tvID: tv.id)
+            try await target.connectAtSavedAddress()
             do {
-                try await client.setSlideshow(minutes: 0, shuffle: false)
-                try await client.selectImage(contentID: contentID)
-                await client.disconnect()
+                try await target.setSlideshow(minutes: 0, shuffle: false)
+                try await target.show(contentID)
+                await target.finish()
             } catch {
-                await client.disconnect()
+                await target.finish()
                 throw error
             }
         } catch {
@@ -145,22 +146,23 @@ final class HostTitleCard: ObservableObject {
             return
         }
         do {
-            let (client, _) = try await TVLocator.connect(tvID: tv.id)
+            let target = SamsungFrameTarget(tvID: tv.id)
+            try await target.prepare()
             do {
-                let contentID = try await client.upload(jpeg: jpeg, matteID: "none")
+                let contentID = try await target.send(.jpeg(jpeg), name: String(localized: "Title card"))
                 let defaults = tv.defaults
                 defaults.set(contentID, forKey: Key.contentID)
                 defaults.set(round, forKey: Key.shownRound)
                 defaults.set(content, forKey: Key.shownContent)
-                try await client.setSlideshow(minutes: 0, shuffle: false)
-                try await client.selectImage(contentID: contentID)
-                if let old, old != contentID { try? await client.delete(contentIDs: [old]) }
-                await client.disconnect()
+                try await target.setSlideshow(minutes: 0, shuffle: false)
+                try await target.show(contentID)
+                if let old, old != contentID { try? await target.remove([old]) }
+                await target.finish()
                 retryAt[tv.id] = nil
                 status[tv.id] = String(localized: "Title card is on the TV, waiting for the guest. Put up \(Date().formatted(date: .omitted, time: .shortened)).")
                 log.info("Title card up on \(tv.name, privacy: .public) (\(contentID, privacy: .public))")
             } catch {
-                await client.disconnect()
+                await target.finish()
                 throw error
             }
         } catch {
@@ -172,19 +174,19 @@ final class HostTitleCard: ObservableObject {
 
     private func lookForDismissal(_ tv: FrameTV, contentID: String, round: Int) async {
         // A quick look first: an unreachable TV is asleep (or off), and that alone doesn't dismiss the card.
-        guard (try? await TVDeviceInfo.fetch(host: tv.host, timeout: 4)) != nil else { return }
+        let target = SamsungFrameTarget(tvID: tv.id)
+        guard await target.isReachable() == true else { return }
         var why: String?
-        let client: FrameArtClient
         do {
-            client = try await FrameArtClient.connected(to: tv.host, tvID: tv.id)
+            try await target.connectAtSavedAddress()
         } catch {
             log.error("Couldn't check the title card on \(tv.name, privacy: .public): \(error.localizedDescription, privacy: .public)")
             return
         }
         if why == nil {
             // Each on its own: older firmware may not answer one of them.
-            let artMode = try? await client.artModeIsOn()
-            let current = try? await client.currentArtworkID()
+            let artMode = try? await target.artModeIsOn()
+            let current = try? await target.currentItemID()
             log.debug("Title card check on \(tv.name, privacy: .public): Art Mode \(String(describing: artMode), privacy: .public), showing \(String(describing: current), privacy: .public)")
             if artMode == false {
                 why = String(localized: "the TV left Art Mode")
@@ -193,19 +195,19 @@ final class HostTitleCard: ObservableObject {
             }
         }
         if let why {
-            await dismiss(tv, contentID: contentID, round: round, why: why, using: client)
+            await dismiss(tv, contentID: contentID, round: round, why: why, using: target)
         }
-        await client.disconnect()
+        await target.finish()
     }
 
     /// The guest got past the card: it comes off and the slideshow starts.
-    private func dismiss(_ tv: FrameTV, contentID: String, round: Int, why: String, using client: FrameArtClient) async {
+    private func dismiss(_ tv: FrameTV, contentID: String, round: Int, why: String, using target: SamsungFrameTarget) async {
         let defaults = tv.defaults
         defaults.set(round, forKey: Key.dismissedRound)
-        try? await client.delete(contentIDs: [contentID])
+        try? await target.remove([contentID])
         clear(tv)
         let minutes = UploadOptions.current(for: tv).slideshowMinutes
-        try? await client.setSlideshow(minutes: minutes, shuffle: true)
+        try? await target.setSlideshow(minutes: minutes, shuffle: true)
         status[tv.id] = String(localized: "Guest dismissed the title card at \(Date().formatted(date: .omitted, time: .shortened)) (\(why)). The slideshow is playing.")
         log.info("Title card dismissed on \(tv.name, privacy: .public): \(why, privacy: .public)")
     }
@@ -213,9 +215,10 @@ final class HostTitleCard: ObservableObject {
     /// Takes the card off a TV that shouldn't have it any more. Whatever refresh changed the mode starts the slideshow.
     private func takeDown(_ tv: FrameTV, contentID: String) async {
         do {
-            let client = try await FrameArtClient.connected(to: tv.host, tvID: tv.id)
-            try? await client.delete(contentIDs: [contentID])
-            await client.disconnect()
+            let target = SamsungFrameTarget(tvID: tv.id)
+            try await target.connectAtSavedAddress()
+            try? await target.remove([contentID])
+            await target.finish()
             clear(tv)
             status[tv.id] = nil
         } catch {

@@ -97,9 +97,9 @@ final class TVPhotoBrowser: ObservableObject {
         guard let tvID else { return }
         let label = TVStore.shared.label(for: tvID)
         statusText = String(localized: "Connecting to \(label)…")
-        let client: FrameArtClient
+        let target = SamsungFrameTarget(tvID: tvID)
         do {
-            (client, _) = try await TVLocator.connect(tvID: tvID) { [weak self] text in self?.statusText = text }
+            try await target.prepare { [weak self] text in self?.statusText = text }
         } catch {
             fail(error)
             if let savedListDate, !photos.isEmpty {
@@ -110,7 +110,7 @@ final class TVPhotoBrowser: ObservableObject {
 
         do {
             statusText = String(localized: "Reading My Photos…")
-            let artworks = try await client.artworks()
+            let artworks = try await target.artworks()
             index.replace(tvID: tvID, with: artworks)
             savedListDate = nil
             photos = describe(artworks, tvID: tvID)
@@ -119,7 +119,7 @@ final class TVPhotoBrowser: ObservableObject {
             thumbnails = thumbnails.filter { ids.contains($0.key) }
             hasLoaded = true
         } catch {
-            await client.disconnect()
+            await target.finish()
             fail(error)
             return
         }
@@ -132,7 +132,7 @@ final class TVPhotoBrowser: ObservableObject {
                 try Task.checkCancellation()
                 statusText = String(localized: "Loading previews… \(done) of \(missing.count)")
                 let chunk = Array(missing[start..<min(start + 12, missing.count)])
-                for (id, data) in try await client.thumbnails(contentIDs: chunk) {
+                for (id, data) in try await target.previews(of: chunk) {
                     if let image = NSImage(data: data) {
                         thumbnails[id] = image
                         index.saveThumbnail(data, for: id, tvID: tvID)
@@ -149,7 +149,7 @@ final class TVPhotoBrowser: ObservableObject {
             statusText = summaryText
             errorMessage = String(localized: "Couldn't load every preview: \(error.localizedDescription)")
         }
-        await client.disconnect()
+        await target.finish()
     }
 
     private var summaryText: String {
@@ -193,15 +193,16 @@ final class TVPhotoBrowser: ObservableObject {
         guard let tvID else { return }
         statusText = String(localized: "Connecting to \(TVStore.shared.label(for: tvID))…")
         do {
-            let (client, _) = try await TVLocator.connect(tvID: tvID) { [weak self] text in self?.statusText = text }
+            let target = SamsungFrameTarget(tvID: tvID)
+            try await target.prepare { [weak self] text in self?.statusText = text }
             let remaining: Set<String>
             do {
                 statusText = String(localized: "Deleting \(targets.count) photos from the TV…")
-                try await client.delete(contentIDs: targets)
-                remaining = Set(try await client.artworks().map(\.id))
-                await client.disconnect()
+                try await target.remove(targets)
+                remaining = Set(try await target.artworks().map(\.id))
+                await target.finish()
             } catch {
-                await client.disconnect()
+                await target.finish()
                 throw error
             }
 

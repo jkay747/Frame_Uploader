@@ -148,7 +148,7 @@ The app is in English, French, Italian, German and Spanish, and follows the Mac'
 
 | Folder | What's there |
 | --- | --- |
-| `PixtureFrame/TV` | Art Mode protocol: a websocket to `wss://<tv>:8002/api/v2/channels/com.samsung.art-app` for commands, plus the TCP socket the TV opens for each image transfer. |
+| `PixtureFrame/TV` | Art Mode protocol: a websocket to `wss://<tv>:8002/api/v2/channels/com.samsung.art-app` for commands, plus the TCP socket the TV opens for each image transfer. The rest of the app reaches a TV through `SamsungFrameTarget`, the Frame's `DisplayTarget`. |
 | `PixtureFrame/Imaging` | Subject detection (Vision), crop geometry, blurred-fill rendering, JPEG encoding. |
 | `PixtureFrame/Library` | Folder scanning and Apple Photos (PhotoKit) access. |
 | `PixtureFrame/Sources` | Connected albums, reading Google Photos share links, and the refresh schedule. |

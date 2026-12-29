@@ -163,6 +163,8 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
             // Canvas II screens are 1920 × 1080; the Canvas turns the picture itself when hung upright.
             let size = resolvedOrientation.isPortrait ? CGSize(width: 1080, height: 1920) : CGSize(width: 1920, height: 1080)
             return RenderSpec(size: size, format: .jpeg(quality: 0.9), maxBytes: 3_000_000)
+        case .samsungFrame:
+            return .samsungFrame
         case .googlePhotosAlbum:
             return .keepShape
         case .email, .folderExport, .webFeed:
@@ -173,6 +175,7 @@ struct SavedDisplay: Codable, Identifiable, Hashable {
     static func new(_ kind: DisplayKind) -> SavedDisplay {
         var display = SavedDisplay(kind: kind, name: kind.title)
         switch kind {
+        case .samsungFrame: display.name = FrameTV.placeholderName
         case .fraimic: display.name = "Fraimic Canvas"
         case .meural:
             display.name = "Meural Canvas"
@@ -355,6 +358,7 @@ final class DisplayStore: ObservableObject {
 
     func makeTarget(for display: SavedDisplay) -> DisplayTarget {
         switch display.kind {
+        case .samsungFrame: return SamsungFrameTarget(tvID: display.id)
         case .fraimic: return FraimicTarget(display: display)
         case .meural: return MeuralTarget(display: display)
         case .googlePhotosAlbum: return GooglePhotosAlbumTarget(display: display, store: self)

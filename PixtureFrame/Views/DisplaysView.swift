@@ -82,7 +82,7 @@ struct DisplaysView: View {
                 Menu {
                     Button("Find My Frames…") { showingWizard = true }
                     Divider()
-                    ForEach(DisplayKind.allCases) { kind in
+                    ForEach(DisplayKind.otherFrames) { kind in
                         Button {
                             selection = store.add(kind).id
                         } label: {
@@ -118,7 +118,7 @@ struct DisplaysView: View {
                 .font(.headline)
             Button("Find My Frames…") { showingWizard = true }
                 .controlSize(.large)
-            ForEach(DisplayKind.allCases) { kind in
+            ForEach(DisplayKind.otherFrames) { kind in
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(kind.title).fontWeight(.medium)
@@ -157,6 +157,7 @@ private struct DisplayEditor: View {
                 LabeledContent("Pictures", value: display.renderSpec.summary)
             }
             switch display.kind {
+            case .samsungFrame: EmptyView() // Kept in Manage TVs.
             case .fraimic: fraimicSection
             case .meural: meuralSection
             case .googlePhotosAlbum: googleSection

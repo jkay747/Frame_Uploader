@@ -586,21 +586,21 @@ final class UploadCoordinator: ObservableObject {
         isWorking = true
         defer { isWorking = false }
         statusText = String(localized: "Connecting to \(tvStore.label(for: tvID))…")
-        let (connected, _) = try await connectToTV(tvID)
+        let target = try await connectToTV(tvID)
         do {
-            let onTV = Set(try await connected.contentIDs())
+            let onTV = Set(try await target.list().map(\.id))
             let plan = registry.releasePlan(for: owner, keeping: [], host: tvKey)
             let toDelete = plan.delete.filter { onTV.contains($0) }
             if !toDelete.isEmpty {
                 statusText = String(localized: "Removing \(toDelete.count) photos from “\(source.title)”…")
-                try await connected.delete(contentIDs: toDelete)
+                try await target.remove(toDelete)
             }
-            await connected.disconnect()
+            await target.finish()
             registry.release(plan.release, from: owner, host: tvKey)
             TVPhotoIndex.shared.update(tvID: tvID, removing: toDelete)
             return toDelete.count
         } catch {
-            await connected.disconnect()
+            await target.finish()
             throw error
         }
     }
@@ -617,12 +617,12 @@ final class UploadCoordinator: ObservableObject {
             statusText = ""
         }
         do {
-            let (connected, _) = try await connectToTV(tvID)
+            let target = try await connectToTV(tvID)
             do {
-                try await connected.setSlideshow(minutes: options.slideshowEnabled ? options.slideshowMinutes : 0, shuffle: options.slideshowShuffle)
-                await connected.disconnect()
+                try await target.setSlideshow(minutes: options.slideshowEnabled ? options.slideshowMinutes : 0, shuffle: options.slideshowShuffle)
+                await target.finish()
             } catch {
-                await connected.disconnect()
+                await target.finish()
                 throw error
             }
         } catch {
@@ -641,13 +641,13 @@ final class UploadCoordinator: ObservableObject {
         let minutes = UploadOptions.current(for: tv).slideshowMinutes
         do {
             statusText = String(localized: "Updating Art Mode…")
-            let (connected, _) = try await connectToTV(tvID)
+            let target = try await connectToTV(tvID)
             do {
-                try await connected.setSlideshow(minutes: minutes, shuffle: shuffle)
-                await connected.disconnect()
+                try await target.setSlideshow(minutes: minutes, shuffle: shuffle)
+                await target.finish()
                 return nil
             } catch {
-                await connected.disconnect()
+                await target.finish()
                 throw error
             }
         } catch {
@@ -775,10 +775,10 @@ final class UploadCoordinator: ObservableObject {
     /// A photo made ready for the TV, or found to be on it already.
     private enum PreparedPhoto {
         case alreadyOnTV(UploadRecord)
-        case ready(fingerprint: String, sourceFingerprint: String, jpeg: Data)
+        case ready(fingerprint: String, sourceFingerprint: String, image: RenderedImage)
     }
 
-    private func prepare(_ item: PhotoItem, host: String, options: UploadOptions, onTV: Set<String>) async throws -> PreparedPhoto {
+    private func prepare(_ item: PhotoItem, host: String, spec: RenderSpec, options: UploadOptions, onTV: Set<String>) async throws -> PreparedPhoto {
         let skipDuplicates = options.skipDuplicates
         // A refresh already knows the photos it sent before, without downloading them again.
         if case .source = options.owner, skipDuplicates, let key = item.origin.stableKey,
@@ -802,20 +802,22 @@ final class UploadCoordinator: ObservableObject {
             return .alreadyOnTV(existing)
         }
 
-        let jpeg = try await Task.detached(priority: .utility) {
-            try PhotoProcessor.shared.makeTVImage(from: data, adjustment: adjustment).jpeg
+        let image = try await Task.detached(priority: .utility) {
+            try PhotoProcessor.shared.makeImage(from: data, spec: spec, adjustment: adjustment)
         }.value
         let original = data.count / 1024
-        let optimized = jpeg.count / 1024
+        let optimized = image.payload.count / 1024
         let elapsed = clock.now - started
         log.info("Prepared \(item.name, privacy: .public): \(original) KB → \(optimized) KB in \(elapsed.description, privacy: .public)")
-        return .ready(fingerprint: fingerprint, sourceFingerprint: sourceFingerprint, jpeg: jpeg)
+        return .ready(fingerprint: fingerprint, sourceFingerprint: sourceFingerprint, image: image)
     }
 
     /// Connects to the saved TV. If it doesn't answer at its saved address (routers often hand out a
     /// new one), finds it on the network and switches to it, keeping the pairing and history.
-    private func connectToTV(_ tvID: UUID) async throws -> (client: FrameArtClient, host: String) {
-        try await TVLocator.connect(tvID: tvID) { [weak self] text in self?.statusText = text }
+    private func connectToTV(_ tvID: UUID) async throws -> SamsungFrameTarget {
+        let target = SamsungFrameTarget(tvID: tvID)
+        try await target.prepare { [weak self] text in self?.statusText = text }
+        return target
     }
 
     private func runUpload(targets: [PhotoItem], options: UploadOptions) async -> UploadSummary {
@@ -828,20 +830,19 @@ final class UploadCoordinator: ObservableObject {
         for item in targets { setStatus(item.id, .waiting) }
 
         var summary = UploadSummary()
-        var client: FrameArtClient?
+        var connected: SamsungFrameTarget?
         var nextPhoto: Task<PreparedPhoto, Error>?
         var bytesSent = 0
 
         do {
             statusText = String(localized: "Connecting to \(tvStore.label(for: options.tvID))… The first time, select Allow on the TV with your remote.")
-            let (firstConnection, host) = try await connectToTV(options.tvID)
+            let target = try await connectToTV(options.tvID)
+            connected = target
             // Upload history is filed under the TV, not its address.
             let tvKey = options.tvKey
-            var connected = firstConnection
-            client = connected
 
             statusText = String(localized: "Checking what's already on the TV…")
-            var onTV = Set(try await connected.contentIDs())
+            var onTV = Set(try await target.list().map(\.id))
             registry.prune(host: tvKey, keepingOnly: onTV)
 
             // Everything in this batch, whether uploaded now or already there.
@@ -857,32 +858,30 @@ final class UploadCoordinator: ObservableObject {
                 log.error("Reconnecting after: \(error.localizedDescription, privacy: .public)")
                 let previousStatus = statusText
                 statusText = String(localized: "Lost the connection to the TV. Reconnecting…")
-                await connected.disconnect()
-                connected = try await FrameArtClient.connected(to: host, tvID: options.tvID)
-                client = connected
+                try await target.reconnect()
                 summary.reconnects += 1
                 statusText = previousStatus
             }
 
             /// Runs a TV command, reconnecting and trying once more if the connection dropped.
-            func withReconnect<T>(_ operation: (FrameArtClient) async throws -> T) async throws -> T {
+            func withReconnect<T>(_ operation: () async throws -> T) async throws -> T {
                 do {
-                    return try await operation(connected)
+                    return try await operation()
                 } catch let error as FrameTVError where error.isConnectionDrop {
                     try await reconnect(after: error)
-                    return try await operation(connected)
+                    return try await operation()
                 }
             }
 
             /// Uploads one photo and returns its content ID on the TV.
-            func send(_ jpeg: Data) async throws -> String {
+            func send(_ image: RenderedImage) async throws -> String {
                 do {
-                    return try await withReconnect { try await $0.upload(jpeg: jpeg, matteID: matteID) }
+                    return try await withReconnect { try await target.send(image, matteID: matteID) }
                 } catch FrameTVError.uploadNotConfirmed {
                     // Start a fresh session so a late confirmation can't be credited to the next photo,
                     // then check whether the TV saved the photo without saying so.
                     try await reconnect(after: FrameTVError.uploadNotConfirmed)
-                    let newOnTV = Set(try await connected.contentIDs()).subtracting(onTV)
+                    let newOnTV = Set(try await target.list().map(\.id)).subtracting(onTV)
                     if newOnTV.count == 1, let contentID = newOnTV.first {
                         log.info("Upload confirmed late via the content list")
                         return contentID
@@ -891,7 +890,7 @@ final class UploadCoordinator: ObservableObject {
                 } catch FrameTVError.tvError("send_image", let code) where matteID != "none" {
                     // Maybe the mat is the problem. If the photo also fails without one, report that error.
                     let rejected = matteID
-                    let contentID = try await withReconnect { try await $0.upload(jpeg: jpeg, matteID: "none") }
+                    let contentID = try await withReconnect { try await target.send(image, matteID: "none") }
                     matteID = "none"
                     summary.notes.append(String(localized: "The TV didn't accept the mat “\(Matte.displayName(rejected))” (Samsung error \(code)), so photos were uploaded without a mat."))
                     return contentID
@@ -904,7 +903,7 @@ final class UploadCoordinator: ObservableObject {
                 let snapshot = onTV
                 setStatus(item.id, .preparing)
                 return Task {
-                    try await self.prepare(item, host: tvKey, options: options, onTV: snapshot)
+                    try await self.prepare(item, host: tvKey, spec: target.renderSpec, options: options, onTV: snapshot)
                 }
             }
 
@@ -937,7 +936,7 @@ final class UploadCoordinator: ObservableObject {
                     case .alreadyOnTV(let existing):
                         if existing.matteID != matteID {
                             let mat = matteID
-                            try await withReconnect { try await $0.changeMatte(contentID: existing.contentID, matteID: mat) }
+                            try await withReconnect { try await target.setMat(mat, on: existing.contentID) }
                             registry.updateMatte(contentID: existing.contentID, matteID: matteID, for: tvKey)
                         }
                         registry.claim(contentID: existing.contentID, by: options.owner, stableKey: item.origin.stableKey, for: tvKey)
@@ -945,10 +944,10 @@ final class UploadCoordinator: ObservableObject {
                         summary.alreadyOnTV += 1
                         setStatus(item.id, .alreadyOnTV)
 
-                    case .ready(let fingerprint, let sourceFingerprint, let jpeg):
+                    case .ready(let fingerprint, let sourceFingerprint, let image):
                         setStatus(item.id, .uploading)
-                        let contentID = try await send(jpeg)
-                        bytesSent += jpeg.count
+                        let contentID = try await send(image)
+                        bytesSent += image.payload.count
 
                         // An earlier version of this photo (e.g. the old crop) is replaced by this one, unless
                         // another album or a manual upload still wants that version.
@@ -989,7 +988,7 @@ final class UploadCoordinator: ObservableObject {
             let replacedVersions = supersededIDs.filter { onTV.contains($0) && !batchIDs.contains($0) }
             if !replacedVersions.isEmpty, !options.replacePrevious {
                 statusText = String(localized: "Replacing earlier versions of re-cropped photos…")
-                try await withReconnect { try await $0.delete(contentIDs: replacedVersions) }
+                try await withReconnect { try await target.remove(replacedVersions) }
                 registry.remove(contentIDs: replacedVersions, for: tvKey)
                 onTV.subtract(replacedVersions)
                 summary.notes.append(String(localized: "Replaced \(replacedVersions.count) earlier versions of photos you re-cropped."))
@@ -1004,7 +1003,7 @@ final class UploadCoordinator: ObservableObject {
                     statusText = options.isRefresh
                         ? String(localized: "Removing \(previous.count) photos that left the album…")
                         : String(localized: "Removing \(previous.count) photos from your previous upload…")
-                    try await withReconnect { try await $0.delete(contentIDs: previous) }
+                    try await withReconnect { try await target.remove(previous) }
                     summary.removed = previous.count
                     onTV.subtract(previous)
                 }
@@ -1019,7 +1018,7 @@ final class UploadCoordinator: ObservableObject {
                 statusText = String(localized: "Updating Art Mode…")
                 if options.slideshowEnabled {
                     do {
-                        try await connected.setSlideshow(minutes: options.slideshowMinutes, shuffle: options.slideshowShuffle)
+                        try await target.setSlideshow(minutes: options.slideshowMinutes, shuffle: options.slideshowShuffle)
                         let interval = SlideshowInterval.label(for: options.slideshowMinutes)
                         summary.slideshowMessage = options.slideshowShuffle
                             ? String(localized: "Slideshow is on: My Photos changes \(interval), shuffled.")
@@ -1028,7 +1027,7 @@ final class UploadCoordinator: ObservableObject {
                         summary.notes.append(String(localized: "Couldn't start the slideshow: \(error.localizedDescription)"))
                     }
                 } else if !options.isRefresh {
-                    try? await connected.selectImage(contentID: batchIDs[0])
+                    try? await target.show(batchIDs[0])
                 }
             }
         } catch is CancellationError {
@@ -1040,7 +1039,7 @@ final class UploadCoordinator: ObservableObject {
         }
 
         nextPhoto?.cancel()
-        await client?.disconnect()
+        await connected?.finish()
         // Photos the batch never got to: say why instead of quietly resetting them.
         for item in targets {
             guard let current = items.first(where: { $0.id == item.id }),
