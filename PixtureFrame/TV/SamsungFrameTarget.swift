@@ -86,7 +86,7 @@ final class SamsungFrameTarget: DisplayTarget {
 
     func send(_ image: RenderedImage, matteID: String) async throws -> String {
         try checkUnlocked()
-        try await connected().upload(jpeg: image.payload, matteID: matteID)
+        return try await connected().upload(jpeg: image.payload, matteID: matteID)
     }
 
     func remove(_ ids: [String]) async throws {
