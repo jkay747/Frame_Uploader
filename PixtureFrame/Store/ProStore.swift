@@ -80,7 +80,9 @@ final class ProStore: ObservableObject {
         note = nil
         defer { isBusy = false }
         do {
-            switch try await purchase(product) {
+            // Ties the purchase to the PixtureFrame account that's signed in, if there is one.
+            let account = PartyCloud.shared.userID.flatMap(UUID.init(uuidString:))
+            switch try await purchase(product, options: account.map { [.appAccountToken($0)] } ?? []) {
             case .success(.verified(let transaction)):
                 await transaction.finish()
                 await refresh()
@@ -127,6 +129,7 @@ final class ProStore: ObservableObject {
         let hasPro = found.contains(Self.productID)
         if Premium.isPurchased != hasPro { UserDefaults.standard.set(hasPro, forKey: Premium.purchasedKey) }
         TVStore.shared.setExtraLocations(found.intersection(Self.locationIDs).count)
+        Task { await AccountPurchases.shared.sync() }
     }
 
     private func checkForTestBuild() async {

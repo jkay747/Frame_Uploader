@@ -54,11 +54,14 @@ struct ProView: View {
     @AppStorage(Premium.purchasedKey, store: .standard) private var purchased = false
     @AppStorage(Premium.testUnlockKey, store: .standard) private var testUnlocked = false
     @ObservedObject private var store = ProStore.shared
+    @ObservedObject private var account = AccountPurchases.shared
+    @ObservedObject private var cloud = PartyCloud.shared
     @ObservedObject private var guests = Guests.shared
     @ObservedObject private var tvStore = TVStore.shared
     @EnvironmentObject private var scheduler: RefreshScheduler
     @Environment(\.purchase) private var purchase
     @State private var confirmingLock = false
+    @State private var showingSignIn = false
 
     private var unlocked: Bool { purchased || testUnlocked }
 
@@ -139,6 +142,38 @@ struct ProView: View {
                 .buttonStyle(.link)
                 .font(.caption)
             }
+            if purchased { accountLine }
+        }
+    }
+
+    /// Whether the purchase is on the PixtureFrame account too.
+    @ViewBuilder
+    private var accountLine: some View {
+        if let email = cloud.email {
+            if account.recorded.contains(ProStore.productID) {
+                Label("Pro is on your PixtureFrame account, \(email).", systemImage: "person.crop.circle.badge.checkmark")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else if account.belongElsewhere {
+                Text("This purchase is on another PixtureFrame account. Pro still works here.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            Button("Add Pro to Your PixtureFrame Account…") { showingSignIn = true }
+                .buttonStyle(.link)
+                .font(.callout)
+                .help("Keeps a record of the purchase on your account. Pro works without it.")
+                .popover(isPresented: $showingSignIn) {
+                    Form {
+                        CloudSignInView(emailLabel: String(localized: "Your Email"))
+                        if let problem = cloud.problem {
+                            Text(problem).font(.callout).foregroundStyle(.orange)
+                        }
+                    }
+                    .formStyle(.grouped)
+                    .frame(width: 400, height: 220)
+                }
         }
     }
 

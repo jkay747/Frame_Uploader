@@ -104,6 +104,7 @@ final class PartyCloud: ObservableObject {
             do {
                 let reply = try await self.call("POST", "/auth/v1/verify", body: ["type": "email", "email": email, "token": code], authorized: false)
                 try self.takeSession(reply)
+                Task { await AccountPurchases.shared.sync() }
             } catch PartyCloudError.server(let message) where message.range(of: "expired|invalid", options: [.regularExpression, .caseInsensitive]) != nil {
                 throw PartyCloudError.server(String(localized: "That code has expired or was already used. Tapping the link in the email (on a phone, say) uses up the code. Click Send a New Code and type the new code here."))
             }
@@ -117,6 +118,7 @@ final class PartyCloud: ObservableObject {
         userID = nil
         accessToken = nil
         save()
+        Task { await AccountPurchases.shared.sync() }
     }
 
     private func takeSession(_ reply: Any) throws {
