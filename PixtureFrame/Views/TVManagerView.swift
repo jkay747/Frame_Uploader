@@ -220,6 +220,9 @@ struct TVManagerView: View {
     @State private var settingUp: FrameTV?
     @State private var removingTV: FrameTV?
     @State private var removingLocation: TVLocation?
+    @State private var unlocking: TVLocation?
+    /// Watched so the locks follow the test unlock on the Pro tab.
+    @AppStorage(Premium.testUnlockKey, store: .standard) private var testUnlocked = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -282,6 +285,11 @@ struct TVManagerView: View {
                     Label("Add Location…", systemImage: "house.badge.plus" )
                 }
                 .help("Add a place with its own Frame TVs, such as another house")
+                if !testUnlocked {
+                    Text("One location is free. Extra ones are a one-time purchase each.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
                 if let onDone {
                     Button("Done", action: onDone)
@@ -310,6 +318,9 @@ struct TVManagerView: View {
             }
             .padding(24)
             .frame(width: 500)
+        }
+        .sheet(item: $unlocking) { location in
+            LocationUnlockView(location: location) { unlocking = nil }
         }
         .confirmationDialog(
             "Remove “\(removingTV?.name ?? "")”?",
@@ -351,6 +362,10 @@ struct TVManagerView: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.green.opacity(0.2), in: Capsule())
+            }
+            if tvStore.isLocked(location.id) {
+                Button { unlocking = location } label: { Label("Unlock…", systemImage: "lock.fill") }
+                    .help("An extra location: its TVs get no photos until it's unlocked")
             }
             Spacer()
             Button(role: .destructive) {

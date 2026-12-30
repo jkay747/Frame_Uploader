@@ -22,10 +22,13 @@ struct PartyGuest: Codable, Identifiable, Hashable, Sendable {
 /// Guests can leave an email address; after the party the host saves everything to an Apple Photos
 /// album, shares it, and emails the guests the link from their own mail app.
 ///
-/// Settings and the guest list are saved in ~/Library/Application Support/FrameUploader/party-uploads.json.
+/// Every location has its own (see `Guests`); settings and the guest list are saved in party-uploads.json.
 @MainActor
 final class PartyUploads: ObservableObject {
-    static let shared = PartyUploads()
+    let locationID: UUID
+    private let guest: GuestMode
+    private let cloud: LocationParty
+
     nonisolated static let defaultPartyName = String(localized: "My Pixture Party")
 
     @Published private(set) var enabled = false
@@ -46,9 +49,6 @@ final class PartyUploads: ObservableObject {
     @Published private(set) var isSavingAlbum = false
     @Published private(set) var albumNote: String?
 
-    /// The scheduler, to put new photos on the TVs. Set when the window opens.
-    weak var scheduler: RefreshScheduler?
-
     private var token = PartyUploads.newToken()
     private var server: PartyServer?
     private var refreshTask: Task<Void, Never>?
@@ -63,43 +63,38 @@ final class PartyUploads: ObservableObject {
         var guests: [PartyGuest]
     }
 
-    nonisolated private static let fileURL = AppSupport.directory.appendingPathComponent("party-uploads.json")
-    nonisolated static let cardURL = PartyPhoto.directory.appendingPathComponent("scan-to-add-photos.png")
+    private var cardURL: URL { PartyPhoto.directory.appendingPathComponent("scan-to-add-photos-\(locationID.uuidString).png") }
 
-    init() {
-        if let saved = Self.readSaved() {
-            enabled = saved.enabled
-            showQROnTV = saved.showQROnTV
-            // Parties saved with the old default name get the new one.
-            partyName = saved.partyName == "the party" ? Self.defaultPartyName : saved.partyName
-            shareLink = saved.shareLink
-            token = saved.token
-            guests = saved.guests
-        }
-    }
-
-    nonisolated private static func readSaved() -> Saved? {
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return try? JSONDecoder().decode(Saved.self, from: data)
+    init(locationID: UUID, guest: GuestMode, cloud: LocationParty) {
+        self.locationID = locationID
+        self.guest = guest
+        self.cloud = cloud
+        guard let data = try? Data(contentsOf: LocationFiles.url(LocationFiles.partyUploads, at: locationID)),
+              let saved = try? JSONDecoder().decode(Saved.self, from: data)
+        else { return }
+        enabled = saved.enabled
+        showQROnTV = saved.showQROnTV
+        // Parties saved with the old default name get the new one.
+        partyName = saved.partyName == "the party" ? Self.defaultPartyName : saved.partyName
+        shareLink = saved.shareLink
+        token = saved.token
+        guests = saved.guests
     }
 
     private func save() {
         let saved = Saved(enabled: enabled, showQROnTV: showQROnTV, partyName: partyName, shareLink: shareLink, token: token, guests: guests)
         guard let data = try? JSONEncoder().encode(saved) else { return }
-        try? data.write(to: Self.fileURL, options: .atomic)
+        LocationFiles.write(data, LocationFiles.partyUploads, at: locationID)
     }
 
-    /// The "Scan to add your photos" picture, if it belongs on the TV now.
-    nonisolated static func cardIfShown() -> URL? {
-        guard let saved = readSaved(), saved.enabled, saved.showQROnTV,
-              FileManager.default.fileExists(atPath: cardURL.path)
-        else {
-            return nil
-        }
+    /// The "Scan to add your photos" picture, if it belongs on this location's TVs now.
+    func cardIfShown() -> URL? {
+        guard enabled, showQROnTV, FileManager.default.fileExists(atPath: cardURL.path) else { return nil }
         return cardURL
     }
 
-    private var displayName: String {
+    /// The name to show for the party, never empty.
+        var displayName: String {
         let trimmed = partyName.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? Self.defaultPartyName : trimmed
     }
@@ -119,13 +114,18 @@ final class PartyUploads: ObservableObject {
         refreshTVSoon(after: 2)
     }
 
+    /// The Mac is at this location, or it isn't known where it is.
+    var isHere: Bool {
+        let store = TVStore.shared
+        return store.location(store.currentLocationID) == nil || store.currentLocationID == locationID
+    }
+
     /// Starts or stops the upload page to match the mode: it runs only in Party mode with uploads on.
     func syncWithMode() async {
-        let wanted = enabled && GuestMode.shared.mode == .party && Premium.isUnlocked
+        let wanted = enabled && guest.mode == .party && Premium.isUnlocked
         // With a cloud party, the QR code opens the PixtureFrame guest page instead, which works
         // from anywhere; the Mac only fetches what guests send.
-        let cloud = PartyCloud.shared
-        if wanted, cloud.isSignedIn, let link = cloud.guestLink {
+        if wanted, PartyCloud.shared.isSignedIn, let link = cloud.guestLink {
             if server != nil { stopServer() }
             if uploadURL != link {
                 uploadURL = link
@@ -140,11 +140,19 @@ final class PartyUploads: ObservableObject {
             uploadURL = nil
             qrImage = nil
         }
-        if wanted, server == nil {
+        // Guests reach the page over this Mac's own network, so it only runs while the Mac is there.
+        if wanted, isHere, server == nil {
             await startServer()
-        } else if !wanted, server != nil {
+        } else if !wanted || !isHere, server != nil {
             stopServer()
         }
+    }
+
+    /// This location is going away.
+    func stop() {
+        refreshTask?.cancel()
+        stopServer()
+        try? FileManager.default.removeItem(at: cardURL)
     }
 
     /// A new secret link: the old QR code stops working.
@@ -158,8 +166,8 @@ final class PartyUploads: ObservableObject {
 
     private func startServer() async {
         problem = nil
-        let server = PartyServer(token: token) { submission in
-            await PartyUploads.shared.receive(submission)
+        let server = PartyServer(token: token) { [weak self] submission in
+            await self?.receive(submission) ?? 0
         }
         server.partyName = displayName
         do {
@@ -194,7 +202,7 @@ final class PartyUploads: ObservableObject {
     // MARK: - Receiving photos
 
     func receive(_ submission: PartyServer.Submission) async -> Int {
-        guard enabled, GuestMode.shared.mode == .party else { return 0 }
+        guard enabled, guest.mode == .party else { return 0 }
         let who = submission.guestName.isEmpty ? String(localized: "Guest") : submission.guestName
         var items: [PhotoItem] = []
         var temporary: [URL] = []
@@ -216,7 +224,7 @@ final class PartyUploads: ObservableObject {
             temporary.append(url)
             items.append(PhotoItem(origin: .file(url), name: "\(who) \(index + 1)", group: String(localized: "Party guests"), sourceID: nil))
         }
-        let failed = items.isEmpty ? 0 : await GuestMode.shared.addPartyPhotos(items)
+        let failed = items.isEmpty ? 0 : await guest.addPartyPhotos(items)
         for url in temporary { try? FileManager.default.removeItem(at: url) }
         let accepted = items.count - failed
         guard accepted > 0 else { return 0 }
@@ -240,8 +248,8 @@ final class PartyUploads: ObservableObject {
         refreshTask?.cancel()
         refreshTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
-            guard !Task.isCancelled, GuestMode.shared.mode == .party else { return }
-            self?.scheduler?.guestModeChanged()
+            guard !Task.isCancelled, let self, self.guest.mode == .party else { return }
+            Guests.shared.scheduler?.guestModeChanged(at: self.locationID)
         }
     }
 
@@ -258,7 +266,7 @@ final class PartyUploads: ObservableObject {
         let isCloud = uploadURL.scheme == "https"
         if let card = Self.card(qr: qr, partyName: displayName, cloud: isCloud),
            let data = NSBitmapImageRep(cgImage: card).representation(using: .png, properties: [:]) {
-            try? data.write(to: Self.cardURL, options: .atomic)
+            try? data.write(to: cardURL, options: .atomic)
         }
     }
 
@@ -328,7 +336,7 @@ final class PartyUploads: ObservableObject {
             albumNote = String(localized: "PixtureFrame needs access to Photos. Turn it on in System Settings › Privacy & Security › Photos.")
             return
         }
-        let photos = GuestMode.shared.partyPhotos
+        let photos = guest.partyPhotos
         guard !photos.isEmpty else {
             albumNote = String(localized: "There are no party photos yet.")
             return

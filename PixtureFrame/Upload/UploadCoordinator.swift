@@ -836,6 +836,7 @@ final class UploadCoordinator: ObservableObject {
 
         do {
             statusText = String(localized: "Connecting to \(tvStore.label(for: options.tvID))… The first time, select Allow on the TV with your remote.")
+            try SamsungFrameTarget(tvID: options.tvID).checkUnlocked()
             let target = try await connectToTV(options.tvID)
             connected = target
             // Upload history is filed under the TV, not its address.

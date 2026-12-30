@@ -18,6 +18,81 @@
       "productID" : "com.kay2ventures.FrameUploader.pro",
       "referenceName" : "PixtureFrame Pro",
       "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6A10C0E1",
+      "localizations" : [
+        {
+          "description" : "Adds one more location to PixtureFrame.",
+          "displayName" : "Extra Location",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.kay2ventures.FrameUploader.location1",
+      "referenceName" : "Extra Location 1",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6A10C0E2",
+      "localizations" : [
+        {
+          "description" : "Adds one more location to PixtureFrame.",
+          "displayName" : "Extra Location",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.kay2ventures.FrameUploader.location2",
+      "referenceName" : "Extra Location 2",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6A10C0E3",
+      "localizations" : [
+        {
+          "description" : "Adds one more location to PixtureFrame.",
+          "displayName" : "Extra Location",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.kay2ventures.FrameUploader.location3",
+      "referenceName" : "Extra Location 3",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6A10C0E4",
+      "localizations" : [
+        {
+          "description" : "Adds one more location to PixtureFrame.",
+          "displayName" : "Extra Location",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.kay2ventures.FrameUploader.location4",
+      "referenceName" : "Extra Location 4",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6A10C0E5",
+      "localizations" : [
+        {
+          "description" : "Adds one more location to PixtureFrame.",
+          "displayName" : "Extra Location",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.kay2ventures.FrameUploader.location5",
+      "referenceName" : "Extra Location 5",
+      "type" : "NonConsumable"
     }
   ],
   "settings" : {

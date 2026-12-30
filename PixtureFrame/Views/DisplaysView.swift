@@ -575,6 +575,9 @@ struct SendToDisplaysView: View {
     @AppStorage("displaySendChosen", store: .standard) private var chosenRaw = ""
     @AppStorage("displaySendSkipDuplicates", store: .standard) private var skipDuplicates = true
     @AppStorage("displaySendReplacePrevious", store: .standard) private var replacePrevious = false
+    @State private var showingInkPreview = false
+
+    private var chosenInkFrames: [SavedDisplay] { store.displays.filter { $0.isEInk && chosen.contains($0.id) } }
 
     private var chosen: Set<UUID> {
         Set(chosenRaw.split(separator: ",").compactMap { UUID(uuidString: String($0)) })
@@ -613,6 +616,11 @@ struct SendToDisplaysView: View {
             }
             HStack {
                 Button("Set Up Frames…", action: onManage)
+                if !chosenInkFrames.isEmpty {
+                    Button("Preview on E Ink…") { showingInkPreview = true }
+                        .disabled(coordinator.includedCount == 0)
+                        .help("See each photo the way the frame will show it, in its six ink colors, before sending")
+                }
                 Spacer()
                 Button("Cancel", action: onDone)
                     .keyboardShortcut(.cancelAction)
@@ -628,6 +636,9 @@ struct SendToDisplaysView: View {
         }
         .toggleStyle(.checkbox)
         .padding(20)
-        .frame(width: 460)
+        .frame(width: 520)
+        .sheet(isPresented: $showingInkPreview) {
+            EInkPreviewView(items: coordinator.items.filter(\.isIncluded), displays: chosenInkFrames) { showingInkPreview = false }
+        }
     }
 }

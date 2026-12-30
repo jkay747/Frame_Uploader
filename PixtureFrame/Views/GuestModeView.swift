@@ -2,15 +2,55 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Home, Guest and Party modes: what the TVs and the frames following them show.
+/// Home, Guest and Party modes: what the TVs and the frames following them show. Every location has its own
+/// mode, party and guest messages; with more than one, the window opens on the selected TV's.
 struct GuestModeView: View {
     var onDone: () -> Void
 
+    @EnvironmentObject private var tvStore: TVStore
+    @State private var chosen: UUID?
+
+    private var locationID: UUID { tvStore.location(chosen)?.id ?? tvStore.activeTV.locationID }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Home, Guest & Party").font(.title2.bold())
+                Text("PRO")
+                    .font(.caption2.bold())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(.tint.opacity(0.2), in: Capsule())
+                Spacer()
+                if tvStore.locations.count > 1 {
+                    Picker("Location", selection: Binding(get: { locationID }, set: { chosen = $0 })) {
+                        ForEach(tvStore.locations) { location in
+                            Text(location.name).tag(location.id)
+                        }
+                    }
+                    .fixedSize()
+                    .help("Each location has its own mode, party photos and guest messages")
+                }
+                Button("Done", action: onDone).keyboardShortcut(.defaultAction)
+            }
+            .padding()
+            LocationModeView(place: Guests.shared.at(locationID))
+                .id(locationID)
+        }
+        .frame(width: 640, height: 700)
+    }
+}
+
+/// One location's mode, party, showcase and guest messages.
+private struct LocationModeView: View {
+    let place: LocationGuests
+
     @EnvironmentObject private var scheduler: RefreshScheduler
     @EnvironmentObject private var coordinator: UploadCoordinator
-    @ObservedObject private var guest = GuestMode.shared
+    @EnvironmentObject private var tvStore: TVStore
+    @ObservedObject private var guest: GuestMode
     @ObservedObject private var index = LibraryIndex.shared
-    @ObservedObject private var party = PartyUploads.shared
+    @ObservedObject private var party: PartyUploads
     @State private var emailProblem: String?
     @AppStorage(GuestMode.unsplashKeyDefaultsKey, store: .standard) private var unsplashKey = ""
     @State private var isSwitching = false
@@ -32,19 +72,14 @@ struct GuestModeView: View {
 
     private let columns = [GridItem(.adaptive(minimum: 170), spacing: 8)]
 
+    init(place: LocationGuests) {
+        self.place = place
+        guest = place.guest
+        party = place.uploads
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("Home, Guest & Party").font(.title2.bold())
-                Text("PRO")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.tint.opacity(0.2), in: Capsule())
-                Spacer()
-                Button("Done", action: onDone).keyboardShortcut(.defaultAction)
-            }
-            .padding()
             modeBar
                 .padding(.horizontal)
                 .padding(.bottom, 12)
@@ -61,12 +96,11 @@ struct GuestModeView: View {
             switch setUp {
             case .party: partyForm
             case .guest: guestForm
-            case .host: HostWelcomeForm()
+            case .host: HostWelcomeForm(place: place)
             }
         }
-        .frame(width: 640, height: 680)
         .task {
-            if HostWelcome.shared.info.enabled || HostWelcome.shared.info.titleCardEnabled {
+            if place.host.messages.contains(where: { $0.info.enabled || $0.info.titleCardEnabled }) {
                 setUp = .host
             } else {
                 setUp = guest.mode == .guest ? .guest : .party
@@ -103,12 +137,21 @@ struct GuestModeView: View {
     private var modeDescription: String {
         switch guest.mode {
         case .home:
-            return String(localized: "The TVs show your connected albums as usual.")
+            return named(String(localized: "The TVs show your connected albums as usual."))
         case .guest:
-            return String(localized: "The TVs here and the frames that follow them show the Guest showcase, shuffled. Your albums are off the TVs until you switch back to Home. Photos you uploaded by hand aren't touched.")
+            return named(String(localized: "The TVs here and the frames that follow them show the Guest showcase, shuffled. Your albums are off the TVs until you switch back to Home. Photos you uploaded by hand aren't touched."))
         case .party:
-            return String(localized: "The TVs here and the frames that follow them show only your party photos, shuffled. Switch back to Home and your albums return. Photos you uploaded by hand aren't touched.")
+            return named(String(localized: "The TVs here and the frames that follow them show only your party photos, shuffled. Switch back to Home and your albums return. Photos you uploaded by hand aren't touched."))
         }
+    }
+
+    /// Says which location it's about when there are several, and that nothing changes until the Mac is there.
+    private func named(_ text: String) -> String {
+        guard tvStore.locations.count > 1, let location = tvStore.location(place.id) else { return text }
+        let isHere = tvStore.tvsHere.contains { $0.locationID == place.id }
+        return isHere
+            ? "\(location.name): \(text)"
+            : "\(location.name): \(text) " + String(localized: "This Mac isn't there now, so changes reach the TVs when it is.")
     }
 
     private func switchMode(_ mode: FrameMode) {
@@ -120,7 +163,7 @@ struct GuestModeView: View {
                 problem = reason
                 if mode == .party { setUp = .party } else if mode == .guest { setUp = .guest }
             } else {
-                scheduler.guestModeChanged()
+                scheduler.guestModeChanged(at: place.id)
             }
             isSwitching = false
         }
@@ -148,7 +191,7 @@ struct GuestModeView: View {
                 Text("Party photos: \(guest.partyPhotos.count)")
             }
 
-            PartyCloudSection()
+            PartyCloudSection(place: place)
             guestUploadsSection
             afterPartySection
 
@@ -175,7 +218,7 @@ struct GuestModeView: View {
                         if guest.mode == .party {
                             Task {
                                 await guest.setMode(.home)
-                                scheduler.guestModeChanged()
+                                scheduler.guestModeChanged(at: place.id)
                             }
                         }
                     }
@@ -226,6 +269,10 @@ struct GuestModeView: View {
                     }
                 } else if guest.mode != .party {
                     Text("The upload page opens when you switch to Party mode.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if !party.isHere {
+                    Text("The upload page opens when this Mac is at \(tvStore.location(place.id)?.name ?? "").")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -280,7 +327,7 @@ struct GuestModeView: View {
 
     /// In Party mode, changes go to the TVs right away.
     private func partyChanged() {
-        if guest.mode == .party { scheduler.guestModeChanged() }
+        if guest.mode == .party { scheduler.guestModeChanged(at: place.id) }
     }
 
     private func chooseFiles() {
@@ -349,7 +396,7 @@ struct GuestModeView: View {
                     Button(guest.isBuilding ? "Picking…" : (guest.showcase.isEmpty ? "Pick Photos" : "Pick New Photos")) {
                         Task {
                             await guest.rebuild()
-                            if guest.mode == .guest { scheduler.guestModeChanged() }
+                            if guest.mode == .guest { scheduler.guestModeChanged(at: place.id) }
                         }
                     }
                     .disabled(guest.isBuilding || guest.settings.themes.isEmpty)

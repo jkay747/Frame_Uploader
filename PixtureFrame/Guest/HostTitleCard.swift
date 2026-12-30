@@ -38,13 +38,24 @@ final class HostTitleCard: ObservableObject {
     }
 
     /// The title card belongs on the TVs in the current mode.
-    private func wanted(_ info: HostInfo) -> Bool {
+    private func wanted(_ info: HostInfo, on tv: FrameTV) -> Bool {
         guard info.titleCardEnabled, Premium.isUnlocked else { return false }
-        switch GuestMode.shared.mode {
+        switch Guests.shared.mode(for: tv) {
         case .guest: return true
         case .party: return info.showInParty
         case .home: return false
         }
+    }
+
+    /// The message picked for this TV, at its location.
+    private func info(for tv: FrameTV) -> HostInfo { Guests.shared.at(tv).host.message(for: tv).info }
+
+    /// This TV has another message, or another location, than the one a guest dismissed.
+    func forgetDismissal(on tv: FrameTV) {
+        tv.defaults.removeObject(forKey: Key.dismissedRound)
+        // Whatever is up now is replaced at the next check.
+        tv.defaults.removeObject(forKey: Key.shownRound)
+        tv.defaults.removeObject(forKey: Key.shownContent)
     }
 
     /// The card is on this TV now.
@@ -59,8 +70,15 @@ final class HostTitleCard: ObservableObject {
 
     /// The guest got past the card for this stay.
     func wasDismissed(on tv: FrameTV) -> Bool {
-        let info = HostWelcome.shared.info
-        return wanted(info) && info.titleRound <= dismissedRound(tv)
+        let info = info(for: tv)
+        return wanted(info, on: tv) && info.titleRound <= dismissedRound(tv)
+    }
+
+    func state(on tv: FrameTV) -> HubMessageStatus.TitleCard {
+        guard info(for: tv).titleCardEnabled else { return .off }
+        if isUp(on: tv) { return .showing }
+        if isWaiting(on: tv) { return .waiting }
+        return wasDismissed(on: tv) ? .dismissed : .later
     }
 
     /// Puts the card up, checks whether the guest got past it, or takes it down, on each of these TVs.
@@ -97,8 +115,8 @@ final class HostTitleCard: ObservableObject {
     // MARK: - Internals
 
     private func isDue(on tv: FrameTV) -> Bool {
-        let info = HostWelcome.shared.info
-        return wanted(info) && info.titleRound > dismissedRound(tv)
+        let info = info(for: tv)
+        return wanted(info, on: tv) && info.titleRound > dismissedRound(tv)
     }
 
     private func dismissedRound(_ tv: FrameTV) -> Int {
@@ -107,9 +125,9 @@ final class HostTitleCard: ObservableObject {
 
     private func check(_ tv: FrameTV) async {
         let defaults = tv.defaults
-        let info = HostWelcome.shared.info
+        let info = info(for: tv)
         let contentID = defaults.string(forKey: Key.contentID)
-        let due = wanted(info) && info.titleRound > dismissedRound(tv)
+        let due = wanted(info, on: tv) && info.titleRound > dismissedRound(tv)
 
         if !due {
             // Back to Home mode, turned off, or dismissed: make sure it's off the TV.
@@ -126,10 +144,10 @@ final class HostTitleCard: ObservableObject {
                 await lookForDismissal(tv, contentID: contentID, round: info.titleRound)
             } else {
                 // The host changed the welcome or the Wi-Fi: swap in the new card, still waiting for the guest.
-                await putUp(card, content: content, on: tv, replacing: contentID, round: info.titleRound)
+                await putUp(card, content: content, on: tv, replacing: contentID, round: info.titleRound, style: info.style)
             }
         } else {
-            await putUp(card, content: content, on: tv, replacing: contentID, round: info.titleRound)
+            await putUp(card, content: content, on: tv, replacing: contentID, round: info.titleRound, style: info.style)
         }
     }
 
@@ -139,9 +157,9 @@ final class HostTitleCard: ObservableObject {
             .joined(separator: "\u{1F}")
     }
 
-    private func putUp(_ card: HostCard, content: String, on tv: FrameTV, replacing old: String?, round: Int) async {
+    private func putUp(_ card: HostCard, content: String, on tv: FrameTV, replacing old: String?, round: Int, style: HostCardStyle) async {
         if let at = retryAt[tv.id], Date() < at { return }
-        guard let jpeg = Self.jpeg(card, style: HostWelcome.shared.info.style) else {
+        guard let jpeg = Self.jpeg(card, style: style) else {
             log.error("Couldn't draw the title card")
             return
         }

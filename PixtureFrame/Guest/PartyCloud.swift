@@ -46,20 +46,16 @@ enum PartyCloudError: LocalizedError {
     }
 }
 
-/// The PixtureFrame account (email code sign-in) and cloud parties: guests anywhere sign up on the
-/// guest page and add photos; this Mac puts them on the TVs, uploads the host's own party photos so
-/// guests see them too, and asks the service to email guests the links afterwards. A party link
-/// (pixtureframe://party/<code>) opens any party you belong to with its photos in the list.
+/// The PixtureFrame account (email code sign-in), and the requests other cloud features make with it. A party
+/// link (pixtureframe://party/<code>) opens any party you belong to with its photos in the list. The party a
+/// location hosts is in `LocationParty`.
 ///
-/// The refresh token is kept in the Keychain; the current party in party-cloud.json.
+/// The refresh token is kept in the Keychain; who is signed in, in party-cloud.json.
 @MainActor
 final class PartyCloud: ObservableObject {
     static let shared = PartyCloud()
 
     @Published private(set) var email: String?
-    @Published private(set) var party: CloudParty?
-    @Published private(set) var guests: [CloudGuest] = []
-    @Published private(set) var photoCount = 0
     @Published private(set) var isBusy = false
     @Published var problem: String?
 
@@ -68,9 +64,6 @@ final class PartyCloud: ObservableObject {
     private(set) var userID: String?
     private var accessToken: String?
     private var accessExpiry = Date.distantPast
-    private var importedPhotoIDs: Set<String> = []
-    private var uploadedKeys: Set<String> = []
-    private var pollTask: Task<Void, Never>?
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "party-cloud")
 
     private static let refreshAccount = "partyCloudRefreshToken"
@@ -79,32 +72,22 @@ final class PartyCloud: ObservableObject {
     private struct Saved: Codable {
         var email: String?
         var userID: String?
-        var party: CloudParty?
-        var importedPhotoIDs: Set<String>
-        var uploadedKeys: Set<String>
     }
 
     init() {
-        if let data = try? Data(contentsOf: Self.fileURL), let saved = try? JSONDecoder().decode(Saved.self, from: data) {
-            party = saved.party
-            importedPhotoIDs = saved.importedPhotoIDs
-            uploadedKeys = saved.uploadedKeys
-            if Keychain.read(Self.refreshAccount) != nil {
-                email = saved.email
-                userID = saved.userID
-            }
+        // The party used to be in the same file; each location takes its copy before it's written again.
+        LocationFiles.copyAppWideSetupIfNeeded()
+        if let data = try? Data(contentsOf: Self.fileURL), let saved = try? JSONDecoder().decode(Saved.self, from: data),
+           Keychain.read(Self.refreshAccount) != nil {
+            email = saved.email
+            userID = saved.userID
         }
     }
 
     private func save() {
-        let saved = Saved(email: email, userID: userID, party: party, importedPhotoIDs: importedPhotoIDs, uploadedKeys: uploadedKeys)
+        let saved = Saved(email: email, userID: userID)
         guard let data = try? JSONEncoder().encode(saved) else { return }
         try? data.write(to: Self.fileURL, options: .atomic)
-    }
-
-    /// The guest page link for the QR code.
-    var guestLink: URL? {
-        party.flatMap { URL(string: PartyCloudConfig.guestPageURL + "?p=" + $0.code) }
     }
 
     // MARK: - Signing in
@@ -121,6 +104,7 @@ final class PartyCloud: ObservableObject {
             do {
                 let reply = try await self.call("POST", "/auth/v1/verify", body: ["type": "email", "email": email, "token": code], authorized: false)
                 try self.takeSession(reply)
+                Task { await AccountPurchases.shared.sync() }
             } catch PartyCloudError.server(let message) where message.range(of: "expired|invalid", options: [.regularExpression, .caseInsensitive]) != nil {
                 throw PartyCloudError.server(String(localized: "That code has expired or was already used. Tapping the link in the email (on a phone, say) uses up the code. Click Send a New Code and type the new code here."))
             }
@@ -128,14 +112,13 @@ final class PartyCloud: ObservableObject {
     }
 
     func signOut() {
-        stopPolling()
+        Guests.shared.leaveCloudParties()
         Keychain.delete(Self.refreshAccount)
         email = nil
         userID = nil
         accessToken = nil
-        party = nil
-        guests = []
         save()
+        Task { await AccountPurchases.shared.sync() }
     }
 
     private func takeSession(_ reply: Any) throws {
@@ -184,155 +167,12 @@ final class PartyCloud: ObservableObject {
         return (token, userID)
     }
 
-    // MARK: - Hosting a party
+    // MARK: - Opening a party link
 
-    func startParty(named name: String) async {
-        await run {
-            let code = String((0..<8).map { _ in Array("abcdefghjkmnpqrstuvwxyz23456789").randomElement()! })
-            let reply = try await self.call("POST", "/rest/v1/parties", body: ["code": code, "name": name], prefer: "return=representation")
-            guard let row = (reply as? [[String: Any]])?.first, let party = Self.party(from: row) else {
-                throw PartyCloudError.server(String(localized: "The party couldn't be created."))
-            }
-            self.party = party
-            self.importedPhotoIDs = []
-            self.uploadedKeys = []
-            self.save()
-        }
-        startPolling()
-    }
-
-    /// Forgets the party on this Mac. It stays in the service so guests keep their link.
-    func leaveParty() {
-        stopPolling()
-        party = nil
-        guests = []
-        photoCount = 0
-        save()
-    }
-
-    func setUploadsOpen(_ open: Bool) async {
-        guard let id = party?.id else { return }
-        await run {
-            _ = try await self.call("PATCH", "/rest/v1/parties?id=eq.\(id)", body: ["uploads_open": open])
-            self.party?.uploadsOpen = open
-            self.save()
-        }
-    }
-
-    private static let guestPhotoName = String(localized: "Guest photo", comment: "A photo a party guest sent, followed by its number")
-
-    /// Photos from guests are already in the party, so they aren't uploaded to it again. The English name is
-    /// checked too, in case the app's language changed since they came in.
-    private static func isFromGuest(_ name: String) -> Bool {
-        name.hasPrefix(guestPhotoName) || name.hasPrefix("Guest photo")
-    }
-
-    func emailGuests(message: String) async -> String {
-        guard let id = party?.id else { return String(localized: "Start a cloud party first.") }
-        var result = ""
-        await run {
-            let reply = try await self.call("POST", "/functions/v1/party-email", body: ["party_id": id, "message": message])
-            let sent = ((reply as? [String: Any])?["sent"] as? Int) ?? 0
-            result = sent == 0 ? String(localized: "No guest asked for the link yet.") : String(localized: "Emailed \(sent) guests.")
-        }
-        return problem ?? result
-    }
-
-    // MARK: - Keeping the TV and the service in step
-
-    /// While a cloud party is on and the TVs are in Party mode: every 20 seconds, new guest photos
-    /// come down and go up on the TVs, and the host's own party photos go up to the service.
-    func startPolling() {
-        guard pollTask == nil, party != nil, PartyCloudConfig.isConfigured else { return }
-        pollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                await self?.syncOnce()
-                try? await Task.sleep(for: .seconds(20))
-            }
-        }
-    }
-
-    func stopPolling() {
-        pollTask?.cancel()
-        pollTask = nil
-    }
-
-    private func syncOnce() async {
-        guard let party, isSignedIn else { return }
-        do {
-            try await downloadNewGuestPhotos(party)
-            try await uploadHostPhotos(party)
-            let guestRows = try await call("GET", "/rest/v1/party_guests?party_id=eq.\(party.id)&select=user_id,name,email,wants_link")
-            guests = (guestRows as? [[String: Any]] ?? []).map {
-                CloudGuest(
-                    userID: $0["user_id"] as? String ?? UUID().uuidString,
-                    name: $0["name"] as? String ?? "",
-                    email: $0["email"] as? String ?? "",
-                    wantsLink: $0["wants_link"] as? Bool ?? false
-                )
-            }
-            problem = nil
-        } catch {
-            problem = error.localizedDescription
-        }
-    }
-
-    private func photoRows(_ party: CloudParty) async throws -> [[String: Any]] {
+    func photoRows(_ party: CloudParty) async throws -> [[String: Any]] {
         let reply = try await call("GET", "/rest/v1/party_photos?party_id=eq.\(party.id)&hidden=eq.false&select=id,storage_path,uploader_id&order=created_at")
         return reply as? [[String: Any]] ?? []
     }
-
-    private func downloadNewGuestPhotos(_ party: CloudParty) async throws {
-        let rows = try await photoRows(party)
-        photoCount = rows.count
-        var items: [PhotoItem] = []
-        var temporary: [URL] = []
-        var newIDs: [String] = []
-        for row in rows {
-            guard let id = row["id"] as? String, let path = row["storage_path"] as? String,
-                  !importedPhotoIDs.contains(id), (row["uploader_id"] as? String) != userID
-            else {
-                continue
-            }
-            let data = try await download(path)
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + Self.fileExtension(of: data))
-            try data.write(to: url)
-            temporary.append(url)
-            items.append(PhotoItem(origin: .file(url), name: "\(Self.guestPhotoName) \(importedPhotoIDs.count + items.count + 1)", group: String(localized: "Party guests"), sourceID: nil))
-            newIDs.append(id)
-        }
-        guard !items.isEmpty else { return }
-        await GuestMode.shared.addPartyPhotos(items)
-        for url in temporary { try? FileManager.default.removeItem(at: url) }
-        importedPhotoIDs.formUnion(newIDs)
-        save()
-        PartyUploads.shared.refreshTVSoon(after: 5)
-    }
-
-    /// Puts the host's own party photos in the service, so the guests' gallery and party links have them.
-    private func uploadHostPhotos(_ party: CloudParty) async throws {
-        let pending = GuestMode.shared.partyPhotos.filter { !uploadedKeys.contains($0.key) && !Self.isFromGuest($0.name) }
-        for photo in pending.prefix(10) {
-            let origin: PhotoOrigin
-            switch photo.source {
-            case .library(let identifier): origin = .library(identifier)
-            case .file(let fileName): origin = .file(GuestMode.partyURL(fileName))
-            }
-            guard let original = try? await PhotoLoader.data(for: origin),
-                  let jpeg = await Task.detached(priority: .utility, operation: { Self.jpeg(from: original) }).value
-            else {
-                uploadedKeys.insert(photo.key)
-                continue
-            }
-            let path = "\(party.id)/\(UUID().uuidString).jpg"
-            _ = try await call("POST", "/storage/v1/object/party-photos/\(path)", data: jpeg, contentType: "image/jpeg")
-            _ = try await call("POST", "/rest/v1/party_photos", body: ["party_id": party.id, "storage_path": path])
-            uploadedKeys.insert(photo.key)
-            save()
-        }
-    }
-
-    // MARK: - Opening a party link
 
     /// Joins the party with this code and downloads its photos, for the main list.
     func openParty(code: String) async -> (name: String, urls: [URL])? {
@@ -361,7 +201,7 @@ final class PartyCloud: ObservableObject {
 
     // MARK: - Requests
 
-    private func run(_ work: () async throws -> Void) async {
+    func run(_ work: () async throws -> Void) async {
         guard PartyCloudConfig.isConfigured else {
             problem = PartyCloudError.notConfigured.localizedDescription
             return
@@ -377,7 +217,7 @@ final class PartyCloud: ObservableObject {
         }
     }
 
-    private func download(_ path: String) async throws -> Data {
+    func download(_ path: String) async throws -> Data {
         let token = try await validToken()
         var request = URLRequest(url: URL(string: PartyCloudConfig.supabaseURL + "/storage/v1/object/authenticated/party-photos/" + path)!)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -424,9 +264,201 @@ final class PartyCloud: ObservableObject {
         return json
     }
 
-    private static func party(from row: [String: Any]) -> CloudParty? {
+    static func party(from row: [String: Any]) -> CloudParty? {
         guard let id = row["id"] as? String, let code = row["code"] as? String else { return nil }
         return CloudParty(id: id, code: code, name: row["name"] as? String ?? PartyUploads.defaultPartyName, uploadsOpen: row["uploads_open"] as? Bool ?? true)
+    }
+}
+
+/// The cloud party one location hosts: guests anywhere sign up on the guest page and add photos; this Mac puts
+/// them on that location's TVs, uploads the host's own party photos so guests see them too, and asks the service
+/// to email guests the links afterwards. Saved in the location's party-cloud.json.
+@MainActor
+final class LocationParty: ObservableObject {
+    let locationID: UUID
+    private let guest: GuestMode
+    /// Set right after both are made.
+    weak var uploads: PartyUploads?
+
+    @Published private(set) var party: CloudParty?
+    @Published private(set) var guests: [CloudGuest] = []
+    @Published private(set) var photoCount = 0
+    /// What went wrong the last time guests' photos were fetched.
+    @Published private(set) var problem: String?
+
+    private var importedPhotoIDs: Set<String> = []
+    private var uploadedKeys: Set<String> = []
+    private var pollTask: Task<Void, Never>?
+    private var account: PartyCloud { .shared }
+
+    private struct Saved: Codable {
+        var party: CloudParty?
+        var importedPhotoIDs: Set<String>
+        var uploadedKeys: Set<String>
+    }
+
+    init(locationID: UUID, guest: GuestMode) {
+        self.locationID = locationID
+        self.guest = guest
+        guard let data = try? Data(contentsOf: LocationFiles.url(LocationFiles.partyCloud, at: locationID)),
+              let saved = try? JSONDecoder().decode(Saved.self, from: data)
+        else { return }
+        party = saved.party
+        importedPhotoIDs = saved.importedPhotoIDs
+        uploadedKeys = saved.uploadedKeys
+    }
+
+    private func save() {
+        guard let data = try? JSONEncoder().encode(Saved(party: party, importedPhotoIDs: importedPhotoIDs, uploadedKeys: uploadedKeys)) else { return }
+        LocationFiles.write(data, LocationFiles.partyCloud, at: locationID)
+    }
+
+    /// The guest page link for the QR code.
+    var guestLink: URL? {
+        party.flatMap { URL(string: PartyCloudConfig.guestPageURL + "?p=" + $0.code) }
+    }
+
+    // MARK: - Hosting a party
+
+    func startParty(named name: String) async {
+        await account.run {
+            let code = String((0..<8).map { _ in Array("abcdefghjkmnpqrstuvwxyz23456789").randomElement()! })
+            let reply = try await account.call("POST", "/rest/v1/parties", body: ["code": code, "name": name], prefer: "return=representation")
+            guard let row = (reply as? [[String: Any]])?.first, let party = PartyCloud.party(from: row) else {
+                throw PartyCloudError.server(String(localized: "The party couldn't be created."))
+            }
+            self.party = party
+            self.importedPhotoIDs = []
+            self.uploadedKeys = []
+            self.save()
+        }
+        startPolling()
+    }
+
+    /// Forgets the party on this Mac. It stays in the service so guests keep their link.
+    func leaveParty() {
+        stopPolling()
+        party = nil
+        guests = []
+        photoCount = 0
+        save()
+    }
+
+    func setUploadsOpen(_ open: Bool) async {
+        guard let id = party?.id else { return }
+        await account.run {
+            _ = try await account.call("PATCH", "/rest/v1/parties?id=eq.\(id)", body: ["uploads_open": open])
+            self.party?.uploadsOpen = open
+            self.save()
+        }
+    }
+
+    private static let guestPhotoName = String(localized: "Guest photo", comment: "A photo a party guest sent, followed by its number")
+
+    /// Photos from guests are already in the party, so they aren't uploaded to it again. The English name is
+    /// checked too, in case the app's language changed since they came in.
+    private static func isFromGuest(_ name: String) -> Bool {
+        name.hasPrefix(guestPhotoName) || name.hasPrefix("Guest photo")
+    }
+
+    func emailGuests(message: String) async -> String {
+        guard let id = party?.id else { return String(localized: "Start a cloud party first.") }
+        var result = ""
+        await account.run {
+            let reply = try await account.call("POST", "/functions/v1/party-email", body: ["party_id": id, "message": message])
+            let sent = ((reply as? [String: Any])?["sent"] as? Int) ?? 0
+            result = sent == 0 ? String(localized: "No guest asked for the link yet.") : String(localized: "Emailed \(sent) guests.")
+        }
+        return account.problem ?? result
+    }
+
+    // MARK: - Keeping the TV and the service in step
+
+    /// While a cloud party is on and the TVs are in Party mode: every 20 seconds, new guest photos
+    /// come down and go up on the TVs, and the host's own party photos go up to the service.
+    func startPolling() {
+        guard pollTask == nil, party != nil, PartyCloudConfig.isConfigured else { return }
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.syncOnce()
+                try? await Task.sleep(for: .seconds(20))
+            }
+        }
+    }
+
+    func stopPolling() {
+        pollTask?.cancel()
+        pollTask = nil
+    }
+
+    private func syncOnce() async {
+        guard let party, account.isSignedIn else { return }
+        do {
+            try await downloadNewGuestPhotos(party)
+            try await uploadHostPhotos(party)
+            let guestRows = try await account.call("GET", "/rest/v1/party_guests?party_id=eq.\(party.id)&select=user_id,name,email,wants_link")
+            guests = (guestRows as? [[String: Any]] ?? []).map {
+                CloudGuest(
+                    userID: $0["user_id"] as? String ?? UUID().uuidString,
+                    name: $0["name"] as? String ?? "",
+                    email: $0["email"] as? String ?? "",
+                    wantsLink: $0["wants_link"] as? Bool ?? false
+                )
+            }
+            problem = nil
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    private func downloadNewGuestPhotos(_ party: CloudParty) async throws {
+        let rows = try await account.photoRows(party)
+        photoCount = rows.count
+        var items: [PhotoItem] = []
+        var temporary: [URL] = []
+        var newIDs: [String] = []
+        for row in rows {
+            guard let id = row["id"] as? String, let path = row["storage_path"] as? String,
+                  !importedPhotoIDs.contains(id), (row["uploader_id"] as? String) != account.userID
+            else {
+                continue
+            }
+            let data = try await account.download(path)
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + Self.fileExtension(of: data))
+            try data.write(to: url)
+            temporary.append(url)
+            items.append(PhotoItem(origin: .file(url), name: "\(Self.guestPhotoName) \(importedPhotoIDs.count + items.count + 1)", group: String(localized: "Party guests"), sourceID: nil))
+            newIDs.append(id)
+        }
+        guard !items.isEmpty else { return }
+        await guest.addPartyPhotos(items)
+        for url in temporary { try? FileManager.default.removeItem(at: url) }
+        importedPhotoIDs.formUnion(newIDs)
+        save()
+        uploads?.refreshTVSoon(after: 5)
+    }
+
+    /// Puts the host's own party photos in the service, so the guests' gallery and party links have them.
+    private func uploadHostPhotos(_ party: CloudParty) async throws {
+        let pending = guest.partyPhotos.filter { !uploadedKeys.contains($0.key) && !Self.isFromGuest($0.name) }
+        for photo in pending.prefix(10) {
+            let origin: PhotoOrigin
+            switch photo.source {
+            case .library(let identifier): origin = .library(identifier)
+            case .file(let fileName): origin = .file(GuestMode.partyURL(fileName))
+            }
+            guard let original = try? await PhotoLoader.data(for: origin),
+                  let jpeg = await Task.detached(priority: .utility, operation: { Self.jpeg(from: original) }).value
+            else {
+                uploadedKeys.insert(photo.key)
+                continue
+            }
+            let path = "\(party.id)/\(UUID().uuidString).jpg"
+            _ = try await account.call("POST", "/storage/v1/object/party-photos/\(path)", data: jpeg, contentType: "image/jpeg")
+            _ = try await account.call("POST", "/rest/v1/party_photos", body: ["party_id": party.id, "storage_path": path])
+            uploadedKeys.insert(photo.key)
+            save()
+        }
     }
 
     nonisolated private static func fileExtension(of data: Data) -> String {

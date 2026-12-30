@@ -27261,34 +27261,6 @@
         }
       }
     },
-    "No Pro purchase was found for this Apple Account." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Für diesen Apple Account wurde kein Pro-Kauf gefunden."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se ha encontrado ninguna compra de Pro para esta cuenta de Apple."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun achat de Pro n'a été trouvé pour ce compte Apple."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessun acquisto di Pro trovato per questo account Apple."
-          }
-        }
-      }
-    },
     "No Smart Folders yet" : {
       "localizations" : {
         "fr" : {
@@ -34043,34 +34015,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arte de dominio público"
-          }
-        }
-      }
-    },
-    "Purchasing isn't built yet, so this is free for now." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'achat n'est pas encore disponible : c'est gratuit pour l'instant."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'acquisto non è ancora disponibile, quindi per ora è gratis."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Kauf ist noch nicht eingebaut, daher ist es vorerst kostenlos."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La compra aún no está disponible, así que por ahora es gratis."
           }
         }
       }
@@ -42817,34 +42761,6 @@
         }
       }
     },
-    "Switch back to Home mode first" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repassez d'abord en mode Maison"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Torna prima alla modalità Casa"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wechsle zuerst zurück zu „Zuhause“"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vuelve antes al modo Casa"
-          }
-        }
-      }
-    },
     "Switch the TVs between Home (your albums), Guest (scenery with no faces) and Party (only the photos you pick for an event)" : {
       "localizations" : {
         "fr" : {
@@ -45369,34 +45285,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L'acquisto non è andato a buon fine: %@"
-          }
-        }
-      }
-    },
-    "The purchase is waiting for approval. Pro unlocks by itself once it's approved." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Kauf wartet auf Genehmigung. Pro wird danach von selbst freigeschaltet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La compra está pendiente de aprobación. Pro se desbloquea solo cuando se apruebe."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'achat attend une approbation. Pro se déverrouille automatiquement une fois l'achat approuvé."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'acquisto è in attesa di approvazione. Pro si sblocca da solo quando viene approvato."
           }
         }
       }
@@ -54495,6 +54383,2078 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "…apps.googleusercontent.com"
+          }
+        }
+      }
+    },
+    "Message %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachricht %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensaje %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggio %lld"
+          }
+        }
+      }
+    },
+    "The purchase is waiting for approval. It unlocks by itself once it's approved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kauf wartet auf Genehmigung. Danach wird er von selbst freigeschaltet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La compra está pendiente de aprobación. Se desbloquea sola cuando se apruebe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'achat est en attente d'approbation. Le déverrouillage se fera tout seul une fois l'achat approuvé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'acquisto è in attesa di approvazione. Si sblocca da solo quando viene approvato."
+          }
+        }
+      }
+    },
+    "No purchase was found for this Apple Account." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diesen Apple Account wurde kein Kauf gefunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró ninguna compra para esta cuenta de Apple."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun achat trouvé pour ce compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun acquisto trovato per questo Account Apple."
+          }
+        }
+      }
+    },
+    "“%@” is an extra location that isn't unlocked yet. Unlock it in TVs & Locations to put photos on its TVs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist ein zusätzlicher Standort, der noch nicht freigeschaltet ist. Schalte ihn unter „Fernseher & Standorte“ frei, um Fotos auf seine Fernseher zu bringen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» es una ubicación adicional que aún no está desbloqueada. Desbloquéala en TV y ubicaciones para poner fotos en sus TV."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est un lieu supplémentaire qui n'est pas encore déverrouillé. Déverrouillez-le dans TV et lieux pour mettre des photos sur ses TV."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è una posizione extra non ancora sbloccata. Sbloccala in TV e posizioni per mettere foto sulle sue TV."
+          }
+        }
+      }
+    },
+    "Preview on E Ink…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Ink-Vorschau…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa en E Ink…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu en E Ink…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima E Ink…"
+          }
+        }
+      }
+    },
+    "See each photo the way the frame will show it, in its six ink colors, before sending" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Foto vor dem Senden so sehen, wie der Rahmen es zeigt: in seinen sechs Tintenfarben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver cada foto como la mostrará el marco, en sus seis colores de tinta, antes de enviarla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir chaque photo telle que le cadre l'affichera, dans ses six couleurs d'encre, avant l'envoi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda ogni foto come la mostrerà la cornice, nei suoi sei colori di inchiostro, prima di inviarla"
+          }
+        }
+      }
+    },
+    "Unlock “%@”…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ freischalten…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquear «%@»…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouiller « %@ »…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sblocca “%@”…"
+          }
+        }
+      }
+    },
+    "An extra location: its TVs get no photos until it's unlocked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein zusätzlicher Standort: Seine Fernseher bekommen erst Fotos, wenn er freigeschaltet ist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una ubicación adicional: sus TV no reciben fotos hasta que se desbloquee"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un lieu supplémentaire : ses TV ne reçoivent pas de photos tant qu'il n'est pas déverrouillé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una posizione extra: le sue TV non ricevono foto finché non viene sbloccata"
+          }
+        }
+      }
+    },
+    "Previews show the six ink colors %@ will display. Right-click a photo for a larger preview, click it to leave it out, or use the menu under it to change how it fits." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Vorschauen zeigen die sechs Tintenfarben, die %@ darstellt. Rechtsklicke auf ein Foto für eine größere Vorschau, klicke darauf, um es auszulassen, oder ändere im Menü darunter, wie es eingepasst wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las vistas previas muestran los seis colores de tinta que mostrará %@. Haz clic derecho en una foto para verla más grande, haz clic para dejarla fuera o usa el menú de abajo para cambiar cómo se ajusta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les aperçus montrent les six couleurs d'encre que %@ affichera. Faites un clic droit sur une photo pour un aperçu plus grand, cliquez dessus pour l'exclure ou utilisez le menu en dessous pour changer son cadrage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le anteprime mostrano i sei colori di inchiostro che %@ visualizzerà. Fai clic destro su una foto per un'anteprima più grande, fai clic per escluderla o usa il menu sotto per cambiare come si adatta."
+          }
+        }
+      }
+    },
+    "E Ink Preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Ink-Vorschau"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista previa E Ink"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu E Ink"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anteprima E Ink"
+          }
+        }
+      }
+    },
+    "Frame" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rahmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cornice"
+          }
+        }
+      }
+    },
+    "The photo in the frame's six ink colors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Foto in den sechs Tintenfarben des Rahmens"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La foto en los seis colores de tinta del marco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La photo dans les six couleurs d'encre du cadre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La foto nei sei colori di inchiostro della cornice"
+          }
+        }
+      }
+    },
+    "This is the picture the frame gets, made from its six inks: black, white, yellow, red, blue and green. Colors look softer than on this screen's photos, and fine dots blend together from a few steps away." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Bild bekommt der Rahmen, zusammengesetzt aus seinen sechs Tinten: Schwarz, Weiß, Gelb, Rot, Blau und Grün. Die Farben wirken weicher als bei Fotos auf diesem Bildschirm, und die feinen Punkte verschmelzen aus ein paar Schritten Entfernung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta es la imagen que recibe el marco, hecha con sus seis tintas: negro, blanco, amarillo, rojo, azul y verde. Los colores se ven más suaves que en las fotos de esta pantalla, y los puntos finos se funden a unos pasos de distancia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voici l'image que reçoit le cadre, composée de ses six encres : noir, blanc, jaune, rouge, bleu et vert. Les couleurs sont plus douces que sur les photos à l'écran, et les petits points se fondent à quelques pas de distance."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa è l'immagine che riceve la cornice, composta dai suoi sei inchiostri: nero, bianco, giallo, rosso, blu e verde. I colori sono più tenui delle foto su questo schermo e i puntini si fondono a qualche passo di distanza."
+          }
+        }
+      }
+    },
+    "Previous photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriges Foto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto anterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo précédente"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto precedente"
+          }
+        }
+      }
+    },
+    "Next photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächstes Foto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto siguiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo suivante"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto successiva"
+          }
+        }
+      }
+    },
+    "Not reported yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht gemeldet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún sin datos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas encore signalé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ancora segnalato"
+          }
+        }
+      }
+    },
+    "As of %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos de: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati di: %@"
+          }
+        }
+      }
+    },
+    "Hub offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub offline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub sin conexión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub hors ligne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hub offline"
+          }
+        }
+      }
+    },
+    "Live · not answering" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live · antwortet nicht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En directo · no responde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En direct · ne répond pas"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal vivo · non risponde"
+          }
+        }
+      }
+    },
+    "Live" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En directo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En direct"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal vivo"
+          }
+        }
+      }
+    },
+    "The hub “%@” hasn't checked in yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Hub „%@“ hat sich noch nicht gemeldet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El hub «%@» aún no se ha conectado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hub « %@ » ne s'est pas encore manifesté"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'hub “%@” non si è ancora collegato"
+          }
+        }
+      }
+    },
+    "The hub “%@” last checked in %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Hub „%@“ hat sich zuletzt gemeldet: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última conexión del hub «%@»: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernier signe du hub « %@ » : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultimo collegamento dell'hub “%@”: %@"
+          }
+        }
+      }
+    },
+    "The hub “%@” is running, but the TV didn't answer it: asleep or off Wi-Fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Hub „%@“ läuft, aber der Fernseher hat nicht geantwortet: im Stand-by oder nicht im WLAN"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El hub «%@» funciona, pero la TV no le respondió: en reposo o sin Wi-Fi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hub « %@ » fonctionne, mais la TV ne lui a pas répondu : en veille ou hors du Wi-Fi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'hub “%@” è attivo, ma la TV non gli ha risposto: in standby o fuori dal Wi-Fi"
+          }
+        }
+      }
+    },
+    "Reported by the hub “%@” about once a minute" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Hub „%@“ etwa einmal pro Minute gemeldet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El hub «%@» lo comunica más o menos cada minuto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signalé par le hub « %@ » environ une fois par minute"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnalato dall'hub “%@” circa una volta al minuto"
+          }
+        }
+      }
+    },
+    "Changes every TV at “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändert alle Fernseher bei „%@“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia todas las TV de «%@»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change toutes les TV de « %@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia tutte le TV di “%@”"
+          }
+        }
+      }
+    },
+    "From the hub “%@”. %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Hub „%@“. %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del hub «%@». %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hub « %@ ». %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dall'hub “%@”. %@."
+          }
+        }
+      }
+    },
+    "The hub “%@” isn't checking in, so this is what this Mac last saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Hub „%@“ meldet sich nicht, daher siehst du, was dieser Mac zuletzt gesichert hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El hub «%@» no se conecta, así que esto es lo último que guardó este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hub « %@ » ne donne pas signe : voici ce que ce Mac a enregistré en dernier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'hub “%@” non si collega, quindi questi sono gli ultimi dati salvati da questo Mac."
+          }
+        }
+      }
+    },
+    "The hub “%@” isn't checking in, so this is its last report. %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Hub „%@“ meldet sich nicht, daher siehst du seinen letzten Bericht. %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El hub «%@» no se conecta, así que este es su último informe. %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hub « %@ » ne donne pas signe : voici son dernier rapport. %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'hub “%@” non si collega, quindi questo è il suo ultimo rapporto. %@."
+          }
+        }
+      }
+    },
+    "Pictures on the TV" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder auf dem Fernseher"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imágenes en la TV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images sur la TV"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immagini sulla TV"
+          }
+        }
+      }
+    },
+    "Connected albums" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbundene Alben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Álbumes conectados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Albums connectés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album collegati"
+          }
+        }
+      }
+    },
+    "Frames that follow it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rahmen, die ihm folgen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcos que la siguen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadres qui la suivent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cornici che la seguono"
+          }
+        }
+      }
+    },
+    "%@, shuffled" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, zufällig"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, en orden aleatorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, en ordre aléatoire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in ordine casuale"
+          }
+        }
+      }
+    },
+    "Message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachricht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensaje"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggio"
+          }
+        }
+      }
+    },
+    "The hub keeps the full text and the Wi-Fi password to itself." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Hub behält den vollständigen Text und das WLAN-Passwort für sich."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El hub no comparte el texto completo ni la contraseña del Wi-Fi."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le hub garde pour lui le texte complet et le mot de passe Wi-Fi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'hub tiene per sé il testo completo e la password del Wi-Fi."
+          }
+        }
+      }
+    },
+    "This hub doesn't report guest messages yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Hub meldet noch keine Gästenachrichten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este hub aún no informa de los mensajes para invitados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce hub ne signale pas encore les messages aux invités"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo hub non segnala ancora i messaggi per gli ospiti"
+          }
+        }
+      }
+    },
+    "Update PixtureFrame on the hub to see them here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiere PixtureFrame auf dem Hub, um sie hier zu sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualiza PixtureFrame en el hub para verlos aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettez PixtureFrame à jour sur le hub pour les voir ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna PixtureFrame sull'hub per vederli qui."
+          }
+        }
+      }
+    },
+    "Turn them on at the hub, in Home, Guest & Party → Host." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schalte sie auf dem Hub unter „Zuhause, Gast & Party“ → „Gastgeber“ ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actívalas en el hub, en Casa, Invitado y Fiesta → Anfitrión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez-les sur le hub, dans Maison, Invité et Fête → Hôte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivale sull'hub, in Casa, Ospite e Festa → Host."
+          }
+        }
+      }
+    },
+    "Guests" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gäste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invités"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ospiti"
+          }
+        }
+      }
+    },
+    "This hub doesn't report parties yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Hub meldet noch keine Partys"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este hub aún no informa de las fiestas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce hub ne signale pas encore les fêtes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo hub non segnala ancora le feste"
+          }
+        }
+      }
+    },
+    "Pick party photos at the hub, in Home, Guest & Party → Party." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Partyfotos auf dem Hub unter „Zuhause, Gast & Party“ → „Party“ aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige las fotos de la fiesta en el hub, en Casa, Invitado y Fiesta → Fiesta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez les photos de la fête sur le hub, dans Maison, Invité et Fête → Fête."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli le foto della festa sull'hub, in Casa, Ospite e Festa → Festa."
+          }
+        }
+      }
+    },
+    "%@ (hub)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Hub)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (hub)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (hub)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (hub)"
+          }
+        }
+      }
+    },
+    "This Mac's last copy of the pictures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Kopie der Bilder auf diesem Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última copia de las imágenes en este Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière copie des images sur ce Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultima copia delle immagini su questo Mac"
+          }
+        }
+      }
+    },
+    "Each location has its own mode, party photos and guest messages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Standort hat seinen eigenen Modus, eigene Partyfotos und Gästenachrichten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada ubicación tiene su propio modo, sus fotos de fiesta y sus mensajes para invitados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque lieu a son mode, ses photos de fête et ses messages aux invités"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni posizione ha la sua modalità, le sue foto della festa e i suoi messaggi per gli ospiti"
+          }
+        }
+      }
+    },
+    "This Mac isn't there now, so changes reach the TVs when it is." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac ist gerade nicht dort. Änderungen erreichen die Fernseher, sobald er es ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este Mac no está allí ahora, así que los cambios llegarán a las TV cuando lo esté."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce Mac n'y est pas en ce moment : les changements arriveront sur les TV quand il y sera."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo Mac ora non è lì, quindi le modifiche arriveranno sulle TV quando ci sarà."
+          }
+        }
+      }
+    },
+    "The upload page opens when this Mac is at %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Upload-Seite öffnet sich, wenn dieser Mac an diesem Standort ist: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La página de subida se abre cuando este Mac está en esta ubicación: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page d'envoi s'ouvre quand ce Mac est à cet endroit : %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pagina di caricamento si apre quando questo Mac è in questa posizione: %@."
+          }
+        }
+      }
+    },
+    "Allow multiple messages at this location" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Nachrichten an diesem Standort erlauben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir varios mensajes en esta ubicación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser plusieurs messages dans ce lieu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti più messaggi in questa posizione"
+          }
+        }
+      }
+    },
+    "Message to edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu bearbeitende Nachricht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensaje que editar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message à modifier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggio da modificare"
+          }
+        }
+      }
+    },
+    "Message name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name der Nachricht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre del mensaje"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom du message"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome del messaggio"
+          }
+        }
+      }
+    },
+    "Upstairs guests" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gäste oben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitados de arriba"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invités de l'étage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ospiti del piano di sopra"
+          }
+        }
+      }
+    },
+    "Add a Message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachricht hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir un mensaje"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un message"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi un messaggio"
+          }
+        }
+      }
+    },
+    "Starts from a copy of this message, without the guest's name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beginnt mit einer Kopie dieser Nachricht, ohne den Namen des Gastes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parte de una copia de este mensaje, sin el nombre del invitado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part d'une copie de ce message, sans le nom de l'invité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parte da una copia di questo messaggio, senza il nome dell'ospite"
+          }
+        }
+      }
+    },
+    "Remove This Message…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Nachricht entfernen…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar este mensaje…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer ce message…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi questo messaggio…"
+          }
+        }
+      }
+    },
+    "%@ shows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ zeigt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ muestra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ affiche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mostra"
+          }
+        }
+      }
+    },
+    "Messages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachrichten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensajes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggi"
+          }
+        }
+      }
+    },
+    "Everything below belongs to the message being edited. Frames that follow a TV show that TV's message." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles darunter gehört zu der Nachricht, die du bearbeitest. Rahmen, die einem Fernseher folgen, zeigen dessen Nachricht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo lo de abajo pertenece al mensaje que estás editando. Los marcos que siguen a una TV muestran el mensaje de esa TV."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout ce qui suit concerne le message en cours de modification. Les cadres qui suivent une TV affichent le message de cette TV."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto ciò che segue riguarda il messaggio in modifica. Le cornici che seguono una TV mostrano il messaggio di quella TV."
+          }
+        }
+      }
+    },
+    "Every TV at this location shows the same message. Allow several to give each TV its own, such as one for each suite." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Fernseher an diesem Standort zeigen dieselbe Nachricht. Erlaube mehrere, damit jeder Fernseher seine eigene bekommt, zum Beispiel eine pro Suite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las TV de esta ubicación muestran el mismo mensaje. Permite varios para dar a cada TV el suyo, por ejemplo uno por suite."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les TV de ce lieu affichent le même message. Autorisez-en plusieurs pour donner à chaque TV le sien, par exemple un par suite."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutte le TV di questa posizione mostrano lo stesso messaggio. Consentine più di uno per dare a ogni TV il suo, ad esempio uno per ogni suite."
+          }
+        }
+      }
+    },
+    "Remove this message?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Nachricht entfernen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quitar este mensaje?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer ce message ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovere questo messaggio?"
+          }
+        }
+      }
+    },
+    "Remove Message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachricht entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar mensaje"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le message"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi messaggio"
+          }
+        }
+      }
+    },
+    "TVs that show it go back to the first message." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fernseher, die sie zeigen, wechseln zurück zur ersten Nachricht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las TV que lo muestran vuelven al primer mensaje."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les TV qui l'affichent reviennent au premier message."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le TV che lo mostrano tornano al primo messaggio."
+          }
+        }
+      }
+    },
+    "Unlock “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ freischalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquear «%@»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouiller « %@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sblocca “%@”"
+          }
+        }
+      }
+    },
+    "“%@” Is Unlocked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist freigeschaltet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» está desbloqueada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » est déverrouillé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” è sbloccata"
+          }
+        }
+      }
+    },
+    "PixtureFrame works with one location for free, with as many TVs and frames as you like. Each extra location is a one-time purchase." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame ist für einen Standort kostenlos, mit beliebig vielen Fernsehern und Rahmen. Jeder weitere Standort ist ein einmaliger Kauf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame funciona gratis con una ubicación, con todas las TV y marcos que quieras. Cada ubicación adicional es una compra única."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame fonctionne gratuitement avec un lieu, avec autant de TV et de cadres que vous voulez. Chaque lieu supplémentaire est un achat unique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame funziona gratis con una posizione, con tutte le TV e le cornici che vuoi. Ogni posizione extra è un acquisto una tantum."
+          }
+        }
+      }
+    },
+    "Until it's unlocked you can set up its TVs, but PixtureFrame doesn't put photos on them or refresh their albums." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zur Freischaltung kannst du seine Fernseher einrichten, aber PixtureFrame bringt keine Fotos darauf und aktualisiert ihre Alben nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta que se desbloquee puedes configurar sus TV, pero PixtureFrame no pone fotos en ellas ni actualiza sus álbumes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tant qu'il n'est pas déverrouillé, vous pouvez configurer ses TV, mais PixtureFrame n'y met pas de photos et n'actualise pas leurs albums."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finché non è sbloccata puoi configurare le sue TV, ma PixtureFrame non vi mette foto né aggiorna i loro album."
+          }
+        }
+      }
+    },
+    "Locations unlock in the order you added them. Others to unlock first: %lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standorte werden in der Reihenfolge freigeschaltet, in der du sie hinzugefügt hast. Vorher freizuschalten: %lld."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las ubicaciones se desbloquean en el orden en que las añadiste. Por desbloquear antes: %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les lieux se déverrouillent dans l'ordre où vous les avez ajoutés. À déverrouiller avant celui-ci : %lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le posizioni si sbloccano nell'ordine in cui le hai aggiunte. Da sbloccare prima: %lld."
+          }
+        }
+      }
+    },
+    "Its TVs get their photos and albums like the ones at your first location." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Fernseher bekommen ihre Fotos und Alben wie die an deinem ersten Standort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus TV reciben sus fotos y álbumes como las de tu primera ubicación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses TV reçoivent leurs photos et albums comme celles de votre premier lieu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sue TV ricevono foto e album come quelle della tua prima posizione."
+          }
+        }
+      }
+    },
+    "You've bought every extra location there is." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast alle verfügbaren zusätzlichen Standorte gekauft."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has comprado todas las ubicaciones adicionales disponibles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez acheté tous les lieux supplémentaires disponibles."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai acquistato tutte le posizioni extra disponibili."
+          }
+        }
+      }
+    },
+    "Add a Location for %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standort für %@ hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir una ubicación por %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un lieu pour %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi una posizione per %@"
+          }
+        }
+      }
+    },
+    "The App Store isn't answering, so a location can't be bought right now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der App Store antwortet nicht, daher kann gerade kein Standort gekauft werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El App Store no responde, así que ahora no se puede comprar una ubicación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'App Store ne répond pas : impossible d'acheter un lieu pour l'instant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'App Store non risponde, quindi ora non è possibile acquistare una posizione."
+          }
+        }
+      }
+    },
+    "Pro is on your PixtureFrame account, %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro ist in deinem PixtureFrame-Account vermerkt, %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro está registrado en tu cuenta de PixtureFrame, %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro est enregistré sur votre compte PixtureFrame, %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro è registrato sul tuo account PixtureFrame, %@."
+          }
+        }
+      }
+    },
+    "This purchase is on another PixtureFrame account. Pro still works here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Kauf gehört zu einem anderen PixtureFrame-Account. Pro funktioniert hier trotzdem."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta compra está en otra cuenta de PixtureFrame. Pro sigue funcionando aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet achat est enregistré sur un autre compte PixtureFrame. Pro fonctionne quand même ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo acquisto è registrato su un altro account PixtureFrame. Pro funziona comunque qui."
+          }
+        }
+      }
+    },
+    "Add Pro to Your PixtureFrame Account…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro deinem PixtureFrame-Account hinzufügen…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir Pro a tu cuenta de PixtureFrame…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter Pro à votre compte PixtureFrame…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi Pro al tuo account PixtureFrame…"
+          }
+        }
+      }
+    },
+    "Keeps a record of the purchase on your account. Pro works without it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vermerkt den Kauf in deinem Account. Pro funktioniert auch ohne."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda un registro de la compra en tu cuenta. Pro funciona también sin ello."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garde une trace de l'achat sur votre compte. Pro fonctionne aussi sans."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserva una traccia dell'acquisto sul tuo account. Pro funziona anche senza."
+          }
+        }
+      }
+    },
+    "One location is free. Extra ones are a one-time purchase each." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Standort ist kostenlos. Jeder weitere ist ein einmaliger Kauf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una ubicación es gratis. Cada adicional es una compra única."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un lieu est gratuit. Chaque lieu supplémentaire est un achat unique."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una posizione è gratuita. Ogni posizione extra è un acquisto una tantum."
+          }
+        }
+      }
+    },
+    "Unlock…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freischalten…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquear…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouiller…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sblocca…"
           }
         }
       }

@@ -3,9 +3,11 @@ import SwiftUI
 
 /// Host mode settings for vacation rentals: the welcome card and guest info cards, with a preview.
 struct HostWelcomeForm: View {
+    let place: LocationGuests
+
     @EnvironmentObject private var scheduler: RefreshScheduler
-    @ObservedObject private var host = HostWelcome.shared
-    @ObservedObject private var guest = GuestMode.shared
+    @ObservedObject private var host: HostWelcome
+    @ObservedObject private var guest: GuestMode
     @ObservedObject private var titleCard = HostTitleCard.shared
     @ObservedObject private var tvStore = TVStore.shared
     @State private var previews: [CardPreview] = []
@@ -18,9 +20,20 @@ struct HostWelcomeForm: View {
     @State private var sentNote: String?
     @State private var readingWiFi = false
     @State private var wifiNote: String?
+    @State private var removingMessage = false
+
+    init(place: LocationGuests) {
+        self.place = place
+        host = place.host
+        guest = place.guest
+    }
+
+    /// This location's TVs.
+    private var tvs: [FrameTV] { tvStore.tvs(in: place.id) }
 
     var body: some View {
         Form {
+            messagesSection
             titleSection
             welcomeSection
             wifiSection
@@ -65,11 +78,59 @@ struct HostWelcomeForm: View {
 
     // MARK: Sections
 
+    private var messagesSection: some View {
+        Section {
+            Toggle("Allow multiple messages at this location", isOn: Binding(
+                get: { host.allowsMultiple },
+                set: { host.setAllowsMultiple($0) }
+            ))
+            if host.allowsMultiple {
+                Picker("Message to edit", selection: $host.editingID) {
+                    ForEach(host.messages) { message in
+                        Text(host.title(of: message)).tag(message.id)
+                    }
+                }
+                TextField("Message name", text: $host.editingName, prompt: Text("Upstairs guests"))
+                HStack {
+                    Button("Add a Message") { host.addMessage() }
+                        .help("Starts from a copy of this message, without the guest's name")
+                    Button("Remove This Message…", role: .destructive) { removingMessage = true }
+                        .disabled(host.messages.count < 2)
+                    Spacer()
+                }
+                ForEach(tvs) { tv in
+                    Picker("\(tv.name) shows", selection: Binding(
+                        get: { host.message(for: tv).id },
+                        set: { host.pick($0, for: tv) }
+                    )) {
+                        ForEach(host.messages) { message in
+                            Text(host.title(of: message)).tag(message.id)
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Messages")
+        } footer: {
+            Text(host.allowsMultiple
+                ? "Everything below belongs to the message being edited. Frames that follow a TV show that TV's message."
+                : "Every TV at this location shows the same message. Allow several to give each TV its own, such as one for each suite.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .confirmationDialog("Remove this message?", isPresented: $removingMessage) {
+            Button("Remove Message", role: .destructive) { host.removeEditedMessage() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("TVs that show it go back to the first message.")
+        }
+    }
+
     private var titleSection: some View {
         Section {
             Toggle("Show a title card when guests arrive", isOn: $host.info.titleCardEnabled)
             if host.info.titleCardEnabled {
-                ForEach(tvStore.tvsHere) { tv in
+                ForEach(tvs.filter { host.message(for: $0).id == host.editingID }) { tv in
                     if let status = titleCard.status[tv.id] {
                         Text(tvStore.hasSeveralTVs ? "\(tv.name): \(status)" : status)
                             .font(.caption)
@@ -77,7 +138,7 @@ struct HostWelcomeForm: View {
                 }
                 HStack {
                     Button("Show It Again") {
-                        host.newStay()
+                        host.showTitleAgain()
                         Task { await scheduler.checkHostTitleCard() }
                     }
                     .disabled(!titleShowsNow)
@@ -227,7 +288,7 @@ struct HostWelcomeForm: View {
             }
             HStack {
                 Button("Put on the TVs Now") {
-                    scheduler.guestModeChanged()
+                    scheduler.guestModeChanged(at: place.id)
                     sentNote = String(localized: "Sending the cards to the TVs.")
                 }
                 .disabled(!showsNow || !host.info.enabled)

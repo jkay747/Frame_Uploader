@@ -24,6 +24,15 @@ struct FrameTV: Codable, Identifiable, Hashable {
     var host: String { AppSettings.normalizedHost(defaults.string(forKey: SettingsKey.tvHost) ?? "") }
 }
 
+/// Photos were meant for a TV at a location that hasn't been bought.
+struct LocationLockedError: LocalizedError {
+    let location: String
+
+    var errorDescription: String? {
+        String(localized: "“\(location)” is an extra location that isn't unlocked yet. Unlock it in TVs & Locations to put photos on its TVs.")
+    }
+}
+
 /// Each TV's settings, kept in a separate UserDefaults store so the same keys (`SettingsKey`)
 /// mean "this TV's" value. Views get the selected TV's store through `.defaultAppStorage`.
 enum TVSettings {
@@ -74,6 +83,12 @@ final class TVStore: ObservableObject {
     @Published private(set) var reachable: Set<UUID> = []
     @Published private(set) var isCheckingNetwork = false
     @Published private(set) var lastNetworkCheck: Date?
+    /// Extra locations bought (see `ProStore`), as last seen on the App Store so they work offline.
+    @Published private(set) var extraLocations = UserDefaults.standard.integer(forKey: TVStore.extraLocationsKey)
+
+    /// Locations that work without buying any.
+    static let freeLocations = 1
+    static let extraLocationsKey = "extraLocationsPurchased"
 
     private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "tvs")
     private let fileURL = AppSupport.directory.appendingPathComponent("tvs.json")
@@ -140,6 +155,25 @@ final class TVStore: ObservableObject {
         tvsHere.contains { $0.id == tv.id }
     }
 
+    /// The first location is free and each purchase adds one, in the order they were added. A locked location
+    /// can be set up, but its TVs get no photos.
+    func isLocked(_ locationID: UUID) -> Bool {
+        // The test unlock in builds from Xcode and TestFlight covers locations too. Buying Pro doesn't.
+        guard !Premium.hasTestUnlock, let index = locations.firstIndex(where: { $0.id == locationID }) else { return false }
+        return index >= Self.freeLocations + extraLocations
+    }
+
+    func isLocked(_ tv: FrameTV) -> Bool { isLocked(tv.locationID) }
+
+    /// TVs here that PixtureFrame keeps up to date.
+    var unlockedTVsHere: [FrameTV] { tvsHere.filter { !isLocked($0) } }
+
+    func setExtraLocations(_ count: Int) {
+        guard count != extraLocations else { return }
+        extraLocations = count
+        UserDefaults.standard.set(count, forKey: Self.extraLocationsKey)
+    }
+
     /// How to name a TV in messages: "your TV" while there's only one.
     func label(for id: UUID?) -> String {
         guard hasSeveralTVs, let tv = tv(id) else { return String(localized: "your TV") }
@@ -196,6 +230,7 @@ final class TVStore: ObservableObject {
         locations.removeAll { $0.id == id }
         if currentLocationID == id { currentLocationID = activeTV.locationID }
         save()
+        Guests.shared.forget(id)
     }
 
     /// Adds a TV, not yet set up. (It isn't selected: switching TVs rebuilds the window.)
@@ -214,9 +249,11 @@ final class TVStore: ObservableObject {
     }
 
     func moveTV(_ id: UUID, to locationID: UUID) {
-        guard let index = tvs.firstIndex(where: { $0.id == id }), location(locationID) != nil else { return }
+        guard let index = tvs.firstIndex(where: { $0.id == id }), location(locationID) != nil, tvs[index].locationID != locationID else { return }
         tvs[index].locationID = locationID
         save()
+        // The new location has its own guest messages.
+        HostTitleCard.shared.forgetDismissal(on: tvs[index])
     }
 
     /// Forgets a TV: its settings, pairing, upload history and connected albums. Photos stay on the TV.

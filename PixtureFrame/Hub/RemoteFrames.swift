@@ -59,6 +59,36 @@ final class RemoteFrames: ObservableObject {
         }
     }
 
+    /// Only what the hubs report, without the pictures sent to them: quick enough to ask for often.
+    func refreshStatus() async {
+        guard PartyCloud.shared.isSignedIn, !isBusy else { return }
+        do {
+            let hubs = try await HubCloud.hubs()
+            let frames = try await HubCloud.frames()
+            guard PartyCloud.shared.isSignedIn, !Task.isCancelled else { return }
+            self.hubs = hubs
+            self.frames = frames
+            problem = nil
+        } catch {
+            if !Task.isCancelled { problem = error.localizedDescription }
+        }
+    }
+
+    func hub(of frame: HubFrame) -> HubInfo? { hubs.first { $0.id == frame.hubId } }
+
+    /// This Mac's TV as a hub reports it. The hub gives the TV an ID of its own, so they're matched by the TV's
+    /// own identity. If several hubs have it, the one that reported last counts.
+    func frame(for tv: FrameTV) -> HubFrame? {
+        let identity = TVLocator.savedIdentity(in: tv.defaults)
+        return frames
+            .filter { frame in
+                if frame.id == tv.id { return true }
+                guard let identity, let reported = frame.status.tv else { return false }
+                return identity.matches(reported)
+            }
+            .max { ($0.reportedAt ?? .distantPast) < ($1.reportedAt ?? .distantPast) }
+    }
+
     func loadThumbnail(_ photo: HubPhoto) async {
         guard thumbnails[photo.id] == nil, let data = try? await HubCloud.download(photo.thumbPath) else { return }
         thumbnails[photo.id] = NSImage(data: data)

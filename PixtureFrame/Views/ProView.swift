@@ -54,10 +54,14 @@ struct ProView: View {
     @AppStorage(Premium.purchasedKey, store: .standard) private var purchased = false
     @AppStorage(Premium.testUnlockKey, store: .standard) private var testUnlocked = false
     @ObservedObject private var store = ProStore.shared
-    @ObservedObject private var guestMode = GuestMode.shared
+    @ObservedObject private var account = AccountPurchases.shared
+    @ObservedObject private var cloud = PartyCloud.shared
+    @ObservedObject private var guests = Guests.shared
+    @ObservedObject private var tvStore = TVStore.shared
     @EnvironmentObject private var scheduler: RefreshScheduler
     @Environment(\.purchase) private var purchase
     @State private var confirmingLock = false
+    @State private var showingSignIn = false
 
     private var unlocked: Bool { purchased || testUnlocked }
 
@@ -74,7 +78,7 @@ struct ProView: View {
                 }
                 if testUnlocked, !purchased {
                     Button("Lock Pro Again") {
-                        if guestMode.isOn { confirmingLock = true } else { testUnlocked = false }
+                        if !guests.notHome.isEmpty { confirmingLock = true } else { testUnlocked = false }
                     }
                     .buttonStyle(.link)
                     .font(.caption)
@@ -83,7 +87,7 @@ struct ProView: View {
                         Button("Switch to Home and Lock") { switchHomeAndLock() }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text("\(guestMode.mode.title) mode is part of Pro. Your TVs go back to your albums.")
+                        Text("\(guests.notHome.first?.guest.mode.title ?? "") mode is part of Pro. Your TVs go back to your albums.")
                     }
                 }
             }
@@ -91,7 +95,7 @@ struct ProView: View {
             .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task { await store.loadProduct() }
+        .task { await store.loadProducts() }
         // The wake phrase starts or stops with Pro.
         .onChange(of: unlocked) { _, _ in AgentAssistant.shared.updateListening() }
     }
@@ -99,8 +103,10 @@ struct ProView: View {
     /// Guest and Party are Pro features, so the TVs go back to the albums before Pro locks.
     private func switchHomeAndLock() {
         Task {
-            await guestMode.setMode(.home)
-            scheduler.guestModeChanged()
+            for place in guests.notHome {
+                await place.guest.setMode(.home)
+                scheduler.guestModeChanged(at: place.id)
+            }
             testUnlocked = false
         }
     }
@@ -136,13 +142,45 @@ struct ProView: View {
                 .buttonStyle(.link)
                 .font(.caption)
             }
+            if purchased { accountLine }
+        }
+    }
+
+    /// Whether the purchase is on the PixtureFrame account too.
+    @ViewBuilder
+    private var accountLine: some View {
+        if let email = cloud.email {
+            if account.recorded.contains(ProStore.productID) {
+                Label("Pro is on your PixtureFrame account, \(email).", systemImage: "person.crop.circle.badge.checkmark")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else if account.belongElsewhere {
+                Text("This purchase is on another PixtureFrame account. Pro still works here.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            Button("Add Pro to Your PixtureFrame Account…") { showingSignIn = true }
+                .buttonStyle(.link)
+                .font(.callout)
+                .help("Keeps a record of the purchase on your account. Pro works without it.")
+                .popover(isPresented: $showingSignIn) {
+                    Form {
+                        CloudSignInView(emailLabel: String(localized: "Your Email"))
+                        if let problem = cloud.problem {
+                            Text(problem).font(.callout).foregroundStyle(.orange)
+                        }
+                    }
+                    .formStyle(.grouped)
+                    .frame(width: 400, height: 220)
+                }
         }
     }
 
     @ViewBuilder
     private var buyButton: some View {
         if let product = store.product {
-            Button("Unlock Pro for \(product.displayPrice)") { Task { await store.buy(with: purchase) } }
+            Button("Unlock Pro for \(product.displayPrice)") { Task { await store.buy(product, with: purchase) } }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(store.isBusy)
@@ -152,7 +190,7 @@ struct ProView: View {
             HStack(spacing: 8) {
                 Text("The App Store isn't answering, so Pro can't be bought right now.")
                     .foregroundStyle(.secondary)
-                Button("Try Again") { Task { await store.loadProduct() } }
+                Button("Try Again") { Task { await store.loadProducts() } }
             }
             .font(.callout)
         }
@@ -169,8 +207,8 @@ struct ProView: View {
                     Image(systemName: "lock.fill")
                         .foregroundStyle(.secondary)
                         .accessibilityLabel("Locked")
-                } else if feature == .modes, guestMode.isOn {
-                    Text("\(guestMode.mode.title) Mode On")
+                } else if feature == .modes, let mode = guests.notHome.first?.guest.mode {
+                    Text("\(mode.title) Mode On")
                         .font(.caption.bold())
                         .foregroundStyle(.tint)
                 }

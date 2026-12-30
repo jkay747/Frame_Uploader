@@ -313,31 +313,41 @@ struct HostCard: Hashable, Sendable {
     var qr: QR?
 }
 
+/// One set of guest messages. A location has one, or several when the host allows it, and then each TV shows
+/// the one picked for it.
+struct HostMessage: Codable, Equatable, Identifiable, Sendable {
+    var id = UUID()
+    /// What the host calls it, such as "Upstairs guests". Never shown on a TV.
+    var name = ""
+    var info = HostInfo()
+}
+
 /// Host mode (Pro): welcome messages and guest info for vacation rentals, shown as cards in the
 /// Guest showcase (and optionally the party set). The host fills in the welcome, Wi-Fi, house rules,
 /// checkout and local tips once; the guest's name changes per stay and drops off after checkout day.
 ///
-/// Saved in ~/Library/Application Support/FrameUploader/host-welcome.json; the cards are drawn into
+/// Every location has its own (see `Guests`), saved in host-welcome.json. The cards are drawn into
 /// ~/Library/Application Support/FrameUploader/Host/ each time the TVs refresh.
 @MainActor
 final class HostWelcome: ObservableObject {
-    static let shared = HostWelcome()
+    let locationID: UUID
 
-    @Published var info = HostInfo() {
-        didSet {
-            // A new guest's name means a new stay: the title card comes back for them.
-            let name = info.guestName.trimmed
-            if name != oldValue.guestName.trimmed, !name.isEmpty { info.titleRound = oldValue.titleRound + 1 }
-            if info != oldValue { save() }
-        }
+    /// Never empty. Without `allowsMultiple`, every TV here shows the first; the others are kept.
+    @Published private(set) var messages: [HostMessage] = [HostMessage()] {
+        didSet { if messages != oldValue { save() } }
     }
+    /// The host ticked "Allow multiple messages at this location".
+    @Published private(set) var allowsMultiple = false
+    /// The message open in the Host tab.
+    @Published var editingID: HostMessage.ID
 
-    /// A new stay: the title card goes back on the TVs, even if the last guest dismissed it.
-    func newStay() {
-        info.titleRound += 1
+    /// In each TV's settings store: the message picked for it.
+    private static let pickedKey = "hostMessageID"
+
+    private struct Saved: Codable {
+        var allowsMultiple: Bool
+        var messages: [HostMessage]
     }
-
-    nonisolated static let fileURL = AppSupport.directory.appendingPathComponent("host-welcome.json")
 
     nonisolated static let directory: URL = {
         let url = AppSupport.directory.appendingPathComponent("Host", isDirectory: true)
@@ -347,23 +357,128 @@ final class HostWelcome: ObservableObject {
 
     nonisolated private static let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "host")
 
-    init() {
-        if let saved = Self.readSaved() { info = saved }
-    }
-
-    nonisolated static func readSaved() -> HostInfo? {
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return try? JSONDecoder().decode(HostInfo.self, from: data)
+    init(locationID: UUID) {
+        self.locationID = locationID
+        var first = [HostMessage()]
+        var several = false
+        if let data = try? Data(contentsOf: LocationFiles.url(LocationFiles.hostWelcome, at: locationID)) {
+            if let saved = try? JSONDecoder().decode(Saved.self, from: data), !saved.messages.isEmpty {
+                first = saved.messages
+                several = saved.allowsMultiple
+            } else if let info = try? JSONDecoder().decode(HostInfo.self, from: data) {
+                // From before a location could have several messages.
+                first = [HostMessage(info: info)]
+            }
+        }
+        editingID = first[0].id
+        messages = first
+        allowsMultiple = several
+        // Gives a message from an older save an ID that stays the same.
+        save()
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(info) else { return }
-        try? data.write(to: Self.fileURL, options: .atomic)
+        guard let data = try? JSONEncoder().encode(Saved(allowsMultiple: allowsMultiple, messages: messages)) else { return }
+        LocationFiles.write(data, LocationFiles.hostWelcome, at: locationID)
     }
 
+    // MARK: - The message being edited
+
+    private var editingIndex: Int { messages.firstIndex { $0.id == editingID } ?? 0 }
+
+    var info: HostInfo {
+        get { messages[editingIndex].info }
+        set {
+            var new = newValue
+            let old = messages[editingIndex].info
+            // A new guest's name means a new stay: the title card comes back for them.
+            let name = new.guestName.trimmed
+            if name != old.guestName.trimmed, !name.isEmpty { new.titleRound = old.titleRound + 1 }
+            messages[editingIndex].info = new
+        }
+    }
+
+    var editingName: String {
+        get { messages[editingIndex].name }
+        set { messages[editingIndex].name = newValue }
+    }
+
+    /// The host asked for the title card again: it goes back on the TVs that show this message.
+    func showTitleAgain() { messages[editingIndex].info.titleRound += 1 }
+
+    /// A new stay: the title card goes back on the TVs, even if the last guest dismissed it.
+    func newStay() {
+        for index in messages.indices { messages[index].info.titleRound += 1 }
+    }
+
+    // MARK: - Several messages
+
+    func title(of message: HostMessage) -> String {
+        let name = message.name.trimmed
+        if !name.isEmpty { return name }
+        let number = (messages.firstIndex { $0.id == message.id } ?? 0) + 1
+        return String(localized: "Message \(number)")
+    }
+
+    func setAllowsMultiple(_ on: Bool) {
+        guard on != allowsMultiple else { return }
+        keepingTitleCardsRight {
+            allowsMultiple = on
+            if !on { editingID = messages[0].id }
+            save()
+        }
+    }
+
+    /// Starts from a copy of the open message, since the Wi-Fi and house rules are often the same, without the guest.
+    func addMessage() {
+        var info = self.info
+        info.guestName = ""
+        info.checkoutDate = nil
+        info.titleRound = 0
+        let message = HostMessage(info: info)
+        messages.append(message)
+        editingID = message.id
+    }
+
+    /// Removes the open message. TVs that showed it go back to the first one.
+    func removeEditedMessage() {
+        guard messages.count > 1 else { return }
+        keepingTitleCardsRight {
+            messages.remove(at: editingIndex)
+            editingID = messages[0].id
+        }
+    }
+
+    /// The message on this TV, and on the frames that follow it.
+    func message(for tv: FrameTV) -> HostMessage {
+        guard allowsMultiple, let picked = tv.defaults.string(forKey: Self.pickedKey) else { return messages[0] }
+        return messages.first { $0.id.uuidString == picked } ?? messages[0]
+    }
+
+    func pick(_ id: HostMessage.ID, for tv: FrameTV) {
+        keepingTitleCardsRight {
+            objectWillChange.send()
+            tv.defaults.set(id.uuidString, forKey: Self.pickedKey)
+        }
+    }
+
+    /// A TV that changes to another message hasn't shown that one's title card yet, whatever a guest
+    /// did with the last one.
+    private func keepingTitleCardsRight(_ change: () -> Void) {
+        let tvs = TVStore.shared.tvs(in: locationID)
+        let before = tvs.map { message(for: $0).id }
+        change()
+        for (tv, old) in zip(tvs, before) where message(for: tv).id != old {
+            HostTitleCard.shared.forgetDismissal(on: tv)
+        }
+    }
+
+    // MARK: - On the TV
+
     /// Draws the cards for this mode and returns them as photos for the TV and frames.
-    nonisolated static func photoItems(for mode: FrameMode, sourceID: UUID) -> [PhotoItem] {
-        guard let info = readSaved(), info.enabled, Premium.isUnlocked else { return [] }
+    /// `key` keeps each location's and each message's cards in files of their own.
+    nonisolated static func photoItems(_ info: HostInfo, key: String, for mode: FrameMode, sourceID: UUID) -> [PhotoItem] {
+        guard info.enabled, Premium.isUnlocked else { return [] }
         switch mode {
         case .home: return []
         case .guest: break
@@ -376,7 +491,7 @@ final class HostWelcome: ObservableObject {
             else {
                 continue
             }
-            let url = directory.appendingPathComponent("host-\(card.kind.rawValue).png")
+            let url = directory.appendingPathComponent("host-\(key)-\(card.kind.rawValue).png")
             // Unchanged cards keep their file, so the TV sees the same picture and skips it.
             if (try? Data(contentsOf: url)) != data {
                 do {

@@ -100,8 +100,8 @@ final class AgentAssistant: ObservableObject {
         AgentDisplay.shared.start(coordinator: coordinator)
         guard !isStarted else { return }
         isStarted = true
-        modeWatch = GuestMode.shared.$mode.dropFirst().sink { [weak self] _ in
-            // The publisher fires just before the mode changes.
+        modeWatch = Guests.shared.objectWillChange.sink { [weak self] _ in
+            // It can fire just before the mode or the location changes.
             Task { @MainActor in self?.updateListening() }
         }
         updateListening()
@@ -129,7 +129,7 @@ final class AgentAssistant: ObservableObject {
         if UserDefaults.standard.bool(forKey: Self.onKey) != on { UserDefaults.standard.set(on, forKey: Self.onKey) }
         if !on {
             paused = nil
-        } else if GuestMode.shared.mode == .guest {
+        } else if Guests.shared.mayHaveGuestsHere {
             // Rental guests haven't agreed to a microphone, and Airbnb doesn't allow one that records.
             paused = String(localized: "Paused in Guest mode, so guests are never listened to.")
         } else if microphoneBusy {

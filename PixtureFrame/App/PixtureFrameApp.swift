@@ -57,7 +57,7 @@ private struct MenuBarContent: View {
     @EnvironmentObject private var coordinator: UploadCoordinator
     @EnvironmentObject private var scheduler: RefreshScheduler
     @EnvironmentObject private var tvStore: TVStore
-    @ObservedObject private var guestMode = GuestMode.shared
+    @ObservedObject private var guests = Guests.shared
     @ObservedObject private var hub = HubService.shared
     @ObservedObject private var agent = AgentAssistant.shared
     @ObservedObject private var agentListener = AgentAssistant.shared.listener
@@ -96,11 +96,12 @@ private struct MenuBarContent: View {
         .disabled(coordinator.isWorking)
         Divider()
         Picker("Showing", selection: Binding(
-            get: { guestMode.mode },
+            get: { guests.here.guest.mode },
             set: { mode in
                 Task {
-                    if await guestMode.setMode(mode) == nil {
-                        scheduler.guestModeChanged()
+                    let here = guests.here
+                    if await here.guest.setMode(mode) == nil {
+                        scheduler.guestModeChanged(at: here.id)
                     } else {
                         // Not ready (no party photos yet, or Pro not unlocked): set it up on the Pro tab.
                         mainTab = .pro
@@ -115,7 +116,7 @@ private struct MenuBarContent: View {
             }
         }
         .pickerStyle(.inline)
-        .disabled(guestMode.isBuilding || coordinator.isWorking)
+        .disabled(guests.here.guest.isBuilding || coordinator.isWorking)
         Divider()
         Button("Open PixtureFrame") {
             openWindow(id: "main")

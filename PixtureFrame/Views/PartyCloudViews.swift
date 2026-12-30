@@ -44,9 +44,15 @@ struct CloudSignInView: View {
 /// The cloud party controls in the Party set-up.
 struct PartyCloudSection: View {
     @ObservedObject private var cloud = PartyCloud.shared
-    @ObservedObject private var uploads = PartyUploads.shared
+    @ObservedObject private var hosted: LocationParty
+    @ObservedObject private var uploads: PartyUploads
     @State private var message = ""
     @State private var emailResult: String?
+
+    init(place: LocationGuests) {
+        hosted = place.cloud
+        uploads = place.uploads
+    }
 
     var body: some View {
         Section("Start a Pixture Party") {
@@ -56,23 +62,23 @@ struct PartyCloudSection: View {
             } else {
                 CloudSignInView()
                 if cloud.isSignedIn {
-                    if let party = cloud.party {
+                    if let party = hosted.party {
                         LabeledContent("Party", value: String(localized: "\(party.name) (code \(party.code))"))
-                        LabeledContent("Guests signed up", value: "\(cloud.guests.count)")
-                        LabeledContent("Photos in the party", value: "\(cloud.photoCount)")
+                        LabeledContent("Guests signed up", value: "\(hosted.guests.count)")
+                        LabeledContent("Photos in the party", value: "\(hosted.photoCount)")
                         Toggle("Guests can still add photos", isOn: Binding(
                             get: { party.uploadsOpen },
-                            set: { open in Task { await cloud.setUploadsOpen(open) } }
+                            set: { open in Task { await hosted.setUploadsOpen(open) } }
                         ))
                         TextField("A note for the email (optional)", text: $message, axis: .vertical)
                         HStack {
                             Button("Email Guests Their Links") {
-                                Task { emailResult = await cloud.emailGuests(message: message) }
+                                Task { emailResult = await hosted.emailGuests(message: message) }
                             }
-                            .disabled(cloud.isBusy || cloud.guests.filter(\.wantsLink).isEmpty)
+                            .disabled(cloud.isBusy || hosted.guests.filter(\.wantsLink).isEmpty)
                             Spacer()
                             Button("Leave This Party") {
-                                cloud.leaveParty()
+                                hosted.leaveParty()
                                 Task { await uploads.syncWithMode() }
                             }
                         }
@@ -82,14 +88,14 @@ struct PartyCloudSection: View {
                     } else {
                         Button("Start the Party") {
                             Task {
-                                await cloud.startParty(named: uploads.partyName)
+                                await hosted.startParty(named: uploads.partyName)
                                 if !uploads.enabled { await uploads.setEnabled(true) } else { await uploads.syncWithMode() }
                             }
                         }
                         .disabled(cloud.isBusy)
                     }
                 }
-                if let problem = cloud.problem {
+                if let problem = cloud.problem ?? hosted.problem {
                     Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                 }
                 Text("Guests scan the QR code, sign up with their email and add photos from anywhere, even on mobile data. After the party, each guest who asked gets an email with a link to everyone's photos, and a link that opens the party in PixtureFrame on a Mac with the photos already in the list.")

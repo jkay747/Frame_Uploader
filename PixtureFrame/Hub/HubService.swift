@@ -176,14 +176,14 @@ final class HubService: ObservableObject {
                 "name": name,
                 "app_version": Self.appVersion,
                 "last_seen": HubCloud.timestamp(),
-                "mode": GuestMode.shared.mode.rawValue,
+                "mode": Guests.shared.here.guest.mode.rawValue,
             ])
             guard isOn else { return }
             guard known else {
                 removedFromAccount()
                 return
             }
-            for tv in tvStore.tvsHere where !tv.host.isEmpty {
+            for tv in tvStore.unlockedTVsHere where !tv.host.isEmpty {
                 try await HubCloud.upsert("hub_frames", conflict: "hub_id,id", [
                     "hub_id": hubID.uuidString,
                     "id": tv.id.uuidString,
@@ -202,7 +202,8 @@ final class HubService: ObservableObject {
     }
 
     private func status(of tv: FrameTV) -> HubFrameStatus {
-        HubFrameStatus(
+        let place = Guests.shared.at(tv)
+        return HubFrameStatus(
             online: tvStore.reachable.contains(tv.id),
             pictures: TVPhotoIndex.shared.snapshot(for: tv.id)?.photos.count,
             slideshowEnabled: tv.defaults.bool(forKey: SettingsKey.slideshowEnabled),
@@ -210,7 +211,38 @@ final class HubService: ObservableObject {
             slideshowShuffle: tv.defaults.bool(forKey: SettingsKey.slideshowShuffle),
             albums: sources.sources(for: tv.id).filter { $0.kind != .sentRemotely }.map(\.title),
             followers: DisplayStore.shared.followers(of: tv.id).map(\.destinationLabel),
-            lastRefresh: scheduler?.lastRunSummaries[tv.id]
+            lastRefresh: scheduler?.lastRunSummaries[tv.id],
+            tv: TVLocator.savedIdentity(in: tv.defaults),
+            mode: tv.defaults.string(forKey: SettingsKey.appliedGuestMode) ?? FrameMode.home.rawValue,
+            message: Self.messageStatus(at: place, on: tv),
+            party: Self.partyStatus(at: place)
+        )
+    }
+
+    private static func messageStatus(at place: LocationGuests, on tv: FrameTV) -> HubMessageStatus? {
+        let message = place.host.message(for: tv)
+        let info = message.info
+        guard info.enabled || info.titleCardEnabled else { return nil }
+        return HubMessageStatus(
+            name: place.host.allowsMultiple ? place.host.title(of: message) : nil,
+            guest: info.activeGuestName(),
+            checkout: info.checkoutDate,
+            cards: info.enabled ? info.cards().map(\.kind.rawValue) : nil,
+            titleCard: HostTitleCard.shared.state(on: tv).rawValue,
+            inParty: info.showInParty
+        )
+    }
+
+    private static func partyStatus(at place: LocationGuests) -> HubPartyStatus? {
+        guard place.hasParty else { return nil }
+        let hosted = place.cloud.party
+        return HubPartyStatus(
+            name: hosted?.name ?? place.uploads.displayName,
+            photos: place.guest.partyPhotos.count,
+            uploads: hosted?.uploadsOpen ?? place.uploads.enabled,
+            code: hosted?.code,
+            guests: hosted == nil ? place.uploads.guests.count : place.cloud.guests.count,
+            guestPhotos: hosted == nil ? place.uploads.guests.reduce(0) { $0 + $1.photos } : place.cloud.photoCount
         )
     }
 
@@ -241,7 +273,7 @@ final class HubService: ObservableObject {
                     try await HubCloud.removeFrame(frame)
                     continue
                 }
-                guard tvStore.isHere(tv) else { continue }
+                guard tvStore.isHere(tv), !tvStore.isLocked(tv) else { continue }
                 if try await syncPictures(of: tv, hubID: hubID) {
                     dirty.insert(tv.id)
                     retryAt[tv.id] = nil
@@ -273,10 +305,10 @@ final class HubService: ObservableObject {
     /// After a change of mode, from here or from another Mac, every TV is due a refresh until one works.
     /// (The app's own retries stop after a few, and only run with automatic refresh on.)
     private func noticeModeChange() {
-        let mode = GuestMode.shared.mode.rawValue
+        let mode = Guests.shared.here.guest.mode.rawValue
         guard seenMode != mode else { return }
         if seenMode != nil {
-            for tv in tvStore.tvsHere where !tv.host.isEmpty {
+            for tv in tvStore.unlockedTVsHere where !tv.host.isEmpty {
                 dirty.insert(tv.id)
                 retryAt[tv.id] = nil
             }
@@ -288,13 +320,14 @@ final class HubService: ObservableObject {
     private func apply(_ hub: HubInfo) async throws {
         guard let scheduler, coordinator?.isBusy != true, !scheduler.isRefreshing else { return }
         var trouble: String?
-        if let mode = hub.wanted.mode.flatMap(FrameMode.init(rawValue:)), mode != GuestMode.shared.mode {
-            trouble = await GuestMode.shared.setMode(mode)
-            if trouble == nil { scheduler.guestModeChanged() }
+        if let mode = hub.wanted.mode.flatMap(FrameMode.init(rawValue:)), mode != Guests.shared.here.guest.mode {
+            let place = Guests.shared.here
+            trouble = await place.guest.setMode(mode)
+            if trouble == nil { scheduler.guestModeChanged(at: place.id) }
         }
         try await HubCloud.update("hubs", where: "id=eq.\(hub.id.uuidString)", [
             "applied_id": HubCloud.orNull(hub.wantedId?.uuidString),
-            "mode": GuestMode.shared.mode.rawValue,
+            "mode": Guests.shared.here.guest.mode.rawValue,
             "problem": HubCloud.orNull(trouble),
         ])
     }

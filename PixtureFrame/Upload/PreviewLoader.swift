@@ -1,6 +1,6 @@
 import AppKit
 
-/// A small render of exactly what the TV will show for one photo.
+/// A small render of exactly what the TV, or another frame, will show for one photo.
 final class PhotoPreview: @unchecked Sendable {
     let image: NSImage
     let mode: FitMode
@@ -20,8 +20,9 @@ final class PreviewLoader: @unchecked Sendable {
         cache.countLimit = 400
     }
 
-    func preview(for item: PhotoItem) async -> PhotoPreview? {
-        let key = "\(item.id.uuidString)|\(item.adjustment.key)" as NSString
+    /// `spec` is the frame it's for; nil is the Samsung Frame TV.
+    func preview(for item: PhotoItem, spec: RenderSpec? = nil) async -> PhotoPreview? {
+        let key = "\(item.id.uuidString)|\(item.adjustment.key)|\(spec?.key ?? "")" as NSString
         if let cached = cache.object(forKey: key) { return cached }
 
         await limiter.acquire()
@@ -32,7 +33,11 @@ final class PreviewLoader: @unchecked Sendable {
             let source = try await PhotoLoader.previewImage(for: item.origin, maxPixelSize: 1024)
             let adjustment = item.adjustment
             let (rendered, mode) = try await Task.detached(priority: .utility) {
-                try PhotoProcessor.shared.makePreview(from: source, adjustment: adjustment)
+                guard let spec else { return try PhotoProcessor.shared.makePreview(from: source, adjustment: adjustment) }
+                let mode = PhotoProcessor.fitMode(
+                    for: CGSize(width: source.width, height: source.height), canvas: spec.size, adjustment: adjustment
+                )
+                return (try PhotoProcessor.shared.makeDisplayPreview(from: source, spec: spec, adjustment: adjustment), mode)
             }.value
             let preview = PhotoPreview(
                 image: NSImage(cgImage: rendered, size: NSSize(width: rendered.width, height: rendered.height)),
