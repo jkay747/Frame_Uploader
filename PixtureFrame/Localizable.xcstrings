@@ -56458,6 +56458,342 @@
           }
         }
       }
+    },
+    "Account" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuenta"
+          }
+        }
+      }
+    },
+    "Your account was deleted." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte a été supprimé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo account è stato eliminato."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto wurde gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta se ha eliminado."
+          }
+        }
+      }
+    },
+    "The account is for hubs, web feed links and parties. PixtureFrame works without one." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte sert aux hubs, aux liens de flux web et aux fêtes. PixtureFrame fonctionne aussi sans compte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'account serve per gli hub, i link dei feed web e le feste. PixtureFrame funziona anche senza."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Konto ist für Hubs, Webfeed-Links und Partys da. PixtureFrame funktioniert auch ohne."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta sirve para los hubs, los enlaces de canales web y las fiestas. PixtureFrame funciona también sin ella."
+          }
+        }
+      }
+    },
+    "Delete account" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le compte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina account"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar cuenta"
+          }
+        }
+      }
+    },
+    "Delete Account" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le compte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina account"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar cuenta"
+          }
+        }
+      }
+    },
+    "Delete Account…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le compte…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina account…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto löschen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar cuenta…"
+          }
+        }
+      }
+    },
+    "Deleting…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppression…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminazione…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gelöscht …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminando…"
+          }
+        }
+      }
+    },
+    "Delete your PixtureFrame account?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer votre compte PixtureFrame ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminare il tuo account PixtureFrame?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein PixtureFrame-Konto löschen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar tu cuenta de PixtureFrame?"
+          }
+        }
+      }
+    },
+    "The account %@ and everything stored with it are deleted for good. This can't be undone." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le compte %@ et tout ce qui y est enregistré seront définitivement supprimés. Cette action est irréversible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'account %@ e tutto ciò che contiene verranno eliminati definitivamente. L'operazione non può essere annullata."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Konto %@ und alles, was damit gespeichert ist, wird endgültig gelöscht. Das lässt sich nicht rückgängig machen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cuenta %@ y todo lo guardado en ella se eliminarán definitivamente. Esta acción no se puede deshacer."
+          }
+        }
+      }
+    },
+    "This deletes your email address, your hubs and the photos sent to them, your web feeds, the parties you started with everyone's photos in them, the photos you added to other parties, and the record of your purchases. It happens right away." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sont supprimés : votre adresse e-mail, vos hubs et les photos qui leur ont été envoyées, vos flux web, les fêtes que vous avez lancées avec les photos de tous les invités, les photos que vous avez ajoutées à d'autres fêtes et la trace de vos achats. La suppression est immédiate."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vengono eliminati il tuo indirizzo email, i tuoi hub e le foto inviate a loro, i tuoi feed web, le feste che hai avviato con le foto di tutti, le foto che hai aggiunto ad altre feste e il registro dei tuoi acquisti. L'eliminazione è immediata."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelöscht werden deine E-Mail-Adresse, deine Hubs und die an sie gesendeten Fotos, deine Webfeeds, die von dir gestarteten Partys mit den Fotos aller Gäste, die Fotos, die du zu anderen Partys hinzugefügt hast, und der Vermerk deiner Käufe. Das geschieht sofort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se eliminan tu dirección de correo, tus hubs y las fotos que se les enviaron, tus canales web, las fiestas que iniciaste con las fotos de todos, las fotos que añadiste a otras fiestas y el registro de tus compras. Ocurre de inmediato."
+          }
+        }
+      }
+    },
+    "Photos already on your frames stay there. Pro and extra locations stay unlocked, because they belong to your Apple Account." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les photos déjà sur vos cadres y restent. Pro et les lieux supplémentaires restent débloqués, car ils sont liés à votre compte Apple."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le foto già sulle tue cornici restano lì. Pro e le posizioni extra restano sbloccati, perché sono legati al tuo Account Apple."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos, die schon auf deinen Rahmen sind, bleiben dort. Pro und zusätzliche Standorte bleiben freigeschaltet, denn sie gehören zu deinem Apple Account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las fotos que ya están en tus marcos se quedan ahí. Pro y las ubicaciones adicionales siguen desbloqueados, porque pertenecen a tu cuenta de Apple."
+          }
+        }
+      }
+    },
+    "Your account isn't completely deleted yet. Click Delete Account again to finish." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte n'est pas encore entièrement supprimé. Cliquez à nouveau sur Supprimer le compte pour terminer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo account non è ancora stato eliminato del tutto. Fai di nuovo clic su Elimina account per finire."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto ist noch nicht vollständig gelöscht. Klicke noch einmal auf „Konto löschen“, um es abzuschließen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta aún no se ha eliminado por completo. Vuelve a hacer clic en Eliminar cuenta para terminar."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

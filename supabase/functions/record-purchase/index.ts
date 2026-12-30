@@ -2,6 +2,7 @@
 // refund or signing in, with the transactions as the App Store signed them:
 //   { "transactions": ["<jws>", ...] }
 // A purchase belongs to the account that was signed in when it was bought, or else the first one to record it.
+// Once that account has been deleted, the next one to record it gets it.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { NotValid, verifyTransaction } from "./verify.ts";
 
@@ -41,8 +42,11 @@ Deno.serve(async (req) => {
       continue;
     }
     if (bought.accountID && bought.accountID !== user.id.toLowerCase()) {
-      results.push({ product: bought.productID, result: "other_account" });
-      continue;
+      const { error } = await admin.auth.admin.getUserById(bought.accountID);
+      if (error?.code !== "user_not_found") {
+        results.push({ product: bought.productID, result: "other_account" });
+        continue;
+      }
     }
 
     const key = { store: "app_store", environment: bought.environment, transaction_id: bought.transactionID };

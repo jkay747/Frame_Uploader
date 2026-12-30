@@ -26,8 +26,10 @@ struct SettingsView: View {
                 .tabItem { Label("Art", systemImage: "building.columns") }
             TVManagerView()
                 .tabItem { Label("TVs & Locations", systemImage: "house") }
+            AccountSettingsView()
+                .tabItem { Label("Account", systemImage: "person.crop.circle") }
         }
-        .frame(width: 520)
+        .frame(width: 560)
         .padding(.vertical, 8)
     }
 }
@@ -345,5 +347,66 @@ private struct ArtSettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+private struct AccountSettingsView: View {
+    @ObservedObject private var cloud = PartyCloud.shared
+    @State private var confirmingDelete = false
+    @State private var isDeleting = false
+    @State private var wasDeleted = false
+
+    var body: some View {
+        Form {
+            Section("Your PixtureFrame account") {
+                CloudSignInView(emailLabel: String(localized: "Your Email"))
+                    .disabled(isDeleting)
+                if let problem = cloud.problem {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if wasDeleted, !cloud.isSignedIn {
+                    Label("Your account was deleted.", systemImage: "checkmark.circle")
+                }
+                Text("The account is for hubs, web feed links and parties. PixtureFrame works without one.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if cloud.isSignedIn {
+                Section("Delete account") {
+                    HStack {
+                        Button("Delete Account…", role: .destructive) { confirmingDelete = true }
+                            .disabled(cloud.isBusy || isDeleting)
+                        if isDeleting {
+                            ProgressView().controlSize(.small)
+                            Text("Deleting…").foregroundStyle(.secondary)
+                        }
+                    }
+                    Text("This deletes your email address, your hubs and the photos sent to them, your web feeds, the parties you started with everyone's photos in them, the photos you added to other parties, and the record of your purchases. It happens right away.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Photos already on your frames stay there. Pro and extra locations stay unlocked, because they belong to your Apple Account.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .confirmationDialog("Delete your PixtureFrame account?", isPresented: $confirmingDelete) {
+            Button("Delete Account", role: .destructive) {
+                isDeleting = true
+                Task {
+                    wasDeleted = await cloud.deleteAccount()
+                    isDeleting = false
+                }
+            }
+        } message: {
+            Text("The account \(cloud.email ?? "") and everything stored with it are deleted for good. This can't be undone.")
+        }
     }
 }
