@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- iPadOS 26 and later: a send that carries on after the user leaves the app. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.kay2ventures.FrameUploader.send.*</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>PixtureFrame connects to your Samsung Frame TV and other frames, such as a Fraimic canvas, on your home network to send them photos.</string>
+	<!-- Frame TVs are looked for through their AirPlay and Google Cast announcements. -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_airplay._tcp</string>
+		<string>_googlecast._tcp</string>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- The TV only speaks plain HTTP or TLS with a self-signed certificate on the local network. -->
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

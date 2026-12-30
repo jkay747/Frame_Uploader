@@ -45,14 +45,25 @@ enum FrameTVError: LocalizedError {
         case .badResponse(let what):
             return String(localized: "Unexpected response from the TV (\(what)).")
         case .localNetworkDenied:
+            #if os(iOS)
+            return String(localized: "iPadOS is blocking PixtureFrame from your local network, so it can't reach the TV. Turn on Local Network for PixtureFrame in the Settings app, then try again.")
+            #else
             return String(localized: "macOS is blocking PixtureFrame from your local network, so it can't reach the TV. Turn on PixtureFrame in System Settings › Privacy & Security › Local Network, then try again.")
+            #endif
         case .uploadNotConfirmed:
             return String(localized: "The photo was sent, but the TV never confirmed it saved it. The TV may have gone to sleep or been busy. Try uploading it again.")
         case .tvNotFound(let lastHost):
+            #if os(iOS)
+            if !lastHost.isEmpty {
+                return String(localized: "Couldn't find your Frame TV on the network. It was last at \(lastHost). Make sure it's on or in Art Mode and on the same Wi-Fi as this iPad, then try again.")
+            }
+            return String(localized: "Couldn't find your Frame TV on the network. Make sure it's on or in Art Mode and on the same Wi-Fi as this iPad, then try again.")
+            #else
             if !lastHost.isEmpty {
                 return String(localized: "Couldn't find your Frame TV on the network. It was last at \(lastHost). Make sure it's on or in Art Mode and on the same Wi-Fi as this Mac, then try again.")
             }
             return String(localized: "Couldn't find your Frame TV on the network. Make sure it's on or in Art Mode and on the same Wi-Fi as this Mac, then try again.")
+            #endif
         case .severalTVsFound(let names):
             return String(localized: "Found more than one Frame TV (\(names.joined(separator: ", "))). Choose yours in Settings with “Find Automatically…”.")
         }
@@ -92,10 +103,15 @@ enum FrameTVError: LocalizedError {
     }
 }
 
-/// macOS 15 and later ask before an app may talk to devices on the local network. When access is
+/// iPadOS, and macOS 15 and later, ask before an app may talk to devices on the local network. When access is
 /// off, requests fail with a misleading "The Internet connection appears to be offline".
 enum LocalNetworkAccess {
+    #if os(iOS)
+    /// PixtureFrame's own page in the Settings app, which has the Local Network switch.
+    static let settingsURL = URL(string: "app-settings:")!
+    #else
     static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!
+    #endif
 
     static func isDenied(_ error: Error) -> Bool {
         let nsError = error as NSError

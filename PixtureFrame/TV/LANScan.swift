@@ -131,7 +131,12 @@ enum LANScan {
         var on: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &on, socklen_t(MemoryLayout<Int32>.size))
 
+        #if os(iOS)
+        // Broadcast needs the same Apple entitlement as multicast, so only the TV's last address is asked.
+        var targets: [UInt32] = []
+        #else
         var targets = interfaces.map(\.broadcast) + [0xFFFF_FFFF]
+        #endif
         if let lastHost, let last = parseIPv4(lastHost) { targets.append(last) }
         // Sent a few times on both common ports, since UDP can drop packets.
         for _ in 0..<3 {

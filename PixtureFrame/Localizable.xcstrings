@@ -57158,6 +57158,614 @@
           }
         }
       }
+    },
+    "Check that the TV is on and connected to the same network as this iPad, then search again, or enter the TV's IP address below." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez que la TV est allumée et connectée au même réseau que cet iPad, puis relancez la recherche, ou saisissez l'adresse IP de la TV ci-dessous."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla che la TV sia accesa e connessa alla stessa rete di questo iPad, poi cerca di nuovo o inserisci l'indirizzo IP della TV qui sotto."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe, ob der Fernseher eingeschaltet und im selben Netzwerk wie dieses iPad ist, und suche erneut, oder gib unten seine IP-Adresse ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba que la TV esté encendida y conectada a la misma red que este iPad y vuelve a buscar, o introduce abajo la dirección IP de la TV."
+          }
+        }
+      }
+    },
+    "Couldn't find your Frame TV on the network. It was last at %@. Make sure it's on or in Art Mode and on the same Wi-Fi as this iPad, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre Frame TV est introuvable sur le réseau. Sa dernière adresse était %@. Vérifiez qu'elle est allumée ou en mode Art et sur le même Wi-Fi que cet iPad, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua Frame TV non è stata trovata nella rete. L'ultimo indirizzo era %@. Assicurati che sia accesa o in modalità Arte e sullo stesso Wi-Fi di questo iPad, poi riprova."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Frame TV wurde im Netzwerk nicht gefunden. Zuletzt war er unter %@ erreichbar. Prüfe, ob er eingeschaltet oder im Kunstmodus und im selben WLAN wie dieses iPad ist, und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró tu Frame TV en la red. Su última dirección fue %@. Comprueba que esté encendida o en modo Arte y en la misma red Wi-Fi que este iPad, e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "Couldn't find your Frame TV on the network. Make sure it's on or in Art Mode and on the same Wi-Fi as this iPad, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre Frame TV est introuvable sur le réseau. Vérifiez qu'elle est allumée ou en mode Art et sur le même Wi-Fi que cet iPad, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua Frame TV non è stata trovata nella rete. Assicurati che sia accesa o in modalità Arte e sullo stesso Wi-Fi di questo iPad, poi riprova."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Frame TV wurde im Netzwerk nicht gefunden. Prüfe, ob er eingeschaltet oder im Kunstmodus und im selben WLAN wie dieses iPad ist, und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontró tu Frame TV en la red. Comprueba que esté encendida o en modo Arte y en la misma red Wi-Fi que este iPad, e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "iPadOS is blocking access to your local network." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPadOS bloque l'accès à votre réseau local."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPadOS sta bloccando l'accesso alla tua rete locale."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPadOS sperrt den Zugriff auf dein lokales Netzwerk."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPadOS está bloqueando el acceso a tu red local."
+          }
+        }
+      }
+    },
+    "iPadOS is blocking PixtureFrame from your local network, so it can't reach the TV. Turn on Local Network for PixtureFrame in the Settings app, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPadOS empêche PixtureFrame d'accéder à votre réseau local, il ne peut donc pas joindre la TV. Activez Réseau local pour PixtureFrame dans l'app Réglages, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPadOS sta bloccando l'accesso di PixtureFrame alla rete locale, quindi non può raggiungere la TV. Attiva Rete locale per PixtureFrame nell'app Impostazioni, poi riprova."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPadOS sperrt PixtureFrame von deinem lokalen Netzwerk aus, daher ist der Fernseher nicht erreichbar. Schalte „Lokales Netzwerk“ für PixtureFrame in der App „Einstellungen“ ein und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPadOS está bloqueando el acceso de PixtureFrame a tu red local, así que no puede contactar con la TV. Activa Red local para PixtureFrame en la app Ajustes e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "Make sure the TV is on or in Art Mode. If your iPad asks to find devices on your local network, tap Allow." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez que la TV est allumée ou en mode Art. Si votre iPad demande à rechercher des appareils sur votre réseau local, touchez Autoriser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assicurati che la TV sia accesa o in modalità Arte. Se l'iPad chiede di trovare dispositivi nella rete locale, tocca Consenti."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe, ob der Fernseher eingeschaltet oder im Kunstmodus ist. Wenn dein iPad fragt, ob nach Geräten im lokalen Netzwerk gesucht werden darf, tippe auf „Erlauben“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba que la TV esté encendida o en modo Arte. Si el iPad pide buscar dispositivos en tu red local, toca Permitir."
+          }
+        }
+      }
+    },
+    "The TV can't ask while it's in Art Mode. If nothing appears, press the power button on its remote to leave Art Mode, then try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La TV ne peut pas poser la question en mode Art. Si rien ne s'affiche, appuyez sur le bouton d'alimentation de sa télécommande pour quitter le mode Art, puis réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La TV non può chiederlo in modalità Arte. Se non appare nulla, premi il tasto di accensione sul telecomando per uscire dalla modalità Arte, poi riprova."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Kunstmodus kann der Fernseher nicht fragen. Erscheint nichts, drücke die Ein/Aus-Taste der Fernbedienung, um den Kunstmodus zu verlassen, und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La TV no puede preguntar en modo Arte. Si no aparece nada, pulsa el botón de encendido del mando para salir del modo Arte e inténtalo de nuevo."
+          }
+        }
+      }
+    },
+    "PixtureFrame looks for Samsung Frame TVs on the Wi-Fi this iPad is on." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame recherche les Samsung Frame TV sur le Wi-Fi utilisé par cet iPad."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame cerca le Samsung Frame TV sul Wi-Fi usato da questo iPad."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame sucht in dem WLAN, in dem dieses iPad ist, nach Samsung Frame TVs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame busca Samsung Frame TV en la red Wi-Fi de este iPad."
+          }
+        }
+      }
+    },
+    "Choose photos for %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez des photos pour %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli le foto per %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Fotos für %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige fotos para %@"
+          }
+        }
+      }
+    },
+    "Choose Photos" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir des photos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli foto"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos wählen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir fotos"
+          }
+        }
+      }
+    },
+    "Every photo is fitted to the TV's screen. You see how it will look before you send it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque photo est adaptée à l'écran de la TV. Vous voyez le résultat avant de l'envoyer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni foto viene adattata allo schermo della TV. Vedi come apparirà prima di inviarla."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Foto wird an den Bildschirm des Fernsehers angepasst. Du siehst vor dem Senden, wie es aussehen wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada foto se adapta a la pantalla de la TV. Ves cómo quedará antes de enviarla."
+          }
+        }
+      }
+    },
+    "Remove “%@”" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer « %@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi “%@”"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar «%@»"
+          }
+        }
+      }
+    },
+    "Sending photos to %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoi de photos à %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invio di foto a %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos werden an %@ gesendet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviando fotos a %@"
+          }
+        }
+      }
+    },
+    "You can use other apps while your photos are sent." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez utiliser d'autres apps pendant l'envoi de vos photos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi usare altre app mentre le foto vengono inviate."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst andere Apps benutzen, während deine Fotos gesendet werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes usar otras apps mientras se envían tus fotos."
+          }
+        }
+      }
+    },
+    "Keep PixtureFrame open until it's done. If you leave, it carries on when you come back." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laissez PixtureFrame ouvert jusqu'à la fin. Si vous quittez l'app, l'envoi reprend à votre retour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni aperto PixtureFrame fino alla fine. Se esci, l'invio riprende quando torni."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lass PixtureFrame geöffnet, bis alles gesendet ist. Verlässt du die App, geht es weiter, wenn du zurückkommst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja PixtureFrame abierto hasta que termine. Si sales, continúa cuando vuelvas."
+          }
+        }
+      }
+    },
+    "Adding %lld photos…" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Adding %lld photo…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Adding %lld photos…"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ajout de %lld photo…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ajout de %lld photos…"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aggiunta di %lld foto…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Aggiunta di %lld foto…"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Foto wird hinzugefügt…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fotos werden hinzugefügt…"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añadiendo %lld foto…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Añadiendo %lld fotos…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld photos couldn't be read." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo couldn't be read."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos couldn't be read."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo n'a pas pu être lue."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos n'ont pas pu être lues."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossibile leggere %lld foto."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Impossibile leggere %lld foto."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Foto konnte nicht gelesen werden."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fotos konnten nicht gelesen werden."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudo leer %lld foto."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "No se pudieron leer %lld fotos."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
