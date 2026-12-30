@@ -15,6 +15,15 @@ struct DisplaysView: View {
     @State private var selection: UUID?
     @State private var showingWizard = false
     @State private var showingSetup = false
+    @State private var confirmingFeedRemoval = false
+    @State private var isRemovingFeed = false
+    @State private var feedProblem: FeedProblem?
+
+    /// Why a web feed couldn't be taken off the web.
+    private struct FeedProblem {
+        let id: UUID
+        let reason: String
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -96,19 +105,54 @@ struct DisplaysView: View {
                 .fixedSize()
                 .help("Add a frame")
                 Button {
-                    if let id = selection {
-                        store.remove(id)
-                        selection = store.displays.first?.id
+                    guard let id = selection else { return }
+                    if store.mayHavePicturesOnline(id) {
+                        confirmingFeedRemoval = true
+                    } else {
+                        remove(id)
                     }
                 } label: {
                     Image(systemName: "minus")
                 }
                 .buttonStyle(.borderless)
-                .disabled(selection == nil)
+                .disabled(selection == nil || isRemovingFeed)
                 .help("Remove this frame (photos already on it stay there)")
+                if isRemovingFeed { ProgressView().controlSize(.small) }
                 Spacer()
             }
             .padding(8)
+        }
+        .confirmationDialog("Remove this web feed?", isPresented: $confirmingFeedRemoval, presenting: selection) { id in
+            Button("Remove and Delete Its Pictures", role: .destructive) { removeFeed(id) }
+        } message: { _ in
+            Text("Its links stop working, and its pictures are deleted from the PixtureFrame cloud.")
+        }
+        .alert("The web feed's pictures are still online", isPresented: Binding(
+            get: { feedProblem != nil },
+            set: { if !$0 { feedProblem = nil } }
+        ), presenting: feedProblem) { problem in
+            Button("OK", role: .cancel) {}
+            Button("Remove From This Mac Only", role: .destructive) { remove(problem.id) }
+        } message: { problem in
+            Text("\(problem.reason)\n\nThe web feed is still in the list, so you can try again. If you remove it from this Mac only, anyone with its link can still see the pictures.")
+        }
+    }
+
+    private func remove(_ id: UUID) {
+        store.remove(id)
+        selection = store.displays.first?.id
+    }
+
+    private func removeFeed(_ id: UUID) {
+        isRemovingFeed = true
+        Task {
+            defer { isRemovingFeed = false }
+            do {
+                try await store.removeWebFeed(id)
+                if selection == id { selection = store.displays.first?.id }
+            } catch {
+                feedProblem = FeedProblem(id: id, reason: error.localizedDescription)
+            }
         }
     }
 
@@ -412,8 +456,13 @@ private struct DisplayEditor: View {
         let ids = store.records(for: display.id).map(\.remoteID)
         let target = store.makeTarget(for: display)
         Task {
-            try? await target.remove(ids)
-            store.removeRecords(remoteIDs: Set(ids), for: display.id)
+            do {
+                try await target.remove(ids)
+                problem = nil
+                store.removeRecords(remoteIDs: Set(ids), for: display.id)
+            } catch {
+                problem = error.localizedDescription
+            }
         }
     }
 

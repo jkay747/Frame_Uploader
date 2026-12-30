@@ -201,7 +201,7 @@ final class PartyCloud: ObservableObject {
     func openParty(code: String) async -> (name: String, urls: [URL])? {
         var result: (String, [URL])?
         await run {
-            let reply = try await self.call("POST", "/rest/v1/rpc/join_party", body: ["party_code": code.lowercased(), "guest_name": "", "wants_link": false])
+            let reply = try await self.call("POST", "/rest/v1/rpc/join_party", body: ["party_code": code.lowercased(), "guest_name": ""])
             guard let row = (reply as? [[String: Any]])?.first, let party = Self.party(from: row) else {
                 throw PartyCloudError.server(String(localized: "No party with that code."))
             }
@@ -248,6 +248,37 @@ final class PartyCloud: ObservableObject {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw PartyCloudError.server(String(localized: "A party photo didn't download.")) }
         return data
+    }
+
+    /// Deletes every file under a folder in one of the cloud's buckets, folders inside it too. Returns how many went.
+    @discardableResult
+    func deleteFolder(_ folder: String, in bucket: String) async throws -> Int {
+        var deleted = 0
+        while true {
+            // What's deleted leaves the list, so each round starts at the top.
+            let reply = try await call("POST", "/storage/v1/object/list/\(bucket)", body: ["prefix": folder, "limit": 1000, "offset": 0])
+            let entries = reply as? [[String: Any]] ?? []
+            guard !entries.isEmpty else { return deleted }
+            var files: [String] = []
+            var removed = 0
+            for entry in entries {
+                guard let name = entry["name"] as? String else { continue }
+                // A folder has no ID of its own.
+                if entry["id"] is String {
+                    files.append("\(folder)/\(name)")
+                } else {
+                    removed += try await deleteFolder("\(folder)/\(name)", in: bucket)
+                }
+            }
+            if !files.isEmpty {
+                let gone = try await call("DELETE", "/storage/v1/object/\(bucket)", body: ["prefixes": files])
+                removed += (gone as? [Any])?.count ?? 0
+            }
+            guard removed > 0 else {
+                throw PartyCloudError.server(String(localized: "The PixtureFrame cloud didn't delete every picture. Try again in a minute."))
+            }
+            deleted += removed
+        }
     }
 
     /// Also used by hub mode (`HubCloud`).
@@ -358,7 +389,28 @@ final class LocationParty: ObservableObject {
         startPolling()
     }
 
-    /// Forgets the party on this Mac. It stays in the service so guests keep their link.
+    /// Deletes the party for everyone: its photos, its guest list and its link. Returns whether it's gone;
+    /// if not, the account's `problem` says why and the party is still here to delete again.
+    func deleteParty() async -> Bool {
+        guard let id = party?.id else { return true }
+        let running = pollTask
+        stopPolling()
+        await running?.value
+        var deleted = false
+        await account.run {
+            // So no guest adds a photo while the others are going.
+            _ = try await account.call("PATCH", "/rest/v1/parties?id=eq.\(id)", body: ["uploads_open": false])
+            self.party?.uploadsOpen = false
+            try await account.deleteFolder(id, in: "party-photos")
+            _ = try await account.call("DELETE", "/rest/v1/parties?id=eq.\(id)")
+            deleted = true
+        }
+        if deleted { leaveParty() } else { save() }
+        return deleted
+    }
+
+    /// Forgets the party on this Mac. It stays in the service so guests keep their link, until the service
+    /// deletes it 12 months after its last photo.
     func leaveParty() {
         stopPolling()
         party = nil

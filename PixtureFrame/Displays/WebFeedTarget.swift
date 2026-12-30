@@ -18,6 +18,7 @@ final class WebFeedTarget: DisplayTarget {
     let renderSpec: RenderSpec
     private let feedID: String
     private let rotationMinutes: Int
+    private let currentItem: String?
 
     init(display: SavedDisplay) {
         id = display.id
@@ -25,6 +26,7 @@ final class WebFeedTarget: DisplayTarget {
         renderSpec = display.renderSpec
         feedID = display.feedID ?? ""
         rotationMinutes = display.rotationMinutes ?? 0
+        currentItem = display.currentItemID
     }
 
     // MARK: Links
@@ -68,18 +70,46 @@ final class WebFeedTarget: DisplayTarget {
     }
 
     func remove(_ ids: [String]) async throws {
-        for item in ids {
-            try? FileManager.default.removeItem(at: FraimicLibrary.bufferURL(for: id, item: item))
-            try? FileManager.default.removeItem(at: FraimicLibrary.previewURL(for: id, item: item))
-        }
         guard !ids.isEmpty else { return }
         let (token, userID) = try await session()
         let folder = Self.folder(userID: userID, feedID: feedID)
+        let left = try await list().map(\.id).filter { !ids.contains($0) }
+        if left.isEmpty {
+            // Nothing to show any more, so the picture on screen and the feed itself go too.
+            try await PartyCloud.shared.deleteFolder(folder, in: Self.bucket)
+            forget(ids)
+            return
+        }
         var request = storageRequest("DELETE", path: "/storage/v1/object/\(Self.bucket)", token: token)
         request.httpBody = try JSONSerialization.data(withJSONObject: ["prefixes": ids.map { "\(folder)/photos/\($0).jpg" }])
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         try await perform(request)
-        try await writeFeed(current: nil, token: token, userID: userID)
+        // Only now: what's still online has to stay in the list, so it can be removed later.
+        forget(ids)
+        if let currentItem, ids.contains(currentItem) {
+            // The link shows a copy of it. Put another picture there.
+            try await show(left[0])
+        } else {
+            try await writeFeed(current: currentItem, token: token, userID: userID)
+        }
+    }
+
+    private func forget(_ ids: [String]) {
+        for item in ids {
+            try? FileManager.default.removeItem(at: FraimicLibrary.bufferURL(for: id, item: item))
+            try? FileManager.default.removeItem(at: FraimicLibrary.previewURL(for: id, item: item))
+        }
+    }
+
+    /// Takes the whole feed off the web: every photo, the picture on screen and the feed. `hasPictures`: this Mac
+    /// has sent photos that should be there, so finding none means the feed is in another account.
+    func takeOffline(hasPictures: Bool) async throws {
+        guard !feedID.isEmpty else { return }
+        let (_, userID) = try await session()
+        let deleted = try await PartyCloud.shared.deleteFolder(Self.folder(userID: userID, feedID: feedID), in: Self.bucket)
+        if deleted == 0, hasPictures {
+            throw DisplayError.notSetUp(String(localized: "This web feed's pictures aren't in the account you're signed in to. Sign in to the account you made it with and try again."))
+        }
     }
 
     func list() async throws -> [RemoteItem] {

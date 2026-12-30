@@ -48,6 +48,7 @@ struct PartyCloudSection: View {
     @ObservedObject private var uploads: PartyUploads
     @State private var message = ""
     @State private var emailResult: String?
+    @State private var choosingHowToLeave = false
 
     init(place: LocationGuests) {
         hosted = place.cloud
@@ -77,10 +78,22 @@ struct PartyCloudSection: View {
                             }
                             .disabled(cloud.isBusy || hosted.guests.filter(\.wantsLink).isEmpty)
                             Spacer()
-                            Button("Leave This Party") {
-                                hosted.leaveParty()
-                                Task { await uploads.syncWithMode() }
-                            }
+                            Button("Leave This Party…") { choosingHowToLeave = true }
+                                .disabled(cloud.isBusy)
+                                .confirmationDialog("Delete the party, or leave it online?", isPresented: $choosingHowToLeave) {
+                                    Button("Delete the Party and Its Photos", role: .destructive) {
+                                        Task {
+                                            _ = await hosted.deleteParty()
+                                            await uploads.syncWithMode()
+                                        }
+                                    }
+                                    Button("Leave It Online") {
+                                        hosted.leaveParty()
+                                        Task { await uploads.syncWithMode() }
+                                    }
+                                } message: {
+                                    Text("Deleting takes the party, its guest list and everyone's photos offline right away, and can't be undone. If you leave it online, guests can use their link until 12 months after the last photo was added. Photos already on your TVs stay there either way.")
+                                }
                         }
                         if let emailResult {
                             Text(emailResult).font(.caption).foregroundStyle(.secondary)

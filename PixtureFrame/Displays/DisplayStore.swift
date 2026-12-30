@@ -332,6 +332,24 @@ final class DisplayStore: ObservableObject {
         save()
     }
 
+    /// Whether removing this display would leave pictures at a public link.
+    func mayHavePicturesOnline(_ id: UUID) -> Bool {
+        guard let display = self.display(id), display.kind == .webFeed else { return false }
+        return !records(for: id).isEmpty || display.lastChangedAt != nil
+    }
+
+    /// Takes a web feed's pictures off the web, then removes it here. If they can't be taken off, it stays in the
+    /// list so it can be tried again: once it's gone from here, nothing in the app could delete them.
+    func removeWebFeed(_ id: UUID) async throws {
+        while rotating.contains(id) { try await Task.sleep(for: .milliseconds(200)) }
+        guard let display = self.display(id) else { return }
+        // Keeps the rotation from putting a picture back meanwhile.
+        rotating.insert(id)
+        defer { rotating.remove(id) }
+        try await WebFeedTarget(display: display).takeOffline(hasPictures: !records(for: id).isEmpty)
+        remove(id)
+    }
+
     // MARK: - Send history
 
     func records(for id: UUID) -> [DisplaySendRecord] { sendRecords[id] ?? [] }
