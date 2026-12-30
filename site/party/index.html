@@ -19,6 +19,7 @@
   .error { background: #4a1d1d; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 16px; }
   .grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #222; }
+  .grid button { margin-top: 4px; padding: 8px; font-size: 14px; border-radius: 8px; }
   small { color: #999; }
   .hidden { display: none; }
   a { color: #ffb340; }
@@ -29,12 +30,12 @@
 <p id="status" class="note hidden"></p>
 
 <section id="signup" class="hidden">
-  <p data-t>Sign up to add your photos to the screen, and get a link to everyone's photos after the party.</p>
+  <p data-t>Sign up to add your photos to the screen and see everyone's.</p>
   <label for="name" data-t>Your name</label>
   <input id="name" type="text" maxlength="60" autocomplete="name">
   <label for="email" data-t>Email</label>
   <input id="email" type="email" maxlength="120" autocomplete="email" required>
-  <label><input id="wantsLink" type="checkbox" checked> <span data-t>Email me the link to everyone's photos afterwards</span></label>
+  <label><input id="wantsLink" type="checkbox"> <span data-t>Email me the link to everyone's photos afterwards</span></label>
   <button id="sendCode" data-t>Send Me a Code</button>
 </section>
 
@@ -51,6 +52,12 @@
   <input id="photos" type="file" accept="image/*" multiple>
   <button id="send" data-t>Send Photos</button>
   <button id="showGallery" class="secondary" data-t>See Everyone's Photos</button>
+  <label id="emailChoice" class="hidden"><input id="emailMe" type="checkbox"> <span data-t>Email me the link to everyone's photos afterwards</span></label>
+</section>
+
+<section id="stopEmails" class="hidden">
+  <p data-t>Stop getting emails about this party?</p>
+  <button id="stop" data-t>Stop the Emails</button>
 </section>
 
 <section id="gallery" class="hidden">
@@ -58,23 +65,24 @@
   <div id="grid" class="grid"></div>
 </section>
 
-<p><small data-t>PixtureFrame keeps your email to send you the party link. Your photos are shared only with the host and the other guests.</small></p>
+<p><small data-t>PixtureFrame uses your email to sign you in, and emails you the link only if you ask. Your photos are shared only with the host and the other guests. The party and its photos are deleted 12 months after the last photo is added.</small></p>
 
 <script src="config.js"></script>
+<script src="../vendor/supabase-2.121.0.js"></script>
 <script src="../words.js"></script>
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
 const config = window.FRAME_UPLOADER;
-const supabase = createClient(config.supabaseURL, config.supabaseKey);
+const supabase = window.supabase.createClient(config.supabaseURL, config.supabaseKey);
 const params = new URLSearchParams(location.search);
 const partyCode = (params.get("p") || "").toLowerCase();
 const $ = (id) => document.getElementById(id);
+const stopToken = params.get("stop");
 let party = null;
+let userID = null;
 let email = "";
 
 function show(...ids) {
-  for (const id of ["signup", "verify", "upload", "gallery"]) $(id).classList.toggle("hidden", !ids.includes(id));
+  for (const id of ["signup", "verify", "upload", "gallery", "stopEmails"]) $(id).classList.toggle("hidden", !ids.includes(id));
 }
 
 function say(text, isError = false) {
@@ -83,18 +91,57 @@ function say(text, isError = false) {
   $("status").classList.toggle("error", isError);
 }
 
-async function join() {
+// Whether to email the link: what was ticked at sign-up, once. Without it the party keeps the earlier choice.
+async function join(wantsLink) {
+  const wants = wantsLink === undefined ? {} : { wants_link: wantsLink };
   const { data, error } = await supabase.rpc("join_party", {
     party_code: partyCode,
     guest_name: $("name").value.trim() || localStorage.getItem("fu-name") || "",
-    wants_link: $("wantsLink").checked,
+    ...wants,
   });
   if (error) throw error;
   party = data[0];
   $("title").textContent = `🎉 ${party.name}`;
 }
 
+const choiceKey = `fu-email-${partyCode}`;
+
+function takeSignUpChoice() {
+  const choice = localStorage.getItem(choiceKey);
+  localStorage.removeItem(choiceKey);
+  return choice === null ? undefined : choice === "yes";
+}
+
+// The guest's own choice, to change at any time. The host isn't a guest, so there's nothing to show them.
+async function showEmailChoice() {
+  const { data } = await supabase.from("party_guests").select("wants_link").eq("party_id", party.id).eq("user_id", userID).maybeSingle();
+  $("emailChoice").classList.toggle("hidden", !data);
+  if (data) $("emailMe").checked = data.wants_link;
+}
+
+$("emailMe").onchange = async () => {
+  const wanted = $("emailMe").checked;
+  try {
+    await join(wanted);
+    say("");
+  } catch (e) {
+    $("emailMe").checked = !wanted;
+    say(t(e.message), true);
+  }
+};
+
+// The link in the email: works without signing in. A button, so mail apps that open links don't press it.
+$("stop").onclick = async () => {
+  $("stop").disabled = true;
+  const { data: stopped, error } = await supabase.rpc("stop_party_emails", { token: stopToken });
+  $("stop").disabled = false;
+  if (error || !stopped) { say(error && error.code !== "22P02" ? t(error.message) : t("This link no longer works. The party may have been deleted."), true); return; }
+  show();
+  say(t("Done. You won't get any more emails about this party."));
+};
+
 async function start() {
+  if (stopToken) { show("stopEmails"); return; }
   if (!partyCode) { say(t("This link is missing its party code. Scan the QR code again."), true); return; }
   const { data: { session } } = await supabase.auth.getSession();
   const linkError = new URLSearchParams(location.hash.slice(1)).get("error_description");
@@ -103,8 +150,10 @@ async function start() {
     show("signup");
     return;
   }
+  userID = session.user.id;
   try {
-    await join();
+    await join(takeSignUpChoice());
+    await showEmailChoice();
     if (params.get("view") === "gallery") { await showGallery(); } else { show("upload"); }
   } catch (e) {
     say(t(e.message), true);
@@ -115,6 +164,7 @@ $("sendCode").onclick = async () => {
   email = $("email").value.trim();
   if (!email.includes("@")) { say(t("Enter your email address."), true); return; }
   localStorage.setItem("fu-name", $("name").value.trim());
+  localStorage.setItem(choiceKey, $("wantsLink").checked ? "yes" : "no");
   $("sendCode").disabled = true;
   const { error } = await supabase.auth.signInWithOtp({
     email,
@@ -179,13 +229,14 @@ async function showGallery() {
   $("appLinks").innerHTML = links.beta
     ? t('Have a Mac? <a href="{beta}">Join the PixtureFrame beta</a>, then <a href="{party}">open this party in PixtureFrame</a> to put these photos on your own frame.', links)
     : t('Have a Mac with PixtureFrame? <a href="{party}">Open this party in the app</a>.', links);
-  const { data: rows, error } = await supabase.from("party_photos").select("storage_path").eq("party_id", party.id).order("created_at");
+  const { data: rows, error } = await supabase.from("party_photos").select("id, storage_path, uploader_id").eq("party_id", party.id).order("created_at");
   if (error) { say(t(error.message), true); return; }
   if (!rows.length) { $("grid").innerHTML = `<p>${t("No photos yet.")}</p>`; return; }
   const { data: signed } = await supabase.storage.from("party-photos").createSignedUrls(rows.map((r) => r.storage_path), 3600);
   $("grid").innerHTML = "";
-  for (const item of signed ?? []) {
+  for (const [index, item] of (signed ?? []).entries()) {
     if (!item.signedUrl) continue;
+    const cell = document.createElement("div");
     const link = document.createElement("a");
     link.href = item.signedUrl;
     link.target = "_blank";
@@ -193,8 +244,31 @@ async function showGallery() {
     img.loading = "lazy";
     img.src = item.signedUrl;
     link.append(img);
-    $("grid").append(link);
+    cell.append(link);
+    if (rows[index].uploader_id === userID) {
+      const button = document.createElement("button");
+      button.className = "secondary";
+      button.textContent = t("Delete");
+      button.onclick = () => deletePhoto(rows[index], cell, button);
+      cell.append(button);
+    }
+    $("grid").append(cell);
   }
+}
+
+async function deletePhoto(photo, cell, button) {
+  if (!confirm(t("Delete this photo from the party? Copies the host or other guests already saved stay with them."))) return;
+  button.disabled = true;
+  // The file first: if that fails, the photo is still listed and can be deleted again.
+  const { error: fileError } = await supabase.storage.from("party-photos").remove([photo.storage_path]);
+  const { error } = fileError ? { error: fileError } : await supabase.from("party_photos").delete().eq("id", photo.id);
+  if (error) {
+    button.disabled = false;
+    say(t("The photo wasn't deleted: {error}", { error: error.message }), true);
+    return;
+  }
+  cell.remove();
+  say(t("Photo deleted."));
 }
 
 $("showGallery").onclick = () => showGallery().catch((e) => say(t(e.message), true));

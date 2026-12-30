@@ -1,4 +1,4 @@
-// The order an account is deleted in, apart from Supabase so it can be tested.
+// The order an account is deleted in, apart from Supabase so it can be tested. expire-parties uses it too.
 
 export interface AccountFile {
   bucket: string;

@@ -373,6 +373,7 @@ private struct AccountSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                Link("Privacy Policy", destination: URL(string: "https://pixtureframe.com/privacy/")!)
             }
 
             if cloud.isSignedIn {

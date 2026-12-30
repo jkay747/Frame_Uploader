@@ -29,6 +29,34 @@
         }
       }
     },
+    "%@\n\nThe web feed is still in the list, so you can try again. If you remove it from this Mac only, anyone with its link can still see the pictures." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n\nLe flux web est toujours dans la liste, vous pouvez donc réessayer. Si vous le retirez de ce Mac uniquement, toute personne ayant son lien peut encore voir les images."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n\nIl feed web è ancora nell'elenco, quindi puoi riprovare. Se lo rimuovi solo da questo Mac, chiunque abbia il link può ancora vedere le immagini."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n\nDer Webfeed ist noch in der Liste, du kannst es also erneut versuchen. Wenn du ihn nur von diesem Mac entfernst, kann jeder mit dem Link die Bilder weiterhin sehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n\nEl canal web sigue en la lista, así que puedes volver a intentarlo. Si lo quitas solo de este Mac, cualquiera que tenga el enlace podrá seguir viendo las imágenes."
+          }
+        }
+      }
+    },
     "%@ (%@)" : {
       "shouldTranslate" : false
     },
@@ -15651,6 +15679,62 @@
         }
       }
     },
+    "Delete the Party and Its Photos" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer la fête et ses photos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina la festa e le sue foto"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Party und ihre Fotos löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar la fiesta y sus fotos"
+          }
+        }
+      }
+    },
+    "Delete the party, or leave it online?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer la fête ou la laisser en ligne ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminare la festa o lasciarla online?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Party löschen oder online lassen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar la fiesta o dejarla en línea?"
+          }
+        }
+      }
+    },
     "Delete the Smart Folders index?" : {
       "localizations" : {
         "fr" : {
@@ -16003,6 +16087,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Deleting takes the party, its guest list and everyone's photos offline right away, and can't be undone. If you leave it online, guests can use their link until 12 months after the last photo was added. Photos already on your TVs stay there either way." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suppression retire immédiatement d'Internet la fête, sa liste d'invités et les photos de tout le monde, et elle est définitive. Si vous la laissez en ligne, les invités peuvent utiliser leur lien jusqu'à 12 mois après l'ajout de la dernière photo. Les photos déjà sur vos TV y restent dans les deux cas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'eliminazione toglie subito da internet la festa, l'elenco degli ospiti e le foto di tutti, e non si può annullare. Se la lasci online, gli ospiti possono usare il loro link fino a 12 mesi dopo l'aggiunta dell'ultima foto. Le foto già sulle tue TV restano lì in entrambi i casi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Löschen verschwinden die Party, ihre Gästeliste und die Fotos von allen sofort aus dem Internet. Das lässt sich nicht rückgängig machen. Wenn du sie online lässt, können Gäste ihren Link noch bis 12 Monate nach dem letzten hinzugefügten Foto benutzen. Fotos, die schon auf deinen Fernsehern sind, bleiben in beiden Fällen dort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al eliminarla, la fiesta, su lista de invitados y las fotos de todos desaparecen de internet al instante, y no se puede deshacer. Si la dejas en línea, los invitados pueden usar su enlace hasta 12 meses después de añadir la última foto. Las fotos que ya están en tus televisores se quedan ahí en ambos casos."
           }
         }
       }
@@ -23381,6 +23493,34 @@
         }
       }
     },
+    "Its links stop working, and its pictures are deleted from the PixtureFrame cloud." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses liens cessent de fonctionner et ses images sont supprimées du cloud PixtureFrame."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I suoi link smettono di funzionare e le sue immagini vengono eliminate dal cloud di PixtureFrame."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Links funktionieren nicht mehr, und seine Bilder werden aus der PixtureFrame-Cloud gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sus enlaces dejan de funcionar y sus imágenes se eliminan de la nube de PixtureFrame."
+          }
+        }
+      }
+    },
     "Its TV or frame was removed. Pick another and add the prompt again." : {
       "localizations" : {
         "fr" : {
@@ -24361,34 +24501,6 @@
         }
       }
     },
-    "Leave This Party" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quitter cette fête"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lascia questa festa"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diese Party verlassen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Salir de esta fiesta"
-          }
-        }
-      }
-    },
     "Leave a Mac running at a house as its hub, and change that house's frames from any Mac signed in to the same account." : {
       "localizations" : {
         "fr" : {
@@ -24441,6 +24553,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déjalo en blanco si la red es abierta"
+          }
+        }
+      }
+    },
+    "Leave It Online" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La laisser en ligne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lasciala online"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Online lassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejarla en línea"
+          }
+        }
+      }
+    },
+    "Leave This Party…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter cette fête…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascia questa festa…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Party verlassen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir de esta fiesta…"
           }
         }
       }
@@ -30817,6 +30985,34 @@
         }
       }
     },
+    "Privacy Policy" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politique de confidentialité"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informativa sulla privacy"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutzerklärung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Política de privacidad"
+          }
+        }
+      }
+    },
     "PRO" : {
       "localizations" : {
         "fr" : {
@@ -35139,6 +35335,62 @@
         }
       }
     },
+    "Remove and Delete Its Pictures" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer et supprimer ses images"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi ed elimina le immagini"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen und Bilder löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar y eliminar sus imágenes"
+          }
+        }
+      }
+    },
+    "Remove From This Mac Only" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de ce Mac uniquement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi solo da questo Mac"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur von diesem Mac entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar solo de este Mac"
+          }
+        }
+      }
+    },
     "Remove Hub" : {
       "localizations" : {
         "fr" : {
@@ -35219,6 +35471,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quitar la ubicación y sus TV"
+          }
+        }
+      }
+    },
+    "Remove this web feed?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer ce flux web ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovere questo feed web?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Webfeed entfernen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quitar este canal web?"
           }
         }
       }
@@ -42869,6 +43149,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambia la ventana principal a este marco y abre un selector. Marca las fotos que quieras y haz clic en Enviar."
+          }
+        }
+      }
+    },
+    "The PixtureFrame cloud didn't delete every picture. Try again in a minute." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cloud PixtureFrame n'a pas supprimé toutes les images. Réessayez dans une minute."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il cloud di PixtureFrame non ha eliminato tutte le immagini. Riprova tra un minuto."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die PixtureFrame-Cloud hat nicht alle Bilder gelöscht. Versuche es in einer Minute erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La nube de PixtureFrame no ha eliminado todas las imágenes. Inténtalo de nuevo en un minuto."
+          }
+        }
+      }
+    },
+    "The web feed's pictures are still online" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les images du flux web sont encore en ligne"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le immagini del feed web sono ancora online"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bilder des Webfeeds sind noch online"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las imágenes del canal web siguen en línea"
+          }
+        }
+      }
+    },
+    "This web feed's pictures aren't in the account you're signed in to. Sign in to the account you made it with and try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les images de ce flux web ne sont pas dans le compte auquel vous êtes connecté. Connectez-vous au compte avec lequel vous l'avez créé et réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le immagini di questo feed web non sono nell'account con cui hai effettuato l'accesso. Accedi all'account con cui l'hai creato e riprova."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bilder dieses Webfeeds sind nicht in dem Konto, bei dem du angemeldet bist. Melde dich bei dem Konto an, mit dem du ihn erstellt hast, und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las imágenes de este canal web no están en la cuenta con la que has iniciado sesión. Inicia sesión en la cuenta con la que lo creaste e inténtalo de nuevo."
           }
         }
       }

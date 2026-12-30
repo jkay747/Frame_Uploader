@@ -44,13 +44,12 @@
 <p><small data-t>Guests: open the party page from the QR code at the party to sign up and add photos.</small></p>
 
 <script src="config.js"></script>
+<script src="../vendor/supabase-2.121.0.js"></script>
 <script src="../words.js"></script>
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
 const config = window.FRAME_UPLOADER;
 // Don't keep a session in this browser: hosting happens in the Mac app.
-const supabase = createClient(config.supabaseURL, config.supabaseKey, {
+const supabase = window.supabase.createClient(config.supabaseURL, config.supabaseKey, {
   auth: { persistSession: false, detectSessionInUrl: false, autoRefreshToken: false },
 });
 const $ = (id) => document.getElementById(id);
