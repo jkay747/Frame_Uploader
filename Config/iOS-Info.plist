@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- iPadOS 26 and later: a send that carries on after the user leaves the app. -->
+	<!-- iOS and iPadOS 26 and later: a send that carries on after the user leaves the app. -->
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.kay2ventures.FrameUploader.send.*</string>

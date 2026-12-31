@@ -46,7 +46,7 @@ enum FrameTVError: LocalizedError {
             return String(localized: "Unexpected response from the TV (\(what)).")
         case .localNetworkDenied:
             #if os(iOS)
-            return String(localized: "iPadOS is blocking PixtureFrame from your local network, so it can't reach the TV. Turn on Local Network for PixtureFrame in the Settings app, then try again.")
+            return String(localized: "Local network access is off for PixtureFrame, so it can't reach the TV. Turn on Local Network for PixtureFrame in the Settings app, then try again.")
             #else
             return String(localized: "macOS is blocking PixtureFrame from your local network, so it can't reach the TV. Turn on PixtureFrame in System Settings › Privacy & Security › Local Network, then try again.")
             #endif
@@ -55,9 +55,9 @@ enum FrameTVError: LocalizedError {
         case .tvNotFound(let lastHost):
             #if os(iOS)
             if !lastHost.isEmpty {
-                return String(localized: "Couldn't find your Frame TV on the network. It was last at \(lastHost). Make sure it's on or in Art Mode and on the same Wi-Fi as this iPad, then try again.")
+                return String(localized: "Couldn't find your Frame TV on the network. It was last at \(lastHost). Make sure it's on or in Art Mode and on the same Wi-Fi as this device, then try again.")
             }
-            return String(localized: "Couldn't find your Frame TV on the network. Make sure it's on or in Art Mode and on the same Wi-Fi as this iPad, then try again.")
+            return String(localized: "Couldn't find your Frame TV on the network. Make sure it's on or in Art Mode and on the same Wi-Fi as this device, then try again.")
             #else
             if !lastHost.isEmpty {
                 return String(localized: "Couldn't find your Frame TV on the network. It was last at \(lastHost). Make sure it's on or in Art Mode and on the same Wi-Fi as this Mac, then try again.")
@@ -103,7 +103,7 @@ enum FrameTVError: LocalizedError {
     }
 }
 
-/// iPadOS, and macOS 15 and later, ask before an app may talk to devices on the local network. When access is
+/// iOS, and macOS 15 and later, ask before an app may talk to devices on the local network. When access is
 /// off, requests fail with a misleading "The Internet connection appears to be offline".
 enum LocalNetworkAccess {
     #if os(iOS)

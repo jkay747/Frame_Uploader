@@ -8,11 +8,11 @@
 
 /* Begin PBXFileReference section */
 		F1A000000000000000000001 /* PixtureFrame.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PixtureFrame.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		F1B000000000000000000001 /* PixtureFrameiPad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PixtureFrameiPad.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1B000000000000000000001 /* PixtureFrameiOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PixtureFrameiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		F1B000000000000000000002 /* Exceptions for "PixtureFrame" folder in "PixtureFrameiPad" target */ = {
+		F1B000000000000000000002 /* Exceptions for "PixtureFrame" folder in "PixtureFrameiOS" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				App/AppSettings.swift,
@@ -36,7 +36,7 @@
 				Upload/UploadRegistry.swift,
 				Views/IntervalPicker.swift,
 			);
-			target = F1B000000000000000000006 /* PixtureFrameiPad */;
+			target = F1B000000000000000000006 /* PixtureFrameiOS */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -44,14 +44,14 @@
 		F1A000000000000000000002 /* PixtureFrame */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				F1B000000000000000000002 /* Exceptions for "PixtureFrame" folder in "PixtureFrameiPad" target */,
+				F1B000000000000000000002 /* Exceptions for "PixtureFrame" folder in "PixtureFrameiOS" target */,
 			);
 			path = PixtureFrame;
 			sourceTree = "<group>";
 		};
-		F1B000000000000000000003 /* PixtureFrameiPad */ = {
+		F1B000000000000000000003 /* PixtureFrameiOS */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = PixtureFrameiPad;
+			path = PixtureFrameiOS;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -78,7 +78,7 @@
 			isa = PBXGroup;
 			children = (
 				F1A000000000000000000002 /* PixtureFrame */,
-				F1B000000000000000000003 /* PixtureFrameiPad */,
+				F1B000000000000000000003 /* PixtureFrameiOS */,
 				F1A000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -87,7 +87,7 @@
 			isa = PBXGroup;
 			children = (
 				F1A000000000000000000001 /* PixtureFrame.app */,
-				F1B000000000000000000001 /* PixtureFrameiPad.app */,
+				F1B000000000000000000001 /* PixtureFrameiOS.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -117,9 +117,9 @@
 			productReference = F1A000000000000000000001 /* PixtureFrame.app */;
 			productType = "com.apple.product-type.application";
 		};
-		F1B000000000000000000006 /* PixtureFrameiPad */ = {
+		F1B000000000000000000006 /* PixtureFrameiOS */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = F1B00000000000000000000B /* Build configuration list for PBXNativeTarget "PixtureFrameiPad" */;
+			buildConfigurationList = F1B00000000000000000000B /* Build configuration list for PBXNativeTarget "PixtureFrameiOS" */;
 			buildPhases = (
 				F1B000000000000000000007 /* Sources */,
 				F1B000000000000000000004 /* Frameworks */,
@@ -130,13 +130,13 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				F1B000000000000000000003 /* PixtureFrameiPad */,
+				F1B000000000000000000003 /* PixtureFrameiOS */,
 			);
-			name = PixtureFrameiPad;
+			name = PixtureFrameiOS;
 			packageProductDependencies = (
 			);
-			productName = PixtureFrameiPad;
-			productReference = F1B000000000000000000001 /* PixtureFrameiPad.app */;
+			productName = PixtureFrameiOS;
+			productReference = F1B000000000000000000001 /* PixtureFrameiOS.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -176,7 +176,7 @@
 			projectRoot = "";
 			targets = (
 				F1A000000000000000000006 /* PixtureFrame */,
-				F1B000000000000000000006 /* PixtureFrameiPad */,
+				F1B000000000000000000006 /* PixtureFrameiOS */,
 			);
 		};
 /* End PBXProject section */
@@ -342,12 +342,13 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = Z23YAGB3MU;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Config/iPad-Info.plist";
+				INFOPLIST_FILE = "Config/iOS-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = PixtureFrame;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -356,14 +357,14 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kay2ventures.FrameUploader;
-				PRODUCT_NAME = PixtureFrameiPad;
+				PRODUCT_NAME = PixtureFrameiOS;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 2;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -377,12 +378,13 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = Z23YAGB3MU;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Config/iPad-Info.plist";
+				INFOPLIST_FILE = "Config/iOS-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = PixtureFrame;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -391,14 +393,14 @@
 				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.kay2ventures.FrameUploader;
-				PRODUCT_NAME = PixtureFrameiPad;
+				PRODUCT_NAME = PixtureFrameiOS;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 2;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -424,7 +426,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		F1B00000000000000000000B /* Build configuration list for PBXNativeTarget "PixtureFrameiPad" */ = {
+		F1B00000000000000000000B /* Build configuration list for PBXNativeTarget "PixtureFrameiOS" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				F1B00000000000000000000E /* Debug */,

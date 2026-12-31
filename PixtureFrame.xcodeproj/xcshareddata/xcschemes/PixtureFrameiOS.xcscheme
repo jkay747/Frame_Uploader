@@ -15,8 +15,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "F1B000000000000000000006"
-               BuildableName = "PixtureFrameiPad.app"
-               BlueprintName = "PixtureFrameiPad"
+               BuildableName = "PixtureFrameiOS.app"
+               BlueprintName = "PixtureFrameiOS"
                ReferencedContainer = "container:PixtureFrame.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -37,8 +37,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "F1B000000000000000000006"
-            BuildableName = "PixtureFrameiPad.app"
-            BlueprintName = "PixtureFrameiPad"
+            BuildableName = "PixtureFrameiOS.app"
+            BlueprintName = "PixtureFrameiOS"
             ReferencedContainer = "container:PixtureFrame.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -54,8 +54,8 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "F1B000000000000000000006"
-            BuildableName = "PixtureFrameiPad.app"
-            BlueprintName = "PixtureFrameiPad"
+            BuildableName = "PixtureFrameiOS.app"
+            BlueprintName = "PixtureFrameiOS"
             ReferencedContainer = "container:PixtureFrame.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

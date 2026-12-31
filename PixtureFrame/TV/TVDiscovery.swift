@@ -26,8 +26,8 @@ struct DiscoveredTV: Identifiable, Hashable, Sendable {
 /// 4. **A slower second pass** over addresses that timed out, only when nothing (or not the wanted
 ///    TV) has turned up, for TVs that wake up slowly.
 ///
-/// iPadOS only lets an app send SSDP's multicast with an entitlement Apple hands out on request, so the
-/// iPad app goes without the first search.
+/// iOS and iPadOS only let an app send SSDP's multicast with an entitlement Apple hands out on request, so the
+/// iPhone and iPad app goes without the first search.
 ///
 /// Every candidate is confirmed by asking it for `http://<ip>:8001/api/v2/` and checking that it
 /// reports Frame (Art Mode) support.

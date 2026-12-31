@@ -5,7 +5,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// A photo the user picked, copied into the app's temporary folder.
-struct PadPhoto: Identifiable {
+struct MobilePhoto: Identifiable {
     enum Status: Equatable {
         case pending
         case preparing
@@ -34,14 +34,14 @@ struct PadPhoto: Identifiable {
 
 /// The photos on screen, waiting to go to the TV or sent already.
 @MainActor
-final class PadPhotoList: ObservableObject {
-    @Published private(set) var photos: [PadPhoto] = []
+final class MobilePhotoList: ObservableObject {
+    @Published private(set) var photos: [MobilePhoto] = []
     /// Picked photos still being copied in (they may be downloading from iCloud).
     @Published private(set) var loading = 0
     /// How many of the last picked photos couldn't be read.
     @Published var unreadable = 0
 
-    var waiting: [PadPhoto] { photos.filter(\.isWaiting) }
+    var waiting: [MobilePhoto] { photos.filter(\.isWaiting) }
 
     init() {
         // Photos picked last time aren't kept.
@@ -56,7 +56,7 @@ final class PadPhotoList: ObservableObject {
                 guard let picked = try await item.loadTransferable(type: PickedPhotoFile.self) else {
                     throw PhotoProcessingError.unreadableImage
                 }
-                var photo = PadPhoto(name: picked.name, file: picked.file)
+                var photo = MobilePhoto(name: picked.name, file: picked.file)
                 do {
                     (photo.preview, photo.adjustment) = try await Self.draw(picked.file, fit: photo.fit)
                     photos.append(photo)
@@ -85,7 +85,7 @@ final class PadPhotoList: ObservableObject {
         }
     }
 
-    func setStatus(_ status: PadPhoto.Status, for id: UUID) {
+    func setStatus(_ status: MobilePhoto.Status, for id: UUID) {
         update(id) { $0.status = status }
     }
 
@@ -104,7 +104,7 @@ final class PadPhotoList: ObservableObject {
         for index in photos.indices { photos[index].status = .pending }
     }
 
-    private func update(_ id: UUID, _ change: (inout PadPhoto) -> Void) {
+    private func update(_ id: UUID, _ change: (inout MobilePhoto) -> Void) {
         guard let index = photos.firstIndex(where: { $0.id == id }) else { return }
         change(&photos[index])
     }

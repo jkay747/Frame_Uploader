@@ -4,16 +4,16 @@ import os
 
 /// Keeps a send going when the user leaves the app.
 ///
-/// On iPadOS 26 and later the system lets a job the user started carry on in the background, and shows its
+/// On iOS 26 and later the system lets a job the user started carry on in the background, and shows its
 /// progress. Before that an app only gets a short while (about half a minute); then the send
-/// pauses with the app, and `PadSender` reconnects and carries on when the user comes back.
+/// pauses with the app, and `MobileSender` reconnects and carries on when the user comes back.
 @MainActor
-final class PadBackgroundSend {
+final class MobileBackgroundSend {
     private static let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "background")
     private static let identifierPrefix = "com.kay2ventures.FrameUploader.send."
 
     private var graceTime = UIBackgroundTaskIdentifier.invalid
-    /// The running `BGContinuedProcessingTask` (iPadOS 26 and later).
+    /// The running `BGContinuedProcessingTask` (iOS 26 and later).
     private var continued: BGTask?
     private var identifier: String?
     private var done = 0

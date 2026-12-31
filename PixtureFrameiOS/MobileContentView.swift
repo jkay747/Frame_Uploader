@@ -2,10 +2,10 @@ import PhotosUI
 import SwiftUI
 
 /// The app's one screen: the picked photos as the TV will show them, and the button that sends them.
-struct PadContentView: View {
+struct MobileContentView: View {
     @EnvironmentObject private var tvStore: TVStore
-    @EnvironmentObject private var list: PadPhotoList
-    @EnvironmentObject private var sender: PadSender
+    @EnvironmentObject private var list: MobilePhotoList
+    @EnvironmentObject private var sender: MobileSender
 
     @State private var picked: [PhotosPickerItem] = []
     @State private var isPicking = false
@@ -22,7 +22,7 @@ struct PadContentView: View {
                     ContentUnavailableView {
                         Label("Set Up Your Frame TV", systemImage: "tv")
                     } description: {
-                        Text("PixtureFrame looks for Samsung Frame TVs on the Wi-Fi this iPad is on.")
+                        Text("PixtureFrame looks for Samsung Frame TVs on the Wi-Fi this device is on.")
                     } actions: {
                         Button("Search for Frames") { setup = tv }.buttonStyle(.borderedProminent)
                     }
@@ -35,13 +35,13 @@ struct PadContentView: View {
                         Button("Choose Photos") { isPicking = true }.buttonStyle(.borderedProminent)
                     }
                 } else {
-                    PadPhotoGrid()
+                    MobilePhotoGrid()
                 }
             }
             .navigationTitle(isSetUp ? tv.name : "PixtureFrame")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .safeAreaInset(edge: .bottom) { PadSendBar(tv: tv, isSetUp: isSetUp) }
+            .safeAreaInset(edge: .bottom) { MobileSendBar(tv: tv, isSetUp: isSetUp) }
         }
         .photosPicker(isPresented: $isPicking, selection: $picked, matching: .images, preferredItemEncoding: .current)
         .onChange(of: picked) { _, items in
@@ -51,7 +51,7 @@ struct PadContentView: View {
         }
         .sheet(item: $setup) { tv in
             NavigationStack {
-                PadFrameFinderView(tvID: tv.id) {
+                MobileFrameFinderView(tvID: tv.id) {
                     select(tv.id)
                     setup = nil
                 }
@@ -96,7 +96,7 @@ struct PadContentView: View {
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             if isSetUp {
-                PadMatMenu(tv: tv)
+                MobileMatMenu(tv: tv)
                     .id(tv.id)
                     .disabled(sender.isSending)
                 Button("Choose Photos", systemImage: "plus") { isPicking = true }
@@ -115,7 +115,7 @@ struct PadContentView: View {
 }
 
 /// The mat the TV draws around the photos. Remembered for each TV.
-private struct PadMatMenu: View {
+private struct MobileMatMenu: View {
     @AppStorage private var type: String
     @AppStorage private var color: String
     private let types: [String]
@@ -146,15 +146,17 @@ private struct PadMatMenu: View {
     }
 }
 
-private struct PadPhotoGrid: View {
-    @EnvironmentObject private var list: PadPhotoList
-    @EnvironmentObject private var sender: PadSender
+private struct MobilePhotoGrid: View {
+    @EnvironmentObject private var list: MobilePhotoList
+    @EnvironmentObject private var sender: MobileSender
+    @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 16)], spacing: 16) {
+            // Two columns on an iPhone held upright.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: width == .compact ? 150 : 220), spacing: 16)], spacing: 16) {
                 ForEach(list.photos) { photo in
-                    PadPhotoCell(photo: photo, isLocked: sender.isSending)
+                    MobilePhotoCell(photo: photo, isLocked: sender.isSending)
                 }
             }
             .padding()
@@ -162,11 +164,11 @@ private struct PadPhotoGrid: View {
     }
 }
 
-private struct PadPhotoCell: View {
-    let photo: PadPhoto
+private struct MobilePhotoCell: View {
+    let photo: MobilePhoto
     /// Nothing can be changed while photos are being sent.
     let isLocked: Bool
-    @EnvironmentObject private var list: PadPhotoList
+    @EnvironmentObject private var list: MobilePhotoList
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -188,7 +190,10 @@ private struct PadPhotoCell: View {
                         ForEach(PhotoAdjustment.Fit.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
                 } label: {
-                    Label(photo.fit.label, systemImage: "crop").font(.subheadline)
+                    Label(photo.fit.label, systemImage: "crop")
+                        .font(.subheadline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
                 Spacer()
                 Button(role: .destructive) { list.remove(photo.id) } label: {
@@ -224,11 +229,11 @@ private struct PadPhotoCell: View {
 }
 
 /// Progress while sending, how the last send went, and the Send button.
-private struct PadSendBar: View {
+private struct MobileSendBar: View {
     let tv: FrameTV
     let isSetUp: Bool
-    @EnvironmentObject private var list: PadPhotoList
-    @EnvironmentObject private var sender: PadSender
+    @EnvironmentObject private var list: MobilePhotoList
+    @EnvironmentObject private var sender: MobileSender
 
     var body: some View {
         if isSetUp, sender.isSending || !list.photos.isEmpty || list.loading > 0 || list.unreadable > 0 {
@@ -240,6 +245,12 @@ private struct PadSendBar: View {
                     if list.unreadable > 0 {
                         Label("\(list.unreadable) photos couldn't be read.", systemImage: "exclamationmark.triangle")
                     }
+                    if list.loading > 0 {
+                        HStack {
+                            ProgressView()
+                            Text("Adding \(list.loading) photos…").foregroundStyle(.secondary)
+                        }
+                    }
                     HStack {
                         Button("Clear") {
                             list.removeAll()
@@ -247,10 +258,6 @@ private struct PadSendBar: View {
                             sender.result = nil
                         }
                         Spacer()
-                        if list.loading > 0 {
-                            ProgressView()
-                            Text("Adding \(list.loading) photos…").foregroundStyle(.secondary)
-                        }
                         Button("Send \(list.waiting.count) Photos to \(tv.name)") { sender.send(list, to: tv) }
                             .buttonStyle(.borderedProminent)
                             .disabled(list.waiting.isEmpty || list.loading > 0)
@@ -284,7 +291,7 @@ private struct PadSendBar: View {
         return Text("Keep PixtureFrame open until it's done. If you leave, it carries on when you come back.")
     }
 
-    @ViewBuilder private func summary(_ result: PadSendResult) -> some View {
+    @ViewBuilder private func summary(_ result: MobileSendResult) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if let reason = result.stopReason {
                 Label(reason, systemImage: "exclamationmark.triangle")
@@ -310,7 +317,7 @@ private struct PadSendBar: View {
         }
     }
 
-    private func megabytes(_ result: PadSendResult) -> String {
+    private func megabytes(_ result: MobileSendResult) -> String {
         (Double(result.bytes) / 1_000_000).formatted(.number.precision(.fractionLength(1)))
     }
 

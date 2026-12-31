@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Finds a Frame TV on the Wi-Fi network (or takes its IP address) and pairs with it.
-struct PadFrameFinderView: View {
+struct MobileFrameFinderView: View {
     /// The saved TV being set up.
     let tvID: UUID
     let onPaired: () -> Void
@@ -56,7 +56,7 @@ struct PadFrameFinderView: View {
         }
         .task(id: searchNumber) { await search() }
         .onChange(of: scenePhase) { _, phase in
-            // Answering iPadOS's local network question, or coming back from Settings, makes the app active
+            // Answering the system's local network question, or coming back from Settings, makes the app active
             // again. The search before that couldn't see the network.
             guard phase == .active, pairing == nil else { return }
             switch state {
@@ -76,7 +76,7 @@ struct PadFrameFinderView: View {
                     Text("Looking for your Frame TV on the network…")
                 }
             } footer: {
-                Text("Make sure the TV is on or in Art Mode. If your iPad asks to find devices on your local network, tap Allow.")
+                Text("Make sure the TV is on or in Art Mode. If you're asked whether PixtureFrame may find devices on your local network, tap Allow.")
             }
         case .found(let tvs):
             Section {
@@ -110,11 +110,11 @@ struct PadFrameFinderView: View {
                 Label("Couldn't find a Frame TV on your network.", systemImage: "exclamationmark.magnifyingglass")
                 searchAgain
             } footer: {
-                Text("Check that the TV is on and connected to the same network as this iPad, then search again, or enter the TV's IP address below.")
+                Text("Check that the TV is on and connected to the same network as this device, then search again, or enter the TV's IP address below.")
             }
         case .localNetworkDenied:
             Section {
-                Label("iPadOS is blocking access to your local network.", systemImage: "network.slash")
+                Label("PixtureFrame can't use your local network.", systemImage: "network.slash")
                 Link("Open Local Network Settings", destination: LocalNetworkAccess.settingsURL)
                 searchAgain
             } footer: {

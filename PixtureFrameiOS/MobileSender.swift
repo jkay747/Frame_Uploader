@@ -3,7 +3,7 @@ import UIKit
 import os
 
 /// How a send went, for the window.
-struct PadSendResult {
+struct MobileSendResult {
     var sent = 0
     var failed = 0
     var reconnects = 0
@@ -17,18 +17,18 @@ struct PadSendResult {
 
 /// Sends the waiting photos to a Frame TV, one after another, reconnecting when the TV drops the connection.
 @MainActor
-final class PadSender: ObservableObject {
+final class MobileSender: ObservableObject {
     @Published private(set) var isSending = false
     @Published private(set) var isStopping = false
     @Published private(set) var progress = 0.0
     @Published private(set) var statusText = ""
-    @Published var result: PadSendResult?
+    @Published var result: MobileSendResult?
 
-    private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "ipad-send")
-    private let background = PadBackgroundSend()
+    private let log = Logger(subsystem: "com.kay2ventures.FrameUploader", category: "ios-send")
+    private let background = MobileBackgroundSend()
     private var task: Task<Void, Never>?
 
-    func send(_ list: PadPhotoList, to tv: FrameTV) {
+    func send(_ list: MobilePhotoList, to tv: FrameTV) {
         let photos = list.waiting
         guard !isSending, !photos.isEmpty else { return }
         isSending = true
@@ -57,8 +57,8 @@ final class PadSender: ObservableObject {
         task?.cancel()
     }
 
-    private func run(_ photos: [PadPhoto], in list: PadPhotoList, tv: FrameTV, title: String) async -> PadSendResult {
-        var result = PadSendResult()
+    private func run(_ photos: [MobilePhoto], in list: MobilePhotoList, tv: FrameTV, title: String) async -> MobileSendResult {
+        var result = MobileSendResult()
         var matteID = UploadOptions.current(for: tv).matteID
         let target = SamsungFrameTarget(tvID: tv.id)
         var onTV: Set<String> = []
