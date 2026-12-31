@@ -154,7 +154,7 @@ private struct MobilePhotoGrid: View {
     var body: some View {
         ScrollView {
             // Two columns on an iPhone held upright.
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: width == .compact ? 150 : 220), spacing: 16)], spacing: 16) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: width == .compact ? 150 : 220), spacing: 16, alignment: .top)], spacing: 16) {
                 ForEach(list.photos) { photo in
                     MobilePhotoCell(photo: photo, isLocked: sender.isSending)
                 }
