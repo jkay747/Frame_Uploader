@@ -597,7 +597,6 @@ final class UploadCoordinator: ObservableObject {
             }
             await target.finish()
             registry.release(plan.release, from: owner, host: tvKey)
-            TVPhotoIndex.shared.update(tvID: tvID, removing: toDelete)
             return toDelete.count
         } catch {
             await target.finish()
@@ -1160,15 +1159,17 @@ extension UploadCoordinator {
                     do {
                         let ids = try await target.sendBatch(pending.map { (image: $0.image, name: $0.name) })
                         var records: [DisplaySendRecord] = []
+                        var pictures: [String: Data] = [:]
                         for (entry, remoteID) in zip(pending, ids) {
                             records.append(DisplaySendRecord(remoteID: remoteID, fingerprint: entry.fingerprint, name: entry.name, sentAt: Date()))
+                            pictures[remoteID] = entry.image.viewable
                             keepIDs.insert(remoteID)
                             if firstNewID == nil { firstNewID = remoteID }
                             bytesSent += entry.image.payload.count
                             sent += 1
                             setStatus(entry.photoID, .uploaded)
                         }
-                        store.addRecords(records, for: display.id)
+                        store.addRecords(records, for: display.id, pictures: pictures)
                     } catch is CancellationError {
                         throw CancellationError()
                     } catch {

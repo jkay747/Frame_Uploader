@@ -86,11 +86,14 @@ final class SamsungFrameTarget: DisplayTarget {
 
     func send(_ image: RenderedImage, matteID: String) async throws -> String {
         try checkUnlocked()
-        return try await connected().upload(jpeg: image.payload, matteID: matteID)
+        let contentID = try await connected().upload(jpeg: image.payload, matteID: matteID)
+        TVPhotoIndex.shared.add(contentID, tvID: id, picture: image.viewable)
+        return contentID
     }
 
     func remove(_ ids: [String]) async throws {
         try await connected().delete(contentIDs: ids)
+        TVPhotoIndex.shared.update(tvID: id, removing: ids)
     }
 
     /// Everything in My Photos, including photos added another way. The TV doesn't keep file names.
@@ -100,6 +103,7 @@ final class SamsungFrameTarget: DisplayTarget {
 
     func show(_ id: String) async throws {
         try await connected().selectImage(contentID: id)
+        TVPhotoIndex.shared.setOnScreen(id, tvID: self.id)
     }
 
     // MARK: - Only on a Frame TV
