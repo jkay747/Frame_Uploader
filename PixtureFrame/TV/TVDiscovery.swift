@@ -26,6 +26,9 @@ struct DiscoveredTV: Identifiable, Hashable, Sendable {
 /// 4. **A slower second pass** over addresses that timed out, only when nothing (or not the wanted
 ///    TV) has turned up, for TVs that wake up slowly.
 ///
+/// iOS and iPadOS only let an app send SSDP's multicast with an entitlement Apple hands out on request, so the
+/// iPhone and iPad app goes without the first search.
+///
 /// Every candidate is confirmed by asking it for `http://<ip>:8001/api/v2/` and checking that it
 /// reports Frame (Art Mode) support.
 enum TVDiscovery {
@@ -55,8 +58,12 @@ enum TVDiscovery {
         LANScan.raiseOpenFileLimit()
 
         // Listen for announcements while the sweep runs.
-        async let announced = Task.detached(priority: .userInitiated) {
-            ssdpSearch(on: interfaces, timeout: 3)
+        async let announced = Task.detached(priority: .userInitiated) { () -> Set<String> in
+            #if os(iOS)
+            return Set<String>()
+            #else
+            return ssdpSearch(on: interfaces, timeout: 3)
+            #endif
         }.value
         async let advertised = LANScan.bonjourHosts(types: ["_airplay._tcp", "_googlecast._tcp"], timeout: 3)
 

@@ -52,8 +52,13 @@ final class PhotoProcessor: @unchecked Sendable {
 
     init() {
         colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
-        ciContext = CIContext(options: [.workingColorSpace: colorSpace])
         cpuContext = CIContext(options: [.workingColorSpace: colorSpace, .useSoftwareRenderer: true])
+        #if os(iOS)
+        // iOS doesn't let an app use the GPU in the background, where a long send may be running.
+        ciContext = cpuContext
+        #else
+        ciContext = CIContext(options: [.workingColorSpace: colorSpace])
+        #endif
     }
 
     // MARK: - Entry points

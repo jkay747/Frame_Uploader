@@ -158,8 +158,11 @@ final class TVStore: ObservableObject {
     /// The first location is free and each purchase adds one, in the order they were added. A locked location
     /// can be set up, but its TVs get no photos.
     func isLocked(_ locationID: UUID) -> Bool {
+        #if os(macOS)
         // The test unlock in builds from Xcode and TestFlight covers locations too. Buying Pro doesn't.
-        guard !Premium.hasTestUnlock, let index = locations.firstIndex(where: { $0.id == locationID }) else { return false }
+        guard !Premium.hasTestUnlock else { return false }
+        #endif
+        guard let index = locations.firstIndex(where: { $0.id == locationID }) else { return false }
         return index >= Self.freeLocations + extraLocations
     }
 
@@ -230,7 +233,9 @@ final class TVStore: ObservableObject {
         locations.removeAll { $0.id == id }
         if currentLocationID == id { currentLocationID = activeTV.locationID }
         save()
+        #if os(macOS)
         Guests.shared.forget(id)
+        #endif
     }
 
     /// Adds a TV, not yet set up. (It isn't selected: switching TVs rebuilds the window.)
@@ -252,8 +257,10 @@ final class TVStore: ObservableObject {
         guard let index = tvs.firstIndex(where: { $0.id == id }), location(locationID) != nil, tvs[index].locationID != locationID else { return }
         tvs[index].locationID = locationID
         save()
+        #if os(macOS)
         // The new location has its own guest messages.
         HostTitleCard.shared.forgetDismissal(on: tvs[index])
+        #endif
     }
 
     /// Forgets a TV: its settings, pairing, upload history and connected albums. Photos stay on the TV.
@@ -261,11 +268,13 @@ final class TVStore: ObservableObject {
     func removeTV(_ id: UUID) {
         guard tvs.count > 1, tv(id) != nil else { return }
         tvs.removeAll { $0.id == id }
+        #if os(macOS)
         SourceStore.shared.removeAll(forTV: id)
+        TVPhotoIndex.shared.erase(tvID: id)
+        #endif
         UploadRegistry.shared.forget(host: id.uuidString)
         TokenStore.remove(forTV: id)
         TVSettings.erase(id)
-        TVPhotoIndex.shared.erase(tvID: id)
         reachable.remove(id)
         if activeTVID == id { activeTVID = tvsHere.first?.id ?? tvs[0].id }
         save()

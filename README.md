@@ -54,6 +54,21 @@ Fit and crop choices are remembered between sessions: add the same photo again a
 
 No Apple developer account is needed. The app is signed to run on your own Mac. To keep a copy outside Xcode, choose **Product › Archive**, then **Distribute App › Copy App**, and drag `PixtureFrame.app` into Applications.
 
+## iPhone and iPad app (test version)
+
+`PixtureFrameiOS` is a second app in the same project, for iPhone and iPad on iOS or iPadOS 17 and later. It finds a Frame TV (or takes its IP address), pairs with it, and sends photos you pick, with Smart crop or Blurred fill and a mat. It has none of the Mac app's albums, schedules, Pro features or hub, and doesn't remember which photos it sent, so sending a photo again puts it on the TV twice.
+
+To put it on an iPhone or iPad:
+
+1. Connect it to the Mac with a cable, unlock it, and tap **Trust**.
+2. On the iPhone or iPad, turn on **Settings › Privacy & Security › Developer Mode** (it restarts). The switch appears once it has been connected to Xcode.
+3. In Xcode, choose the **PixtureFrameiOS** scheme and your iPhone or iPad at the top of the window, then **Product › Run** (⌘R).
+4. Tap **Allow** when it asks about your local network, and choose **Allow** on the TV when it asks. The TV asks separately for each device.
+
+On iOS and iPadOS 26 and later a send carries on when you switch to another app. Before that it pauses after about half a minute and carries on when you come back. This app doesn't use SSDP or Wake-on-LAN to find TVs, because both need an entitlement Apple hands out on request.
+
+It uses the Mac app's own files for the TV, imaging and settings. To share another file with it, tick **PixtureFrameiOS** under **Target Membership** in Xcode's File inspector.
+
 ## First-time setup
 
 1. Turn the TV on (Art Mode is fine) and launch the app. It searches your network for Frame TVs automatically. macOS will ask to let the app find devices on your local network; click **Allow**.
@@ -161,6 +176,7 @@ The app is in English, French, Italian, German and Spanish, and follows the Mac'
 | `PixtureFrame/Morning` | The morning screen: calendars (EventKit), Kay2-Do sign-in and tasks, drawing the screen, and putting it up and taking it down. |
 | `PixtureFrame/Upload` | Upload flow, duplicate/replace bookkeeping, preview generation. |
 | `PixtureFrame/Views` | SwiftUI windows and settings. |
+| `PixtureFrameiOS` | The iPhone and iPad app's own screens, photo list and sending. |
 
 The upload history lives in `~/Library/Application Support/FrameUploader/uploads.json`, and crop choices in `adjustments.json` in the same folder.
 
