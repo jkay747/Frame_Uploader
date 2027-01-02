@@ -16,6 +16,7 @@ sys.path[:0] = [HERE, os.path.dirname(HERE)]
 from fakes import FakeCloud, FakeTV, certificate  # noqa: E402
 from pixturehub import __main__ as cli  # noqa: E402
 from pixturehub import cloud as cloud_module  # noqa: E402
+from pixturehub import hub as hub_module  # noqa: E402
 from pixturehub import lan  # noqa: E402
 from pixturehub.cloud import Cloud, CloudError, SignedOut  # noqa: E402
 from pixturehub.hub import HOME_ONLY, Hub  # noqa: E402
@@ -98,6 +99,42 @@ class HubTest(unittest.TestCase):
         before = len(self.tv.tokens_seen)
         self.hub.follow()
         self.assertEqual(len(self.tv.tokens_seen), before)
+
+    def test_the_list_is_only_read_when_it_changed(self):
+        self.service.send(self.id, b"one")
+        for _ in range(5):
+            self.hub.follow()
+        self.assertEqual(self.service.lists_read, 1)
+        photo = self.service.send(self.id, b"two")
+        for _ in range(5):
+            self.hub.follow()
+        self.assertEqual(self.service.lists_read, 2)
+        self.assertEqual(self.images(), sorted([b"already there", b"one", b"two"]))
+        del self.service.photos[photo]
+        for _ in range(5):
+            self.hub.follow()
+        self.assertEqual(self.service.lists_read, 3)
+        self.assertEqual(self.images(), [b"already there", b"one"])
+        # Now and then it's read anyway.
+        later = time.monotonic() + hub_module.RECHECK_EVERY
+        with mock.patch.object(hub_module.time, "monotonic", return_value=later):
+            self.hub.follow()
+        self.assertEqual(self.service.lists_read, 4)
+
+    def test_a_refused_picture_does_not_read_the_list_over_and_over(self):
+        self.tv.refuse.add(b"bad")
+        self.service.send(self.id, b"bad")
+        for _ in range(5):
+            self.hub.follow()
+        self.assertEqual(self.service.lists_read, 1)
+
+    def test_a_cloud_without_versions_is_always_read(self):
+        self.service.has_versions = False
+        for number in range(3):
+            self.service.send(self.id, b"%d" % number)
+            self.hub.follow()
+        self.assertEqual(self.service.lists_read, 3)
+        self.assertEqual(len(self.images()), 4)
 
     def test_restart_does_not_send_again(self):
         self.service.send(self.id, b"one")

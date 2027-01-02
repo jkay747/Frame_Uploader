@@ -1,0 +1,38 @@
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pick the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          newest=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+      - name: Hub checks
+        run: swiftc Checks/Hub/main.swift PixtureFrame/Hub/VersionedLists.swift -o /tmp/hub-checks && /tmp/hub-checks
+      - name: Translations
+        run: python3 Checks/Localization/check.py
+      # The same archives TestFlight gets, without the real signature.
+      - name: Archive the Mac app
+        run: .github/archive.sh macOS "$RUNNER_TEMP/mac.xcarchive"
+      - name: Archive the iPhone and iPad app
+        run: .github/archive.sh iOS "$RUNNER_TEMP/ios.xcarchive"
+
+  pi-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install websocket-client websockets
+      - run: python3 -m unittest discover tests
+        working-directory: pi-hub

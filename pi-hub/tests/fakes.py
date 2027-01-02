@@ -1,6 +1,7 @@
 """A stand-in Frame TV and PixtureFrame cloud, spoken to over real sockets."""
 
 import http.server
+import gzip
 import json
 import os
 import re
@@ -150,6 +151,8 @@ class FakeCloud:
         self.hubs, self.frames, self.photos, self.files = {}, {}, {}, {}
         self.refresh, self.access, self.renewals = "refresh-0", None, 0
         self.fail_rows = False
+        self.has_versions = True
+        self.lists_read = 0
         cloud = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -160,6 +163,9 @@ class FakeCloud:
                 status, reply = cloud.answer(self.command, self.path, self.headers, body)
                 reply = reply if isinstance(reply, bytes) else json.dumps(reply).encode()
                 self.send_response(status)
+                if "gzip" in (self.headers.get("Accept-Encoding") or ""):
+                    reply = gzip.compress(reply)
+                    self.send_header("Content-Encoding", "gzip")
                 self.send_header("Content-Length", str(len(reply)))
                 self.end_headers()
                 self.wfile.write(reply)
@@ -228,5 +234,12 @@ class FakeCloud:
             for row in rows:
                 del table[row["id"]]
         rows.sort(key=lambda row: row.get("created_at", ""))
+        if table is self.photos and method == "GET":
+            self.lists_read += 1
+        if table is self.frames and method == "GET" and self.has_versions:
+            # As the database does: new whenever a frame's pictures change.
+            rows = [{**row, "photos_version": "-".join(sorted(p for p in self.photos
+                                                              if self.photos[p]["frame_id"] == row["id"])) or "none"}
+                    for row in rows]
         start = int(query.get("offset", 0))
         return 200, rows[start:start + int(query.get("limit", 1000))]

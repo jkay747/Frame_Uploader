@@ -28,6 +28,8 @@ final class RemoteFrames: ObservableObject {
     /// The account the hubs and frames here belong to.
     private var account: String?
     private var lastSaved: Saved?
+    /// The window asks every 15 seconds, so a list that hasn't changed isn't read again.
+    private let photoLists = VersionedLists<HubPhoto>()
     private static let folder = AppSupport.directory.appendingPathComponent("Hubs", isDirectory: true)
     private static let fileURL = folder.appendingPathComponent("hubs.json")
 
@@ -102,6 +104,7 @@ final class RemoteFrames: ObservableObject {
         note = nil
         account = nil
         lastSaved = nil
+        photoLists.forget()
         try? FileManager.default.removeItem(at: Self.folder)
     }
 
@@ -112,7 +115,7 @@ final class RemoteFrames: ObservableObject {
             let frames = try await HubCloud.frames()
             var photos: [String: [HubPhoto]] = [:]
             for frame in frames {
-                photos[Self.key(frame)] = try await HubCloud.photos(hubID: frame.hubId, frameID: frame.id)
+                photos[Self.key(frame)] = try await HubCloud.photos(on: frame, in: photoLists)
             }
             guard PartyCloud.shared.isSignedIn, !Task.isCancelled else { return }
             self.hubs = hubs

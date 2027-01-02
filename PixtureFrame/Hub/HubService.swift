@@ -6,8 +6,9 @@ import os
 ///
 /// Everything goes through the PixtureFrame account, and this Mac only makes outgoing connections, so
 /// it works behind any router. Every minute it reports what its TVs are doing. Every 30 seconds it reads
-/// what the owner wants: which pictures, slideshow and mode each TV should have. It works towards that
-/// with the app's own album refresh, so a TV that's asleep or off Wi-Fi gets the change when it answers.
+/// what the owner wants: which pictures, slideshow and mode each TV should have. (The list of pictures only
+/// when it changed, because it can be long.) It works towards that with the app's own album refresh, so a TV
+/// that's asleep or off Wi-Fi gets the change when it answers.
 ///
 /// Pairing with the TVs stays in this Mac's Keychain. Removing the hub from the account switches it off here.
 @MainActor
@@ -38,6 +39,8 @@ final class HubService: ObservableObject {
     /// The mode the TVs were last brought in line with.
     private var seenMode: String?
     private var lastNetworkCheck = Date.distantPast
+    /// The pictures each TV should have, as last read from the account.
+    private let photoLists = VersionedLists<HubPhoto>()
 
     private let tvStore = TVStore.shared
     private let sources = SourceStore.shared
@@ -274,7 +277,7 @@ final class HubService: ObservableObject {
                     continue
                 }
                 guard tvStore.isHere(tv), !tvStore.isLocked(tv) else { continue }
-                if try await syncPictures(of: tv, hubID: hubID) {
+                if try await syncPictures(of: tv, frame: frame) {
                     dirty.insert(tv.id)
                     retryAt[tv.id] = nil
                     save()
@@ -354,8 +357,8 @@ final class HubService: ObservableObject {
 
     /// Downloads pictures that were sent and deletes ones that were taken back.
     /// Returns whether this Mac's set changed.
-    private func syncPictures(of tv: FrameTV, hubID: UUID) async throws -> Bool {
-        let wanted = try await HubCloud.photos(hubID: hubID, frameID: tv.id)
+    private func syncPictures(of tv: FrameTV, frame: HubFrame) async throws -> Bool {
+        let wanted = try await HubCloud.photos(on: frame, in: photoLists)
         let before = HubLibrary.entries(tv.id)
         if wanted.isEmpty, before == nil { return false }
 

@@ -6,7 +6,7 @@ The project is already set up for an App Store Connect upload:
 |---|---|
 | Bundle ID | `com.kay2ventures.FrameUploader` |
 | Team | Jason Kay (`Z23YAGB3MU`), automatic signing |
-| Version / build | 1.0 (1) |
+| Version / build | 1.0 (8) |
 | Minimum macOS | 14.0 |
 | Entitlements | `Config/PixtureFrame.entitlements`: App Sandbox, outgoing and incoming network (TV + SSDP discovery), Photos library, user-selected files (read-only) |
 | Hardened Runtime | On |
@@ -36,7 +36,15 @@ The app now runs in the App Sandbox, so it keeps its settings in a new place. Yo
 3. Choose **TestFlight & App Store** (or **App Store Connect › Upload**), keep the defaults (automatic signing), and click **Upload**.
 4. The build shows up under the app's **TestFlight** tab after 10 to 30 minutes of processing. Apple emails you when it's ready.
 
-For every later upload, raise the build number first (target › General › Build: 2, 3, …).
+For every later upload, raise the build number first (target › General › Build). Do it for both targets, PixtureFrame and PixtureFrameiOS, so they stay the same.
+
+### Or let GitHub do it
+
+**Actions › Upload to App Store Connect › Run workflow** archives and uploads the Mac app and the iPhone and iPad app, with the build number in the Xcode project. It only runs when someone starts it. Set it up once:
+
+1. In App Store Connect, open the app and add the **iOS** platform (next to **macOS App** in the sidebar), if it isn't there.
+2. In [Users and Access › Integrations](https://appstoreconnect.apple.com/access/integrations/api), make a team API key with the **Admin** role, which signing in the cloud needs. The `.p8` file can only be downloaded once.
+3. In this repository's **Settings › Secrets and variables › Actions**, add `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (the whole text of the file).
 
 ## 4. Add the tester
 

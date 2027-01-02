@@ -101,6 +101,8 @@ struct HubFrame: Codable, Identifiable, Equatable {
     var wantedId: UUID?
     var appliedId: UUID?
     var problem: String?
+    /// Changes whenever a picture is sent to this frame or taken back.
+    var photosVersion: UUID?
 
     var isPending: Bool { wantedId != nil && wantedId != appliedId }
 }
@@ -146,10 +148,17 @@ enum HubCloud {
         var all: [HubPhoto] = []
         while true {
             let batch: [HubPhoto] = try await rows(
-                "/rest/v1/hub_photos?select=*&hub_id=eq.\(hubID.uuidString)&frame_id=eq.\(frameID.uuidString)&order=created_at,id&limit=\(page)&offset=\(all.count)"
+                "/rest/v1/hub_photos?select=id,hub_id,frame_id,name,fingerprint,storage_path,thumb_path&hub_id=eq.\(hubID.uuidString)&frame_id=eq.\(frameID.uuidString)&order=created_at,id&limit=\(page)&offset=\(all.count)"
             )
             all += batch
             if batch.count < page { return all }
+        }
+    }
+
+    /// The same, but only asks the service if the frame says its pictures changed since `lists` last read them.
+    static func photos(on frame: HubFrame, in lists: VersionedLists<HubPhoto>) async throws -> [HubPhoto] {
+        try await lists.items("\(frame.hubId)/\(frame.id)", version: frame.photosVersion) {
+            try await photos(hubID: frame.hubId, frameID: frame.id)
         }
     }
 
@@ -162,10 +171,10 @@ enum HubCloud {
         _ = try await cloud.call("POST", "/rest/v1/\(table)", body: values)
     }
 
-    /// Returns whether a row matched.
+    /// Returns whether a row matched. Asks for the ID only, because the hub does this every minute.
     @discardableResult
     static func update(_ table: String, where filter: String, _ values: [String: Any]) async throws -> Bool {
-        let reply = try await cloud.call("PATCH", "/rest/v1/\(table)?\(filter)", body: values, prefer: "return=representation")
+        let reply = try await cloud.call("PATCH", "/rest/v1/\(table)?\(filter)&select=id", body: values, prefer: "return=representation")
         guard let rows = reply as? [Any] else { throw PartyCloudError.server(String(localized: "The PixtureFrame cloud's answer couldn't be read.")) }
         return !rows.isEmpty
     }
