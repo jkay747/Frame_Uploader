@@ -1,7 +1,7 @@
 import Foundation
 
 /// A Mac left running at a house, which keeps that house's frames up to date (see `HubService`).
-struct HubInfo: Decodable, Identifiable, Equatable {
+struct HubInfo: Codable, Identifiable, Equatable {
     var id: UUID
     var name: String
     var lastSeen: Date?
@@ -90,7 +90,7 @@ struct HubPartyStatus: Codable, Equatable {
     var guestPhotos: Int
 }
 
-struct HubFrame: Decodable, Identifiable, Equatable {
+struct HubFrame: Codable, Identifiable, Equatable {
     var id: UUID
     var hubId: UUID
     var name: String
@@ -106,7 +106,7 @@ struct HubFrame: Decodable, Identifiable, Equatable {
 }
 
 /// A picture sent to a hub's frame from another Mac.
-struct HubPhoto: Decodable, Identifiable, Equatable {
+struct HubPhoto: Codable, Identifiable, Equatable {
     var id: UUID
     var hubId: UUID
     var frameId: UUID

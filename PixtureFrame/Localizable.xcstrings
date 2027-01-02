@@ -1923,6 +1923,100 @@
     "%lld" : {
       "shouldTranslate" : false
     },
+    "%lld pictures, as of %@." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld picture, as of %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld pictures, as of %2$@."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld image, au %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld images, au %2$@."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld immagine, aggiornato al %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld immagini, aggiornato al %2$@."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Bild, Stand %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld Bilder, Stand %2$@."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld imagen, a fecha de %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld imágenes, a fecha de %2$@."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld TVs answered" : {
       "localizations" : {
         "fr" : {
@@ -23399,6 +23493,34 @@
         }
       }
     },
+    "It isn't answering now, so this is what was last on it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle ne répond pas en ce moment : voici ce qu'elle contenait en dernier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al momento non risponde: ecco cosa conteneva l'ultima volta."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er antwortet gerade nicht. Das war zuletzt darauf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no responde; esto es lo último que tenía."
+          }
+        }
+      }
+    },
     "Its %lld TVs and their albums, schedules, settings and upload history are forgotten. Photos already on the TVs stay there." : {
       "localizations" : {
         "fr" : {
@@ -24329,6 +24451,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Último contacto"
+          }
+        }
+      }
+    },
+    "Last on screen" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière à l'écran"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultima sullo schermo"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt auf dem Bildschirm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última en pantalla"
           }
         }
       }
@@ -29081,6 +29231,34 @@
         }
       }
     },
+    "Nothing saved yet. PixtureFrame keeps a copy of what's on it the next time it answers." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien d'enregistré pour l'instant. PixtureFrame gardera une copie de son contenu dès qu'elle répondra."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora niente di salvato. PixtureFrame conserva una copia del contenuto la prossima volta che risponde."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts gesichert. PixtureFrame sichert eine Kopie des Inhalts, sobald er wieder antwortet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay nada guardado. PixtureFrame guarda una copia de lo que tiene la próxima vez que responda."
+          }
+        }
+      }
+    },
     "Nothing sent here yet" : {
       "localizations" : {
         "fr" : {
@@ -30337,34 +30515,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir las fotos de la fiesta"
-          }
-        }
-      }
-    },
-    "Open Photos on TV with this TV selected (at its location) and the app keeps a copy of the list here." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrez Photos sur la TV avec cette TV sélectionnée (dans son lieu) et l'app en gardera ici une copie de la liste."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri Foto sulla TV con questa TV selezionata (nella sua posizione) e l'app ne conserverà qui una copia dell'elenco."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffne „Fotos auf dem TV“ mit diesem Fernseher (an seinem Standort), dann behält die App hier eine Kopie der Liste."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre Fotos en la TV con esta TV seleccionada (en su ubicación) y la app guardará aquí una copia de la lista."
           }
         }
       }
@@ -40195,6 +40345,34 @@
         }
       }
     },
+    "Show All" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout afficher"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra tutto"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar todo"
+          }
+        }
+      }
+    },
     "Show All Commons" : {
       "localizations" : {
         "fr" : {
@@ -40275,6 +40453,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar detalles…"
+          }
+        }
+      }
+    },
+    "Show Fewer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher moins"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra meno"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weniger anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar menos"
           }
         }
       }
@@ -43149,6 +43355,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambia la ventana principal a este marco y abre un selector. Marca las fotos que quieras y haz clic en Enviar."
+          }
+        }
+      }
+    },
+    "The app keeps a copy of what's on it the next time it answers." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'app garde une copie de son contenu dès qu'elle répondra."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'app conserva una copia del contenuto la prossima volta che risponde."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die App sichert eine Kopie des Inhalts, sobald er wieder antwortet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La app guarda una copia de lo que tiene la próxima vez que responda."
           }
         }
       }
@@ -50881,6 +51115,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Palabras en inglés sobre el contenido de las fotos, separadas por comas"
+          }
+        }
+      }
+    },
+    "Work with this one: photos you add go here" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser celui-ci : les photos ajoutées iront ici"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa questo: le foto che aggiungi vanno qui"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit arbeiten: Fotos, die du hinzufügst, kommen hierher"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar este: las fotos que añadas irán aquí"
           }
         }
       }

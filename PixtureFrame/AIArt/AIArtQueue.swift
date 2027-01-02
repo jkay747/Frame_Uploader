@@ -303,6 +303,7 @@ final class AIArtQueue: ObservableObject {
             let target = store.makeTarget(for: frame)
             try await target.prepare()
             let remoteID: String
+            var picture: Data?
             let fingerprint = "aiart-\(item.id.uuidString)-\(target.renderSpec.key)"
             if item.hasPanel, frame.kind == .fraimic {
                 // Fraimic already drew it for the panel: store it as is.
@@ -317,9 +318,10 @@ final class AIArtQueue: ObservableObject {
                     try PhotoProcessor.shared.makeImage(from: png, spec: spec)
                 }.value
                 remoteID = try await target.send(rendered, name: name)
+                picture = rendered.viewable
             }
             await target.finish()
-            store.addRecords([DisplaySendRecord(remoteID: remoteID, fingerprint: fingerprint, name: name, sentAt: Date())], for: frame.id)
+            store.addRecords([DisplaySendRecord(remoteID: remoteID, fingerprint: fingerprint, name: name, sentAt: Date())], for: frame.id, pictures: picture.map { [remoteID: $0] } ?? [:])
             modify(item.id) { $0.remoteID = remoteID; $0.sentAt = Date(); $0.state = .sent }
 
             // One-picture frames: show it now, or let the rotation reach it. A frame with rotation off

@@ -62,7 +62,7 @@ struct RemoteFramesView: View {
         .frame(width: 640, height: 700)
         // Restarts when the account changes; stops when the window closes.
         .task(id: cloud.userID) {
-            remote.forget()
+            remote.useAccount(cloud.userID)
             while !Task.isCancelled {
                 if !remote.isBusy { await remote.refresh() }
                 try? await Task.sleep(for: .seconds(15))

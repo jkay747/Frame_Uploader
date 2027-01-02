@@ -358,14 +358,26 @@ final class DisplayStore: ObservableObject {
         sendRecords[id]?.first { $0.fingerprint == fingerprint }
     }
 
-    func addRecords(_ new: [DisplaySendRecord], for id: UUID) {
+    /// `pictures`: what was sent, by remote ID. A small copy of each is kept to show later.
+    func addRecords(_ new: [DisplaySendRecord], for id: UUID, pictures: [String: Data] = [:]) {
         sendRecords[id, default: []].append(contentsOf: new)
         save()
+        for (item, picture) in pictures {
+            SavedPictures.shared.save(picture, to: SavedPictures.frameURL(id, item: item))
+        }
+    }
+
+    private func removeSavedPictures(_ remoteIDs: Set<String>, for id: UUID) {
+        for item in remoteIDs {
+            try? FileManager.default.removeItem(at: SavedPictures.frameURL(id, item: item))
+        }
+        SavedPictures.shared.changed()
     }
 
     func removeRecords(remoteIDs: Set<String>, for id: UUID) {
         sendRecords[id]?.removeAll { remoteIDs.contains($0.remoteID) }
         save()
+        removeSavedPictures(remoteIDs, for: id)
     }
 
     /// Forgets records whose photos are no longer on the display (deleted there by hand).
@@ -375,6 +387,7 @@ final class DisplayStore: ObservableObject {
         if after.count != before.count {
             sendRecords[id] = after
             save()
+            removeSavedPictures(Set(before.map(\.remoteID)).subtracting(remoteIDs), for: id)
         }
     }
 
