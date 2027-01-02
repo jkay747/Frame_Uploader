@@ -14,7 +14,7 @@ let start = Date(timeIntervalSince1970: 1_800_000_000)
 let lists = VersionedLists<String>()
 var cloud = ["beach"]
 var reads = 0
-@MainActor func ask(_ key: String = "den", _ version: UUID?, after seconds: Double = 0) async throws -> [String] {
+@MainActor func ask(_ version: UUID?, frame key: String = "den", after seconds: Double = 0) async throws -> [String] {
     try await lists.items(key, version: version, now: start.addingTimeInterval(seconds)) { reads += 1; return cloud }
 }
 
@@ -24,7 +24,7 @@ check(reads == 1, "read once while nothing changes")
 cloud = ["beach", "dog"]
 let changed = try await ask(second, after: 3000)
 check(changed == cloud && reads == 2, "read again when the version changes")
-_ = try await ask("hall", second, after: 3000)
+_ = try await ask(second, frame: "hall", after: 3000)
 check(reads == 3, "each frame has its own list")
 _ = try await ask(second, after: 3000 + VersionedLists<String>.recheckAfter)
 check(reads == 4, "read again after a few hours anyway")
