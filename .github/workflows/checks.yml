@@ -9,16 +9,13 @@ permissions:
 
 jobs:
   apps:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-      - name: Pick the newest Xcode
-        run: |
-          ls -d /Applications/Xcode*.app
-          newest=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
-          sudo xcode-select -s "$newest"
-          xcodebuild -version
+      # The image's default, which is never a beta: Apple doesn't take uploads from those.
+      - name: Xcode version
+        run: xcodebuild -version
       - name: Hub checks
         run: swiftc Checks/Hub/main.swift PixtureFrame/Hub/VersionedLists.swift -o /tmp/hub-checks && /tmp/hub-checks
       - name: Translations
