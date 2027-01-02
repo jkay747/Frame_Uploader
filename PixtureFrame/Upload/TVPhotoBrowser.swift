@@ -48,6 +48,8 @@ final class TVPhotoBrowser: ObservableObject {
     private let sourceStore = SourceStore.shared
     private let index = TVPhotoIndex.shared
     private var loadTask: Task<Void, Never>?
+    /// When the saved list being shown was written, to notice that an upload or a background read changed it.
+    private var shownVersion: Date?
 
     var selectedPhotos: [Photo] { photos.filter { selection.contains($0.id) } }
 
@@ -75,18 +77,22 @@ final class TVPhotoBrowser: ObservableObject {
         showSaved(for: TVStore.shared.activeTVID)
     }
 
-    /// Switching TVs: shows what was on the new one last time, until the TV answers.
+    /// Switching TVs, or the saved list changed: shows what was on the TV last time, until it answers.
     private func showSaved(for id: UUID) {
-        guard id != tvID else { return }
-        tvID = id
+        let saved = index.snapshot(for: id)
+        guard id != tvID || saved?.updatedAt != shownVersion else { return }
+        if id != tvID {
+            tvID = id
+            thumbnails = [:]
+        }
         selection = []
-        thumbnails = [:]
         photos = []
         hasLoaded = false
         savedListDate = nil
-        guard let saved = index.snapshot(for: id) else { return }
+        shownVersion = saved?.updatedAt
+        guard let saved else { return }
         photos = describe(saved.photos.map(\.artwork), tvID: id)
-        for photo in photos {
+        for photo in photos where thumbnails[photo.id] == nil {
             if let image = index.thumbnail(photo.id, tvID: id) { thumbnails[photo.id] = image }
         }
         savedListDate = saved.updatedAt
@@ -112,6 +118,7 @@ final class TVPhotoBrowser: ObservableObject {
             statusText = String(localized: "Reading My Photos…")
             let artworks = try await target.artworks()
             index.replace(tvID: tvID, with: artworks)
+            shownVersion = index.snapshot(for: tvID)?.updatedAt
             savedListDate = nil
             photos = describe(artworks, tvID: tvID)
             selection.formIntersection(photos.map(\.id))
@@ -199,7 +206,10 @@ final class TVPhotoBrowser: ObservableObject {
             do {
                 statusText = String(localized: "Deleting \(targets.count) photos from the TV…")
                 try await target.remove(targets)
-                remaining = Set(try await target.artworks().map(\.id))
+                let artworks = try await target.artworks()
+                index.replace(tvID: tvID, with: artworks)
+                shownVersion = index.snapshot(for: tvID)?.updatedAt
+                remaining = Set(artworks.map(\.id))
                 await target.finish()
             } catch {
                 await target.finish()
@@ -209,7 +219,6 @@ final class TVPhotoBrowser: ObservableObject {
             let deleted = targets.filter { !remaining.contains($0) }
             // Forget them, so the app doesn't think they're still on the TV.
             registry.remove(contentIDs: deleted, for: tvID.uuidString)
-            index.update(tvID: tvID, removing: deleted)
             photos.removeAll { !remaining.contains($0.id) }
             for id in deleted { thumbnails[id] = nil }
             selection.subtract(deleted)

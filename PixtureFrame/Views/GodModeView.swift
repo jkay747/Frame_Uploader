@@ -75,7 +75,7 @@ struct GodModeView: View {
         // What the hubs report, kept current while this window is open.
         .task(id: cloud.userID) {
             // Signed out: nothing a hub said belongs to anyone here any more.
-            if cloud.userID == nil { remote.forget() }
+            remote.useAccount(cloud.userID)
             while !Task.isCancelled {
                 await remote.refreshStatus()
                 try? await Task.sleep(for: .seconds(15))
@@ -457,7 +457,7 @@ struct GodDeviceDetailView: View {
             } else {
                 GodEmpty(
                     title: String(localized: "No pictures saved for this TV yet"),
-                    detail: String(localized: "Open Photos on TV with this TV selected (at its location) and the app keeps a copy of the list here.")
+                    detail: String(localized: "The app keeps a copy of what's on it the next time it answers.")
                 )
             }
         } else if let display {
@@ -474,7 +474,8 @@ struct GodDeviceDetailView: View {
                         .foregroundStyle(.secondary)
                     List(records, id: \.remoteID) { record in
                         HStack {
-                            Image(systemName: "photo")
+                            SavedPictureImage(urls: SavedPictures.frameURLs(display.id, item: record.remoteID))
+                                .frame(width: 80, height: 45)
                             Text(record.name)
                             Spacer()
                             Text(record.sentAt.formatted(date: .abbreviated, time: .shortened))
@@ -634,30 +635,15 @@ private struct GodThumbnail: View {
     let contentID: String
     let addedAt: Date?
 
-    @State private var image: NSImage?
-
     var body: some View {
         VStack(spacing: 4) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.12))
-                if let image {
-                    Image(nsImage: image)
-                        .resizable()
-                        .scaledToFit()
-                } else {
-                    Image(systemName: "photo").foregroundStyle(.secondary)
-                }
-            }
-            .frame(height: 80)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            SavedPictureImage(urls: [TVPhotoIndex.shared.thumbnailURL(contentID, tvID: tvID)])
+                .frame(height: 80)
             if let addedAt {
                 Text(addedAt.formatted(date: .abbreviated, time: .omitted))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
-        }
-        .task(id: contentID) {
-            image = TVPhotoIndex.shared.thumbnail(contentID, tvID: tvID)
         }
     }
 }

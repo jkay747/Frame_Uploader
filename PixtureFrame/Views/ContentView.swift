@@ -165,6 +165,7 @@ struct ContentView: View {
             }
         }
         .onChange(of: artMixInCount) { _, _ in remix() }
+        .onChange(of: tvStore.reachable) { _, _ in scheduler.checkSavedPictures() }
         .onChange(of: artMixInSource) { _, _ in remix() }
         .onChange(of: coordinator.items.isEmpty) { _, isEmpty in
             // Photos were added to an empty list: mix the art in with them.
@@ -341,7 +342,11 @@ struct ContentView: View {
         VStack(spacing: 0) {
             Group {
                 if coordinator.items.isEmpty {
-                    emptyState
+                    LastSeenView(onOpenTVPhotos: { showingTVPhotos = true }) {
+                        emptyState
+                    } addBar: {
+                        addBar
+                    }
                 } else {
                     PhotoGrid()
                 }
@@ -402,6 +407,27 @@ struct ContentView: View {
         showingAlbumPicker || showingAIArt || showingAgent || showingTVSetup || showingFirstRunSetup || showingFrameSetup || showingTVManager || showingTVCheck || showingConnectedAlbums || showingSmartFolders || showingTVPhotos || showingDisplays || showingSendToDisplays || showingInkPreview || showingGuestMode || showingRemoteFrames || showingMorningScreen || unlockingLocation != nil || openPartyCode != nil
     }
 
+    /// The short form of `emptyState`, above what was last on the TVs and frames.
+    private var addBar: some View {
+        VStack(spacing: 8) {
+            Text("Drop folders of photos here")
+                .font(.headline)
+            addButtons
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    private var addButtons: some View {
+        HStack {
+            Button("Choose Folders…", action: chooseFolders)
+            Button("Choose Photos Albums…") { showingAlbumPicker = true }
+            Button("Connect Shared Albums…") { showingConnectedAlbums = true }
+            Button("Browse Public Domain Art…") { showingArtBrowser = true }
+        }
+    }
+
     private var emptyState: some View {
         VStack(spacing: 16) {
             Image(systemName: "photo.stack")
@@ -412,13 +438,8 @@ struct ContentView: View {
             Text("Landscape photos are cropped to fill the screen around faces and subjects.\nPortrait photos are shown whole on a blurred background.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-            HStack {
-                Button("Choose Folders…", action: chooseFolders)
-                Button("Choose Photos Albums…") { showingAlbumPicker = true }
-                Button("Connect Shared Albums…") { showingConnectedAlbums = true }
-                Button("Browse Public Domain Art…") { showingArtBrowser = true }
-            }
-            .controlSize(.large)
+            addButtons
+                .controlSize(.large)
             Button {
                 showingAIArt = true
             } label: {

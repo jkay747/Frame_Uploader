@@ -6,6 +6,8 @@ import Foundation
 /// Sending, removing, listing and showing work as on any other frame. What only a Frame TV has (mats,
 /// its own slideshow, previews of what's on it, Art Mode) is declared in `capabilities` and offered below.
 ///
+/// On the Mac, what's sent, removed and shown is also noted in the saved copy of the TV (`TVPhotoIndex`).
+///
 /// Open a connection first, with `prepare` or `connectAtSavedAddress`, and close it with `finish`.
 /// Errors are `FrameTVError`, whose cases tell a dropped connection from a refusal.
 @MainActor
@@ -86,11 +88,18 @@ final class SamsungFrameTarget: DisplayTarget {
 
     func send(_ image: RenderedImage, matteID: String) async throws -> String {
         try checkUnlocked()
-        return try await connected().upload(jpeg: image.payload, matteID: matteID)
+        let contentID = try await connected().upload(jpeg: image.payload, matteID: matteID)
+        #if os(macOS)
+        TVPhotoIndex.shared.add(contentID, tvID: id, picture: image.viewable)
+        #endif
+        return contentID
     }
 
     func remove(_ ids: [String]) async throws {
         try await connected().delete(contentIDs: ids)
+        #if os(macOS)
+        TVPhotoIndex.shared.update(tvID: id, removing: ids)
+        #endif
     }
 
     /// Everything in My Photos, including photos added another way. The TV doesn't keep file names.
@@ -100,6 +109,9 @@ final class SamsungFrameTarget: DisplayTarget {
 
     func show(_ id: String) async throws {
         try await connected().selectImage(contentID: id)
+        #if os(macOS)
+        TVPhotoIndex.shared.setOnScreen(id, tvID: self.id)
+        #endif
     }
 
     // MARK: - Only on a Frame TV

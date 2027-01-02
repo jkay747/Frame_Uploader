@@ -218,6 +218,16 @@ final class RefreshScheduler: ObservableObject {
             await run(tv, showSummary: false)
         }
         await checkHostTitleCard()
+        checkSavedPictures()
+    }
+
+    /// Reads what's on the TVs that answer, for showing it later without them. Runs on its own, so it never
+    /// holds up a refresh, and stops if one starts.
+    func checkSavedPictures() {
+        TVPhotoSync.shared.check(tvStore.tvs.filter { tvStore.reachable.contains($0.id) }) { [weak self] in
+            guard let self, let coordinator = self.coordinator else { return true }
+            return coordinator.isBusy || self.isRefreshing || TVPhotoBrowser.shared.phase != .idle
+        }
     }
 
     /// The morning calendar and Kay2-dos: up, kept current, or taken down. Only between refreshes and

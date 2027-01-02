@@ -6,7 +6,8 @@ import Foundation
 ///
 /// Kept in ~/Library/Application Support/FrameUploader/TVs/<TV id>/: `photos.json` lists the TV's
 /// photos as of the last time the app read them or changed them, and `thumbnails/` holds a JPEG
-/// preview of each. Together with `tvs.json` (locations and TVs), each TV's settings store, its
+/// preview of each: the TV's own, or a small copy of the photo as it was sent. `TVPhotoSync` reads TVs in the
+/// background to keep this current. Together with `tvs.json` (locations and TVs), each TV's settings store, its
 /// connected albums in `sources.json` and its upload history in `uploads.json`, that's everything
 /// the app knows about a TV.
 @MainActor
@@ -37,6 +38,10 @@ final class TVPhotoIndex {
     struct Snapshot: Codable {
         var updatedAt: Date
         var photos: [Entry]
+        /// The last time the whole list came from the TV. Nil in lists saved by older versions.
+        var readAt: Date?
+        /// The picture Art Mode was last known to show.
+        var onScreen: String?
     }
 
     private let root = AppSupport.directory.appendingPathComponent("TVs", isDirectory: true)
@@ -58,22 +63,49 @@ final class TVPhotoIndex {
         NSImage(contentsOf: thumbnailURL(contentID, tvID: tvID))
     }
 
+    /// Photos on the list that have no preview here.
+    func withoutThumbnail(tvID: UUID) -> [String] {
+        (snapshot(for: tvID)?.photos ?? []).map(\.id).filter {
+            !FileManager.default.fileExists(atPath: thumbnailURL($0, tvID: tvID).path)
+        }
+    }
+
     // MARK: - Writing
 
     /// The TV's full list, just read from it. Previews of photos no longer there are deleted.
-    func replace(tvID: UUID, with artworks: [TVArtwork]) {
-        write(Snapshot(updatedAt: Date(), photos: artworks.map(Entry.init)), for: tvID)
+    func replace(tvID: UUID, with artworks: [TVArtwork], onScreen: String? = nil) {
+        let now = Date()
+        let onScreen = onScreen ?? snapshot(for: tvID)?.onScreen
+        write(Snapshot(updatedAt: now, photos: artworks.map(Entry.init), readAt: now, onScreen: onScreen), for: tvID)
         removeThumbnails(except: Set(artworks.map(\.id)), tvID: tvID)
+    }
+
+    /// One photo was just sent. Keeps a small copy of it, so there's something to show without asking the TV.
+    /// If the TV was never read, its list waits for that: one photo isn't what's on it.
+    func add(_ contentID: String, tvID: UUID, picture: Data) {
+        SavedPictures.shared.save(picture, to: thumbnailURL(contentID, tvID: tvID))
+        guard var snapshot = snapshot(for: tvID), !snapshot.photos.contains(where: { $0.id == contentID }) else { return }
+        snapshot.photos.insert(Entry(id: contentID, addedAt: Date()), at: 0)
+        snapshot.updatedAt = Date()
+        write(snapshot, for: tvID)
+    }
+
+    /// The TV was told to show this picture.
+    func setOnScreen(_ contentID: String, tvID: UUID) {
+        guard var snapshot = snapshot(for: tvID), snapshot.onScreen != contentID else { return }
+        snapshot.onScreen = contentID
+        write(snapshot, for: tvID)
     }
 
     /// After an upload: the content IDs on the TV now. Known photos keep their details.
     func update(tvID: UUID, contentIDsOnTV: Set<String>) {
-        let known = snapshot(for: tvID)?.photos ?? []
+        let before = snapshot(for: tvID)
+        let known = before?.photos ?? []
         var photos = known.filter { contentIDsOnTV.contains($0.id) }
         let knownIDs = Set(known.map(\.id))
         let now = Date()
         photos += contentIDsOnTV.subtracting(knownIDs).sorted().map { Entry(id: $0, addedAt: now) }
-        write(Snapshot(updatedAt: now, photos: photos), for: tvID)
+        write(Snapshot(updatedAt: now, photos: photos, readAt: before?.readAt, onScreen: before?.onScreen), for: tvID)
         removeThumbnails(except: contentIDsOnTV, tvID: tvID)
     }
 
@@ -88,15 +120,15 @@ final class TVPhotoIndex {
     }
 
     func saveThumbnail(_ data: Data, for contentID: String, tvID: UUID) {
-        let url = thumbnailURL(contentID, tvID: tvID)
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
+        SavedPictures.write(data, to: thumbnailURL(contentID, tvID: tvID))
+        SavedPictures.shared.changed()
     }
 
     /// When a TV is removed.
     func erase(tvID: UUID) {
         cache[tvID] = nil
         try? FileManager.default.removeItem(at: folder(tvID))
+        SavedPictures.shared.changed()
     }
 
     // MARK: - Files
@@ -109,7 +141,7 @@ final class TVPhotoIndex {
         folder(tvID).appendingPathComponent("photos.json")
     }
 
-    private func thumbnailURL(_ contentID: String, tvID: UUID) -> URL {
+    func thumbnailURL(_ contentID: String, tvID: UUID) -> URL {
         // Content IDs look like "MY_F0012"; keep the file name safe whatever the TV sends.
         let safe = contentID.map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" ? $0 : "_" }
         return folder(tvID).appendingPathComponent("thumbnails", isDirectory: true)
@@ -124,6 +156,7 @@ final class TVPhotoIndex {
         guard let data = try? encoder.encode(snapshot) else { return }
         try? FileManager.default.createDirectory(at: folder(tvID), withIntermediateDirectories: true)
         try? data.write(to: listURL(tvID), options: .atomic)
+        SavedPictures.shared.changed()
     }
 
     private func removeThumbnails(except keep: Set<String>, tvID: UUID) {

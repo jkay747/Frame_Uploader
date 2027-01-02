@@ -5,6 +5,9 @@ import Foundation
 ///
 /// A change is written down in the cloud and the hub picks it up within half a minute, so it works even
 /// if the hub or the TV is off right now.
+///
+/// The last answer is kept on this Mac (`Hubs/` next to `tvs.json`) with the pictures' small copies, so the
+/// window has something to show without the internet. Signing out deletes it.
 @MainActor
 final class RemoteFrames: ObservableObject {
     static let shared = RemoteFrames()
@@ -22,6 +25,66 @@ final class RemoteFrames: ObservableObject {
 
     var isBusy: Bool { progress != nil }
 
+    /// The account the hubs and frames here belong to.
+    private var account: String?
+    private var lastSaved: Saved?
+    private static let folder = AppSupport.directory.appendingPathComponent("Hubs", isDirectory: true)
+    private static let fileURL = folder.appendingPathComponent("hubs.json")
+
+    private struct Saved: Codable, Equatable {
+        var account: String
+        var hubs: [HubInfo]
+        var frames: [HubFrame]
+        var photos: [String: [HubPhoto]]
+    }
+
+    init() {
+        useAccount(PartyCloud.shared.userID)
+    }
+
+    /// Shows what was last known for this account until the service answers. Another account's copy is deleted.
+    func useAccount(_ userID: String?) {
+        guard userID == nil || userID != account else { return }
+        guard let userID, let data = try? Data(contentsOf: Self.fileURL),
+              let saved = try? JSONDecoder().decode(Saved.self, from: data), saved.account == userID
+        else {
+            forget()
+            account = userID
+            return
+        }
+        account = userID
+        lastSaved = saved
+        hubs = saved.hubs
+        frames = saved.frames
+        photos = saved.photos
+        thumbnails = [:]
+        hasLoaded = false
+        problem = nil
+        note = nil
+    }
+
+    private func save() {
+        guard let userID = PartyCloud.shared.userID else { return }
+        account = userID
+        let saved = Saved(account: userID, hubs: hubs, frames: frames, photos: photos)
+        guard saved != lastSaved, let data = try? JSONEncoder().encode(saved) else { return }
+        lastSaved = saved
+        SavedPictures.write(data, to: Self.fileURL)
+    }
+
+    private static func thumbnailURL(_ photoID: UUID) -> URL {
+        folder.appendingPathComponent("thumbnails", isDirectory: true).appendingPathComponent(photoID.uuidString + ".jpg")
+    }
+
+    /// Small copies of pictures that were taken back.
+    private func removeOldThumbnails() {
+        let directory = Self.folder.appendingPathComponent("thumbnails", isDirectory: true)
+        let keep = Set(photos.values.joined().map { Self.thumbnailURL($0.id).lastPathComponent })
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [] where !keep.contains(name) {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
+    }
+
     /// A frame's ID is only unique within its hub.
     static func key(_ frame: HubFrame) -> String { "\(frame.hubId)/\(frame.id)" }
 
@@ -37,6 +100,9 @@ final class RemoteFrames: ObservableObject {
         hasLoaded = false
         problem = nil
         note = nil
+        account = nil
+        lastSaved = nil
+        try? FileManager.default.removeItem(at: Self.folder)
     }
 
     func refresh() async {
@@ -53,6 +119,8 @@ final class RemoteFrames: ObservableObject {
             self.frames = frames
             self.photos = photos
             hasLoaded = true
+            save()
+            removeOldThumbnails()
             if !isBusy { problem = nil }
         } catch {
             if !Task.isCancelled { problem = error.localizedDescription }
@@ -68,6 +136,7 @@ final class RemoteFrames: ObservableObject {
             guard PartyCloud.shared.isSignedIn, !Task.isCancelled else { return }
             self.hubs = hubs
             self.frames = frames
+            save()
             problem = nil
         } catch {
             if !Task.isCancelled { problem = error.localizedDescription }
@@ -90,8 +159,16 @@ final class RemoteFrames: ObservableObject {
     }
 
     func loadThumbnail(_ photo: HubPhoto) async {
-        guard thumbnails[photo.id] == nil, let data = try? await HubCloud.download(photo.thumbPath) else { return }
-        thumbnails[photo.id] = NSImage(data: data)
+        guard thumbnails[photo.id] == nil else { return }
+        let file = Self.thumbnailURL(photo.id)
+        if let saved = NSImage(contentsOf: file) {
+            thumbnails[photo.id] = saved
+            return
+        }
+        guard let data = try? await HubCloud.download(photo.thumbPath), let image = NSImage(data: data) else { return }
+        thumbnails[photo.id] = image
+        // Not if the account changed while it was on its way.
+        if photos.values.joined().contains(where: { $0.id == photo.id }) { SavedPictures.write(data, to: file) }
     }
 
     // MARK: - Pictures

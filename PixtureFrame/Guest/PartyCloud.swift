@@ -118,6 +118,7 @@ final class PartyCloud: ObservableObject {
         userID = nil
         accessToken = nil
         save()
+        RemoteFrames.shared.forget()
         Task { await AccountPurchases.shared.sync() }
     }
 
@@ -137,7 +138,6 @@ final class PartyCloud: ObservableObject {
         }
         guard deleted else { return false }
         if HubService.shared.isOn { HubService.shared.turnOff() }
-        RemoteFrames.shared.forget()
         signOut()
         // The guest page's QR code led to a party that's gone.
         await Guests.shared.syncParties()
