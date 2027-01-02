@@ -58,8 +58,14 @@ Deno.test("reads a properly signed transaction", async () => {
   const got = await verifyTransaction(await sign(payload, x5c, key), BUNDLE, fingerprint);
   equal(got, {
     productID: `${BUNDLE}.pro`, transactionID: "2000000123", environment: "Sandbox", purchasedAt: new Date(now - 2 * DAY),
-    revokedAt: null, signedAt: new Date(now), accountID: "abcdef00-0000-4000-8000-000000000001",
+    expiresAt: null, revokedAt: null, signedAt: new Date(now), accountID: "abcdef00-0000-4000-8000-000000000001",
   });
+});
+
+Deno.test("reads when a yearly plan ends", async () => {
+  const { x5c, key, fingerprint } = await chain();
+  const got = await verifyTransaction(await sign({ ...payload, productId: `${BUNDLE}.cloud10`, expiresDate: now + 300 * DAY }, x5c, key), BUNDLE, fingerprint);
+  equal([got.productID, got.expiresAt], [`${BUNDLE}.cloud10`, new Date(now + 300 * DAY)]);
 });
 
 Deno.test("sees a refund", async () => {

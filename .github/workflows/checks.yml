@@ -18,13 +18,28 @@ jobs:
         run: xcodebuild -version
       - name: Hub checks
         run: swiftc Checks/Hub/main.swift PixtureFrame/Hub/VersionedLists.swift -o /tmp/hub-checks && /tmp/hub-checks
+      - name: Cloud plan checks
+        run: swiftc Checks/Cloud/main.swift PixtureFrame/Store/CloudPlan.swift -o /tmp/cloud-checks && /tmp/cloud-checks
       - name: Translations
-        run: python3 Checks/Localization/check.py
+        run: |
+          xcodebuild -exportLocalizations -project PixtureFrame.xcodeproj -localizationPath /tmp/loc -exportLanguage fr > /tmp/loc.log 2>&1 || { tail -30 /tmp/loc.log; exit 1; }
+          # The export writes placeholders into the catalogs.
+          git checkout -- '*.xcstrings'
+          python3 Checks/Localization/check.py /tmp/loc
       # The same archives TestFlight gets, without the real signature.
       - name: Archive the Mac app
         run: .github/archive.sh macOS "$RUNNER_TEMP/mac.xcarchive"
       - name: Archive the iPhone and iPad app
         run: .github/archive.sh iOS "$RUNNER_TEMP/ios.xcarchive"
+
+  functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+      - run: deno test --allow-env --allow-read supabase/functions/record-purchase/
+      - run: deno test supabase/functions/delete-account/
+      - run: deno check supabase/functions/record-purchase/index.ts
 
   pi-hub:
     runs-on: ubuntu-latest

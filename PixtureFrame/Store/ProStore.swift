@@ -3,8 +3,9 @@ import os
 import StoreKit
 import SwiftUI
 
-/// What PixtureFrame sells on the App Store, Pro and extra locations: prices, buying, and what this Apple
-/// Account owns. What it finds is saved for `Premium.isUnlocked` and `TVStore.isLocked`, so it works offline.
+/// What PixtureFrame sells on the App Store (Pro, extra locations and yearly cloud plans): prices, buying, and
+/// what this Apple Account owns. What it finds is saved for `Premium.isUnlocked`, `TVStore.isLocked` and
+/// `CloudAccess`, so it works offline.
 @MainActor
 final class ProStore: ObservableObject {
     static let shared = ProStore()
@@ -14,6 +15,7 @@ final class ProStore: ObservableObject {
     /// Extra locations. A purchase that restores on every Mac can be bought only once, so there's one product
     /// for each extra location, all alike, and the app offers the next one that isn't owned.
     static let locationIDs = (1...5).map { "com.kay2ventures.FrameUploader.location\($0)" }
+    static let allIDs = [productID] + locationIDs + CloudPlan.allCases.map(\.rawValue)
 
     @Published private var products: [String: Product] = [:]
     @Published private(set) var owned: Set<String> = []
@@ -26,6 +28,8 @@ final class ProStore: ObservableObject {
 
     /// Pro.
     var product: Product? { products[Self.productID] }
+
+    func product(for plan: CloudPlan) -> Product? { products[plan.rawValue] }
 
     /// The next extra location to buy, if the App Store has answered.
     var nextLocation: Product? { Self.locationIDs.first { !owned.contains($0) }.flatMap { products[$0] } }
@@ -60,7 +64,7 @@ final class ProStore: ObservableObject {
 
     /// Asks the App Store for what's for sale, unless it's here already.
     func loadProducts() async {
-        let ids = [Self.productID] + Self.locationIDs
+        let ids = Self.allIDs
         guard products.count < ids.count, !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
@@ -119,12 +123,17 @@ final class ProStore: ObservableObject {
         }
     }
 
-    /// Leaves out refunded purchases, and a subscription that has run out, if Pro is ever sold as one.
-    private func refresh() async {
+    /// Leaves out refunded purchases, and a plan that has run out. A hub calls it now and then, because nothing
+    /// says so when a plan ends.
+    func refresh() async {
         var found: Set<String> = []
+        var plans: [(productID: String, until: Date?)] = []
         for await entitlement in Transaction.currentEntitlements {
-            if case .verified(let transaction) = entitlement { found.insert(transaction.productID) }
+            guard case .verified(let transaction) = entitlement else { continue }
+            found.insert(transaction.productID)
+            plans.append((transaction.productID, transaction.expirationDate))
         }
+        CloudAccess.setFromStore(CloudCover.best(plans))
         if owned != found { owned = found }
         let hasPro = found.contains(Self.productID)
         if Premium.isPurchased != hasPro { UserDefaults.standard.set(hasPro, forKey: Premium.purchasedKey) }

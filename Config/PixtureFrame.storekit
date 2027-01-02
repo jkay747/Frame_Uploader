@@ -99,7 +99,90 @@
 
   },
   "subscriptionGroups" : [
+    {
+      "id" : "6A10C100",
+      "localizations" : [
 
+  ],
+      "name" : "PixtureFrame Cloud",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+  ],
+          "codeOffers" : [
+
+  ],
+          "displayPrice" : "39.99",
+          "familyShareable" : false,
+          "groupNumber" : 3,
+          "internalID" : "6A10C103",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Remote frames, web feeds and parties for up to 5 homes.",
+              "displayName" : "PixtureFrame Cloud, 5 Homes",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.kay2ventures.FrameUploader.cloud5",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "PixtureFrame Cloud 5",
+          "subscriptionGroupID" : "6A10C100",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+  ],
+          "codeOffers" : [
+
+  ],
+          "displayPrice" : "59.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6A10C102",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Remote frames, web feeds and parties for up to 10 homes.",
+              "displayName" : "PixtureFrame Cloud, 10 Homes",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.kay2ventures.FrameUploader.cloud10",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "PixtureFrame Cloud 10",
+          "subscriptionGroupID" : "6A10C100",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+  ],
+          "codeOffers" : [
+
+  ],
+          "displayPrice" : "99.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6A10C101",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Remote frames, web feeds and parties for up to 20 homes.",
+              "displayName" : "PixtureFrame Cloud, 20 Homes",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.kay2ventures.FrameUploader.cloud20",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "PixtureFrame Cloud 20",
+          "subscriptionGroupID" : "6A10C100",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
   ],
   "version" : {
     "major" : 3,

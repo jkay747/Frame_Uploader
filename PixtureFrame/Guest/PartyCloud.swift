@@ -375,6 +375,11 @@ final class LocationParty: ObservableObject {
     // MARK: - Hosting a party
 
     func startParty(named name: String) async {
+        // Only for starting one: a party that's under way carries on, whatever happens to the plan.
+        guard CloudAccess.isActive else {
+            account.problem = CloudAccess.isNeededMessage
+            return
+        }
         await account.run {
             let code = String((0..<8).map { _ in Array("abcdefghjkmnpqrstuvwxyz23456789").randomElement()! })
             let reply = try await account.call("POST", "/rest/v1/parties", body: ["code": code, "name": name], prefer: "return=representation")

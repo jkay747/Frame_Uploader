@@ -155,15 +155,19 @@ final class TVStore: ObservableObject {
         tvsHere.contains { $0.id == tv.id }
     }
 
-    /// The first location is free and each purchase adds one, in the order they were added. A locked location
-    /// can be set up, but its TVs get no photos.
+    /// The first location is free and each purchase adds one, in the order they were added. A yearly plan covers
+    /// as many as it has homes. A locked location can be set up, but its TVs get no photos.
     func isLocked(_ locationID: UUID) -> Bool {
         #if os(macOS)
         // The test unlock in builds from Xcode and TestFlight covers locations too. Buying Pro doesn't.
         guard !Premium.hasTestUnlock else { return false }
         #endif
         guard let index = locations.firstIndex(where: { $0.id == locationID }) else { return false }
-        return index >= Self.freeLocations + extraLocations
+        var unlocked = Self.freeLocations + extraLocations
+        #if os(macOS)
+        unlocked = max(unlocked, CloudAccess.homes)
+        #endif
+        return index >= unlocked
     }
 
     func isLocked(_ tv: FrameTV) -> Bool { isLocked(tv.locationID) }

@@ -178,6 +178,10 @@ final class RemoteFrames: ObservableObject {
 
     /// Sends photos to a hub's frame, cropped as they are in the list. Ones already sent are skipped.
     func send(_ items: [PhotoItem], to frame: HubFrame) async {
+        guard CloudAccess.isActive else {
+            problem = CloudAccess.isNeededMessage
+            return
+        }
         await run(String(localized: "Getting ready…")) {
             let folder = try await HubCloud.folder(hubID: frame.hubId, frameID: frame.id)
             var known = Set(try await HubCloud.photos(hubID: frame.hubId, frameID: frame.id).map(\.fingerprint))

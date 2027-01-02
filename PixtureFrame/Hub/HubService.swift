@@ -39,6 +39,7 @@ final class HubService: ObservableObject {
     /// The mode the TVs were last brought in line with.
     private var seenMode: String?
     private var lastNetworkCheck = Date.distantPast
+    private var lastPlanCheck = Date()
     /// The pictures each TV should have, as last read from the account.
     private let photoLists = VersionedLists<HubPhoto>()
 
@@ -48,6 +49,9 @@ final class HubService: ObservableObject {
     private let fileURL = AppSupport.directory.appendingPathComponent("hub.json")
     private static let retryDelay: TimeInterval = 5 * 60
     private static let networkCheckInterval: TimeInterval = 5 * 60
+    private static let planCheckInterval: TimeInterval = 24 * 60 * 60
+    /// While there's no plan, so the hub starts again soon after one is bought.
+    private static let missingPlanCheckInterval: TimeInterval = 10 * 60
 
     private struct Saved: Codable {
         var hubID: UUID
@@ -96,11 +100,16 @@ final class HubService: ObservableObject {
         defer { isStarting = false }
         do {
             let (_, userID) = try await PartyCloud.shared.session()
+            guard CloudAccess.isActive else { throw PartyCloudError.server(CloudAccess.isNeededMessage) }
             // A hub belongs to one account: signed in to another one, this Mac becomes a new hub.
             if hubID == nil || ownerID != userID { hubID = UUID() }
             ownerID = userID
             name = Self.cleaned(newName)
             guard let hubID else { return }
+            let others = try await HubCloud.hubs().filter { $0.id != hubID }
+            guard others.count < CloudAccess.homes else {
+                throw PartyCloudError.server(String(localized: "Your plan covers \(CloudAccess.homes) homes, and each has a hub already. Remove one, or choose a bigger plan."))
+            }
             try await HubCloud.upsert("hubs", conflict: "id", [
                 "id": hubID.uuidString, "name": name, "app_version": Self.appVersion, "last_seen": HubCloud.timestamp(),
             ])
@@ -165,11 +174,25 @@ final class HubService: ObservableObject {
         ]
     }
 
+    /// Whether the cloud is paid for. Looks it up again now and then, since a hub runs for months: a plan is
+    /// renewed, bought or ended on another Mac, and nothing tells this one.
+    private func hasPlan() async -> Bool {
+        let interval = CloudAccess.isActive ? Self.planCheckInterval : Self.missingPlanCheckInterval
+        if Date().timeIntervalSince(lastPlanCheck) > interval {
+            lastPlanCheck = Date()
+            await ProStore.shared.refresh()
+            await AccountPurchases.shared.sync()
+        }
+        guard !CloudAccess.isActive else { return true }
+        if isOn { problem = CloudAccess.isNeededMessage }
+        return false
+    }
+
     // MARK: - Reporting
 
     /// Says this hub is running, and what each of its TVs is doing.
     private func report() async {
-        guard isOn, let hubID else { return }
+        guard isOn, let hubID, await hasPlan() else { return }
         if Date().timeIntervalSince(lastNetworkCheck) > Self.networkCheckInterval, coordinator?.isBusy != true {
             lastNetworkCheck = Date()
             await tvStore.checkNetwork()
@@ -258,7 +281,7 @@ final class HubService: ObservableObject {
     // MARK: - Following what the owner wants
 
     private func follow() async {
-        guard isOn, let hubID else { return }
+        guard isOn, let hubID, CloudAccess.isActive else { return }
         do {
             // Read the hub first: without it (removed, or another account signed in), the lists below would
             // be empty, which must not be taken as "take everything off".
