@@ -61,6 +61,7 @@ final class WebFeedTarget: DisplayTarget {
     }
 
     func send(_ image: RenderedImage, name: String) async throws -> String {
+        try requirePlan()
         let item = UUID().uuidString
         try image.payload.write(to: FraimicLibrary.bufferURL(for: id, item: item), options: .atomic)
         try image.viewable.write(to: FraimicLibrary.previewURL(for: id, item: item), options: .atomic)
@@ -88,7 +89,7 @@ final class WebFeedTarget: DisplayTarget {
         forget(ids)
         if let currentItem, ids.contains(currentItem) {
             // The link shows a copy of it. Put another picture there.
-            try await show(left[0])
+            try await putOnScreen(left[0])
         } else {
             try await writeFeed(current: currentItem, token: token, userID: userID)
         }
@@ -121,6 +122,16 @@ final class WebFeedTarget: DisplayTarget {
     }
 
     func show(_ item: String) async throws {
+        try requirePlan()
+        try await putOnScreen(item)
+    }
+
+    /// New pictures need a yearly plan. Taking them off never does.
+    private func requirePlan() throws {
+        guard CloudAccess.isActive else { throw DisplayError.notSetUp(CloudAccess.isNeededMessage) }
+    }
+
+    private func putOnScreen(_ item: String) async throws {
         let jpeg = try Data(contentsOf: FraimicLibrary.bufferURL(for: id, item: item))
         let (token, userID) = try await session()
         try await upload(jpeg, to: Self.folder(userID: userID, feedID: feedID) + "/current.jpg", type: "image/jpeg", token: token)

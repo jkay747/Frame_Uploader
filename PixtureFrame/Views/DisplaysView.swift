@@ -538,6 +538,7 @@ private struct DisplayEditor: View {
     @ViewBuilder
     private var webFeedSection: some View {
         Section("PixtureFrame Account") {
+            CloudPlanNotice()
             CloudSignInView()
         }
         Section("Links") {

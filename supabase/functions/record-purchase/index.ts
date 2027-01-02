@@ -7,7 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { NotValid, verifyTransaction } from "./verify.ts";
 
 const BUNDLE_ID = "com.kay2ventures.FrameUploader";
-const PRODUCT = /^com\.kay2ventures\.FrameUploader\.(pro|location[1-5])$/;
+const PRODUCT = /^com\.kay2ventures\.FrameUploader\.(pro|location[1-5]|cloud(5|10|20))$/;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -50,12 +50,18 @@ Deno.serve(async (req) => {
     }
 
     const key = { store: "app_store", environment: bought.environment, transaction_id: bought.transactionID };
-    const state = { revoked_at: bought.revokedAt?.toISOString() ?? null, signed_at: bought.signedAt.toISOString() };
+    const state = {
+      // Changes with the plan: Apple keeps the original transaction ID.
+      product_id: bought.productID,
+      expires_at: bought.expiresAt?.toISOString() ?? null,
+      revoked_at: bought.revokedAt?.toISOString() ?? null,
+      signed_at: bought.signedAt.toISOString(),
+    };
     const added = await admin.from("purchases").upsert(
-      { ...key, ...state, user_id: user.id, product_id: bought.productID, purchased_at: bought.purchasedAt.toISOString() },
+      { ...key, ...state, user_id: user.id, purchased_at: bought.purchasedAt.toISOString() },
       { onConflict: "store,environment,transaction_id", ignoreDuplicates: true },
     );
-    // Known already: a refund, or a refund undone, since then.
+    // Known already: a renewal, a change of plan, a refund, or a refund undone, since then.
     const updated = await admin.from("purchases").update(state).match({ ...key, user_id: user.id }).lt("signed_at", state.signed_at);
     const { data: row, error } = await admin.from("purchases").select("user_id").match(key).maybeSingle();
     if (added.error || updated.error || error || !row) {

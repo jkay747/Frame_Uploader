@@ -175,6 +175,34 @@
         }
       }
     },
+    "%@ a year" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ pro Jahr"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ al año"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ par an"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ all'anno"
+          }
+        }
+      }
+    },
     "%@ Folder" : {
       "localizations" : {
         "fr" : {
@@ -6601,6 +6629,34 @@
         }
       }
     },
+    "A yearly plan isn't cancelled with the account. Cancel it with Apple, or it keeps renewing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Jahresabo wird nicht mit dem Account gekündigt. Kündige es bei Apple, sonst verlängert es sich weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un plan anual no se cancela con la cuenta. Cancélalo con Apple o seguirá renovándose."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un forfait annuel n'est pas annulé avec le compte. Annulez-le auprès d'Apple, sinon il continue de se renouveler."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un piano annuale non viene annullato con l'account. Annullalo con Apple, altrimenti continua a rinnovarsi."
+          }
+        }
+      }
+    },
     "AI Agent" : {
       "localizations" : {
         "fr" : {
@@ -10029,6 +10085,34 @@
         }
       }
     },
+    "As many unlocked locations as the plan has homes, while it's active" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So viele freigeschaltete Standorte, wie das Abo Häuser hat, solange es läuft"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tantas ubicaciones desbloqueadas como casas tenga el plan, mientras esté activo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autant de lieux déverrouillés que le forfait compte de maisons, tant qu'il est actif"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tante posizioni sbloccate quante sono le case del piano, finché è attivo"
+          }
+        }
+      }
+    },
     "As painted" : {
       "localizations" : {
         "fr" : {
@@ -11257,6 +11341,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cambiar el tema o cómo se añaden los resultados"
+          }
+        }
+      }
+    },
+    "Change your frames from anywhere. One yearly plan covers every home on your PixtureFrame account." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändere deine Rahmen von überall. Ein Jahresabo gilt für alle Häuser in deinem PixtureFrame-Account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia tus marcos desde cualquier lugar. Un solo plan anual cubre todas las casas de tu cuenta de PixtureFrame."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changez vos cadres où que vous soyez. Un seul forfait annuel couvre toutes les maisons de votre compte PixtureFrame."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia le tue cornici da ovunque. Un solo piano annuale copre tutte le case del tuo account PixtureFrame."
           }
         }
       }
@@ -25883,6 +25995,34 @@
         }
       }
     },
+    "Manage Subscription…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abo verwalten …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestionar suscripción…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer l'abonnement…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci abbonamento…"
+          }
+        }
+      }
+    },
     "Manage TVs & Locations…" : {
       "localizations" : {
         "fr" : {
@@ -29763,6 +29903,34 @@
         }
       }
     },
+    "On for up to %lld homes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiv für bis zu %lld Häuser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activo para un máximo de %lld casas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actif pour %lld maisons maximum."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivo per un massimo di %lld case."
+          }
+        }
+      }
+    },
     "On TV" : {
       "localizations" : {
         "fr" : {
@@ -31131,6 +31299,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otros marcos…"
+          }
+        }
+      }
+    },
+    "Pixture Party, where guests add photos from anywhere (needs Pro)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pixture Party, bei der Gäste von überall Fotos hinzufügen (braucht Pro)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pixture Party, donde los invitados añaden fotos desde cualquier lugar (requiere Pro)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pixture Party, où les invités ajoutent des photos de n'importe où (Pro requis)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pixture Party, dove gli ospiti aggiungono foto da ovunque (richiede Pro)"
+          }
+        }
+      }
+    },
+    "PixtureFrame Cloud" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame Cloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame Cloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame Cloud"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PixtureFrame Cloud"
+          }
+        }
+      }
+    },
+    "Plans renew every year and are charged to your Apple Account, until you cancel at least a day before the year ends." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abos verlängern sich jedes Jahr und werden über deinen Apple Account abgerechnet, bis du spätestens einen Tag vor Ablauf des Jahres kündigst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los planes se renuevan cada año y se cobran a tu cuenta de Apple, hasta que los canceles al menos un día antes de que termine el año en curso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les forfaits se renouvellent chaque année et sont facturés sur votre compte Apple, sauf annulation au moins un jour avant la fin de l'année en cours."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I piani si rinnovano ogni anno e vengono addebitati sul tuo Apple Account, finché non li annulli almeno un giorno prima della fine dell'anno in corso."
           }
         }
       }
@@ -35457,6 +35709,34 @@
         }
       }
     },
+    "Remote frames, with a hub at each home" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernte Rahmen, mit einem Hub in jedem Haus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcos remotos, con un hub en cada casa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadres à distance, avec un hub dans chaque maison"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cornici remote, con un hub in ogni casa"
+          }
+        }
+      }
+    },
     "Remove All" : {
       "localizations" : {
         "fr" : {
@@ -38255,6 +38535,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Marinas"
+          }
+        }
+      }
+    },
+    "See Plans…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abos ansehen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver planes…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les forfaits…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi i piani…"
           }
         }
       }
@@ -43163,6 +43471,34 @@
         }
       }
     },
+    "Subscribe" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscribirse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S'abonner"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbonati"
+          }
+        }
+      }
+    },
     "Subscribed" : {
       "localizations" : {
         "fr" : {
@@ -43243,6 +43579,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atardeceres"
+          }
+        }
+      }
+    },
+    "Switch" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechseln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia"
           }
         }
       }
@@ -43359,6 +43723,34 @@
         }
       }
     },
+    "Terms of Use" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzungsbedingungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condiciones de uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conditions d'utilisation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condizioni d'uso"
+          }
+        }
+      }
+    },
     "The app keeps a copy of what's on it the next time it answers." : {
       "localizations" : {
         "fr" : {
@@ -43383,6 +43775,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La app guarda una copia de lo que tiene la próxima vez que responda."
+          }
+        }
+      }
+    },
+    "The App Store isn't answering, so a plan can't be bought right now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der App Store antwortet nicht, daher kann gerade kein Abo gekauft werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El App Store no responde, así que ahora no se puede comprar un plan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'App Store ne répond pas, donc il n'est pas possible d'acheter un forfait pour le moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'App Store non risponde, quindi al momento non è possibile acquistare un piano."
           }
         }
       }
@@ -48855,6 +49275,34 @@
         }
       }
     },
+    "Up to %lld homes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu %lld Häuser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta %lld casas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jusqu'à %lld maisons"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fino a %lld case"
+          }
+        }
+      }
+    },
     "Update Index" : {
       "localizations" : {
         "fr" : {
@@ -50503,6 +50951,62 @@
         }
       }
     },
+    "Web feeds for Echo Show, Fire TV, TRMNL and browsers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webfeeds für Echo Show, Fire TV, TRMNL und Browser"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canales web para Echo Show, Fire TV, TRMNL y navegadores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flux web pour Echo Show, Fire TV, TRMNL et navigateurs"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feed web per Echo Show, Fire TV, TRMNL e browser"
+          }
+        }
+      }
+    },
+    "Web feeds, remote frames and Pixture Parties need a yearly PixtureFrame Cloud plan." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webfeeds, entfernte Rahmen und Pixture Partys brauchen ein Jahresabo von PixtureFrame Cloud."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los canales web, los marcos remotos y las Pixture Parties necesitan un plan anual de PixtureFrame Cloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les flux web, les cadres à distance et les Pixture Parties nécessitent un forfait annuel PixtureFrame Cloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I feed web, le cornici remote e i Pixture Party richiedono un piano annuale PixtureFrame Cloud."
+          }
+        }
+      }
+    },
     "Weekdays" : {
       "localizations" : {
         "fr" : {
@@ -51703,6 +52207,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tus imágenes vuelven al acabar. Si eliges otra imagen en la TV, la pantalla de la mañana se quita hasta el día siguiente, y espera mientras alguien ve la televisión. Nunca aparece en los modos Invitado o Fiesta. Este Mac debe estar activo con PixtureFrame abierto."
+          }
+        }
+      }
+    },
+    "Your PixtureFrame account has a plan for up to %lld homes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein PixtureFrame-Account hat ein Abo für bis zu %lld Häuser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta de PixtureFrame tiene un plan para un máximo de %lld casas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte PixtureFrame a un forfait pour %lld maisons maximum."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo account PixtureFrame ha un piano per un massimo di %lld case."
+          }
+        }
+      }
+    },
+    "Your Plan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Abo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu plan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre forfait"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo piano"
+          }
+        }
+      }
+    },
+    "Your plan covers %lld homes, and each has a hub already. Remove one, or choose a bigger plan." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Abo gilt für %lld Häuser, und jedes hat schon einen Hub. Entferne einen oder wähle ein größeres Abo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu plan cubre %lld casas y cada una ya tiene un hub. Elimina uno o elige un plan más grande."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre forfait couvre %lld maisons, et chacune a déjà un hub. Supprimez-en un ou choisissez un forfait plus grand."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo piano copre %lld case e ognuna ha già un hub. Rimuovine uno o scegli un piano più grande."
           }
         }
       }

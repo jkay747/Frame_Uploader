@@ -31,6 +31,7 @@ struct RemoteFramesView: View {
                         Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                     }
                 }
+                CloudPlanNotice()
                 if cloud.isSignedIn || hub.isOn {
                     HubSection()
                 }

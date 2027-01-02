@@ -14,6 +14,8 @@ export interface Transaction {
   transactionID: string;
   environment: "Production" | "Sandbox";
   purchasedAt: Date;
+  /** When a yearly plan ends. Null for a one-time purchase. */
+  expiresAt: Date | null;
   revokedAt: Date | null;
   signedAt: Date;
   /** The PixtureFrame account that was signed in when it was bought, if any. */
@@ -66,6 +68,7 @@ export async function verifyTransaction(jws: string, bundleID: string, root = AP
     transactionID: originalTransactionId,
     environment,
     purchasedAt,
+    expiresAt: date(payload.expiresDate),
     revokedAt: date(payload.revocationDate),
     signedAt: date(payload.signedDate)!,
     accountID: typeof payload.appAccountToken === "string" ? payload.appAccountToken.toLowerCase() : null,

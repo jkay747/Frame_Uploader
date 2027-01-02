@@ -62,6 +62,7 @@ struct ProView: View {
     @Environment(\.purchase) private var purchase
     @State private var confirmingLock = false
     @State private var showingSignIn = false
+    @State private var showingPlans = false
 
     private var unlocked: Bool { purchased || testUnlocked }
 
@@ -76,6 +77,7 @@ struct ProView: View {
                         card(feature)
                     }
                 }
+                cloudPlan
                 if testUnlocked, !purchased {
                     Button("Lock Pro Again") {
                         if !guests.notHome.isEmpty { confirmingLock = true } else { testUnlocked = false }
@@ -144,6 +146,25 @@ struct ProView: View {
             }
             if purchased { accountLine }
         }
+    }
+
+    /// Separate from Pro: a yearly plan for what runs in the cloud.
+    private var cloudPlan: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "cloud").font(.title).foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("PixtureFrame Cloud").font(.headline)
+                Text(CloudAccess.isActive ? String(localized: "On for up to \(CloudAccess.homes) homes.") : CloudAccess.isNeededMessage)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Button("See Plans…") { showingPlans = true }
+        }
+        .padding(16)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+        .sheet(isPresented: $showingPlans) { CloudPlanView { showingPlans = false } }
     }
 
     /// Whether the purchase is on the PixtureFrame account too.

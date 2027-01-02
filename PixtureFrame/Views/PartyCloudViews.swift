@@ -46,6 +46,9 @@ struct PartyCloudSection: View {
     @ObservedObject private var cloud = PartyCloud.shared
     @ObservedObject private var hosted: LocationParty
     @ObservedObject private var uploads: PartyUploads
+    // So the button follows a plan being bought.
+    @ObservedObject private var store = ProStore.shared
+    @ObservedObject private var purchases = AccountPurchases.shared
     @State private var message = ""
     @State private var emailResult: String?
     @State private var choosingHowToLeave = false
@@ -99,13 +102,14 @@ struct PartyCloudSection: View {
                             Text(emailResult).font(.caption).foregroundStyle(.secondary)
                         }
                     } else {
+                        CloudPlanNotice()
                         Button("Start the Party") {
                             Task {
                                 await hosted.startParty(named: uploads.partyName)
                                 if !uploads.enabled { await uploads.setEnabled(true) } else { await uploads.syncWithMode() }
                             }
                         }
-                        .disabled(cloud.isBusy)
+                        .disabled(cloud.isBusy || !CloudAccess.isActive)
                     }
                 }
                 if let problem = cloud.problem ?? hosted.problem {
