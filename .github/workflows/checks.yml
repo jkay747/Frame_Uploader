@@ -1,0 +1,35 @@
+name: Checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      # The image's default, which is never a beta: Apple doesn't take uploads from those.
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Hub checks
+        run: swiftc Checks/Hub/main.swift PixtureFrame/Hub/VersionedLists.swift -o /tmp/hub-checks && /tmp/hub-checks
+      - name: Translations
+        run: python3 Checks/Localization/check.py
+      # The same archives TestFlight gets, without the real signature.
+      - name: Archive the Mac app
+        run: .github/archive.sh macOS "$RUNNER_TEMP/mac.xcarchive"
+      - name: Archive the iPhone and iPad app
+        run: .github/archive.sh iOS "$RUNNER_TEMP/ios.xcarchive"
+
+  pi-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install websocket-client websockets
+      - run: python3 -m unittest discover tests
+        working-directory: pi-hub

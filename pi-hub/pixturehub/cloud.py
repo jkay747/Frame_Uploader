@@ -4,6 +4,7 @@ The Pi does what a Mac in hub mode does (PixtureFrame/Hub/HubCloud.swift), so th
 controls it without changes.
 """
 
+import gzip
 import http.client
 import json
 import os
@@ -12,6 +13,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 
 # Public by design: row level security decides what each signed-in account can do.
 URL = os.environ.get("PIXTUREHUB_CLOUD_URL", "https://pqhivowrzdzwxxfhclqn.supabase.co")
@@ -31,19 +33,22 @@ class SignedOut(CloudError):
 
 
 def _http(method, path, body=None, headers=None, timeout=60):
-    request = urllib.request.Request(URL + path, data=body, method=method, headers={"apikey": KEY, **(headers or {})})
+    headers = {"apikey": KEY, "Accept-Encoding": "gzip", **(headers or {})}
+    request = urllib.request.Request(URL + path, data=body, method=method, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=timeout) as reply:
-            return reply.read()
+            data = reply.read()
+            return gzip.decompress(data) if reply.headers.get("Content-Encoding") == "gzip" else data
     except urllib.error.HTTPError as error:
         try:
-            info = json.loads(error.read())
-        except (ValueError, OSError):
+            data = error.read()
+            info = json.loads(gzip.decompress(data) if error.headers.get("Content-Encoding") == "gzip" else data)
+        except (ValueError, OSError, EOFError, zlib.error):
             info = {}
         info = info if isinstance(info, dict) else {}
         message = next((info[k] for k in ("msg", "message", "error_description", "error") if isinstance(info.get(k), str)), None)
         raise CloudError(message or f"The PixtureFrame cloud answered with error {error.code}.", error.code) from error
-    except (OSError, http.client.HTTPException) as error:
+    except (OSError, EOFError, zlib.error, http.client.HTTPException) as error:
         reason = getattr(error, "reason", error)
         raise CloudError(f"Couldn't reach the PixtureFrame cloud ({reason}).") from error
 
@@ -142,7 +147,7 @@ class Cloud:
         """Every picture sent to a frame. In pages, because a short list would take the rest off the TV."""
         page, rows = 500, []
         while True:
-            batch = self._rows("GET", f"/rest/v1/hub_photos?select=*&hub_id=eq.{hub_id}&frame_id=eq.{frame_id}"
+            batch = self._rows("GET", f"/rest/v1/hub_photos?select=id,name,storage_path,thumb_path&hub_id=eq.{hub_id}&frame_id=eq.{frame_id}"
                                       f"&order=created_at,id&limit={page}&offset={len(rows)}")
             rows += batch
             if len(batch) < page:
@@ -156,10 +161,10 @@ class Cloud:
 
     def update_hub(self, hub_id, values):
         """False if the hub is no longer on the account."""
-        return bool(self._rows("PATCH", f"/rest/v1/hubs?id=eq.{hub_id}", values, "return=representation"))
+        return bool(self._rows("PATCH", f"/rest/v1/hubs?id=eq.{hub_id}&select=id", values, "return=representation"))
 
     def update_frame(self, hub_id, frame_id, values):
-        self._rows("PATCH", f"/rest/v1/hub_frames?hub_id=eq.{hub_id}&id=eq.{frame_id}", values, "return=representation")
+        self._rows("PATCH", f"/rest/v1/hub_frames?hub_id=eq.{hub_id}&id=eq.{frame_id}&select=id", values, "return=representation")
 
     def remove_frame(self, hub_id, frame_id):
         paths = [p for photo in self.photos(hub_id, frame_id) for p in (photo["storage_path"], photo["thumb_path"])]

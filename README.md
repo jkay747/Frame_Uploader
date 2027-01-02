@@ -161,6 +161,7 @@ The app is in English, French, Italian, German and Spanish, and follows the Mac'
 - New text in SwiftUI views is picked up when you build. Anywhere else, write `String(localized: "…")`. Use whole sentences, and give anything with a count singular and plural forms in the catalog (English too), rather than adding an "s" in code.
 - `deno test --allow-env --allow-read supabase/functions/record-purchase/` checks how purchase signatures are verified.
 - `deno test supabase/functions/delete-account/` checks the order an account is deleted in.
+- `swiftc Checks/Hub/main.swift PixtureFrame/Hub/VersionedLists.swift -o /tmp/hub-checks && /tmp/hub-checks` checks that a hub only reads a picture list when it changed. In `pi-hub`, `python3 -m unittest discover tests` does the same for the Raspberry Pi, among other things.
 - `python3 Checks/Localization/check.py` lists text with no translation or with mismatched placeholders. Its first lines say how to check it against the code as well.
 - The wake phrase starts as "Hey Frame", "Dis Cadre", "Ehi Cornice", "Hey Rahmen" or "Oye Marco". Speech is recognized in the Mac's language.
 - A Smart Folder's theme words stay in English, because that's how Apple's Vision labels photos.

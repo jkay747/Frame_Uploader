@@ -1,0 +1,54 @@
+name: Upload to App Store Connect
+
+# Uploads the Mac app and the iPhone and iPad app. Only runs when someone starts it, and only from
+# frame-uploader. The build number is the one in the Xcode project, so raise it there first.
+# The one-time setup is in docs/TestFlight.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/frame-uploader'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [macOS, iOS]
+    steps:
+      - name: Check setup
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$KEY_ID" ] || [ -z "$ISSUER_ID" ] || [ -z "$KEY_P8" ]; then
+            echo "::error::Add ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 to this repository's Actions secrets (docs/TestFlight.md)."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      # The image's default, which is never a beta: Apple doesn't take uploads from those.
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Archive
+        run: .github/archive.sh "${{ matrix.platform }}" "$RUNNER_TEMP/app.xcarchive"
+      - name: Sign and upload
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$KEY_P8" > "$key")
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            -exportOptionsPlist .github/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"

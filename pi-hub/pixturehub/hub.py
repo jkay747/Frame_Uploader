@@ -19,6 +19,7 @@ FOLLOW_EVERY = 30
 SEARCH_EVERY = 15 * 60
 FIRST_RETRY = 5 * 60
 LAST_RETRY = 60 * 60
+RECHECK_EVERY = 6 * 60 * 60
 HOME_ONLY = "This hub only shows Home. Guest and Party need a Mac as the hub."
 
 
@@ -30,6 +31,7 @@ class Hub:
         self.online = {}
         self._searched = {}
         self._retry = {}  # TV id: (not before, the wait after that)
+        self._lists = {}  # TV id: (version, when it was read, photos) as last read from the cloud
         self._tried = {}  # TV id: what was wanted at the last try
 
     @property
@@ -126,7 +128,7 @@ class Hub:
                 self._follow_tv(tv, frames[tv["id"]])
 
     def _follow_tv(self, tv, frame):
-        photos = {photo["id"]: photo for photo in self.cloud.photos(self.id, tv["id"])}
+        photos = self._photos(tv, frame)
         pending = frame["wanted_id"] != frame["applied_id"]
         if photos.keys() == tv["photos"].keys() and not pending:
             if self.online.get(tv["id"]) is False:
@@ -152,6 +154,17 @@ class Hub:
             # With a problem it stays pending, and is tried again later.
             values["applied_id"] = frame["wanted_id"]
         self.cloud.update_frame(self.id, tv["id"], values)
+
+    def _photos(self, tv, frame):
+        """The pictures the TV should have. The list can be long and this runs every 30 seconds, so it's only
+        read when its version changed, and now and then in case something went wrong."""
+        # From before the list is read, so a change in between is noticed next time.
+        version = frame.get("photos_version")
+        known, read_at, photos = self._lists.get(tv["id"], (None, 0, None))
+        if version is None or version != known or time.monotonic() - read_at >= RECHECK_EVERY:
+            photos = {photo["id"]: photo for photo in self.cloud.photos(self.id, tv["id"])}
+            self._lists[tv["id"]] = (version, time.monotonic(), photos)
+        return photos
 
     def _apply(self, tv, photos, wanted):
         """Brings the TV in line. Returns a problem that left something undone, if any."""
