@@ -23,6 +23,8 @@ jobs:
       - name: Translations
         run: |
           xcodebuild -exportLocalizations -project PixtureFrame.xcodeproj -localizationPath /tmp/loc -exportLanguage fr > /tmp/loc.log 2>&1 || { tail -30 /tmp/loc.log; exit 1; }
+          # The export writes placeholders into the catalogs.
+          git checkout -- '*.xcstrings'
           python3 Checks/Localization/check.py /tmp/loc
       # The same archives TestFlight gets, without the real signature.
       - name: Archive the Mac app
